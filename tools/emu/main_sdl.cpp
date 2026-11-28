@@ -263,10 +263,10 @@ int main(int argc, char **argv) {
       } else if (e.type == SDL_KEYDOWN && e.key.keysym.sym == SDLK_ESCAPE) run = false;
       else if (e.type == SDL_KEYDOWN && e.key.keysym.sym == SDLK_s && !e.key.repeat) emuShake();
     }
-    {  // arrow keys tilt the board (raw accelerometer x/y in g: +ax rolls the ball left, +ay rolls it down; see tiltAxisMap in tilt.h)
+    {  // arrow keys tilt the board (raw accelerometer x/y in g: +ax rolls the ball right, +ay rolls it up; see tiltAxisMap in tilt.h)
       const Uint8 *ks = SDL_GetKeyboardState(nullptr);
-      float ax = (ks[SDL_SCANCODE_LEFT] ? 0.4f : 0.0f) - (ks[SDL_SCANCODE_RIGHT] ? 0.4f : 0.0f);
-      float ay = (ks[SDL_SCANCODE_DOWN] ? 0.4f : 0.0f) - (ks[SDL_SCANCODE_UP] ? 0.4f : 0.0f);
+      float ax = (ks[SDL_SCANCODE_RIGHT] ? 0.4f : 0.0f) - (ks[SDL_SCANCODE_LEFT] ? 0.4f : 0.0f);
+      float ay = (ks[SDL_SCANCODE_UP] ? 0.4f : 0.0f) - (ks[SDL_SCANCODE_DOWN] ? 0.4f : 0.0f);
       emuTiltKeys(ax != 0.0f || ay != 0.0f, ax, ay);
     }
     // ~2 steps per real second while W is held, regardless of --fast

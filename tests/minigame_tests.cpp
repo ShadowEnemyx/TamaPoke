@@ -352,7 +352,9 @@ static void testTiltInputClampAndDeadzone() {
   tiltFromDrag(110, -220, &tx, &ty);
   EXPECT_TRUE(fabsf(tx - TILT_MAX_TILT) < 1e-6f && ty < -TILT_MAX_TILT);
   tiltAxisMap(0.2f, -0.1f, &tx, &ty);
-  EXPECT_TRUE(fabsf(fabsf(tx) - 0.2f) < 1e-6f && fabsf(fabsf(ty) - 0.1f) < 1e-6f);
+  EXPECT_TRUE(fabsf(tx - 0.2f) < 1e-6f && fabsf(ty - 0.1f) < 1e-6f);  // +ax rolls right, +ay rolls up (board-verified)
+  tiltAxisMap(-0.2f, 0.1f, &tx, &ty);
+  EXPECT_TRUE(fabsf(tx + 0.2f) < 1e-6f && fabsf(ty + 0.1f) < 1e-6f);
 }
 
 static void feedSteady(TiltCalib &c, float ax, float ay, int ms) {

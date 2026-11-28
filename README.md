@@ -109,8 +109,8 @@ the cadence filter confirms real rhythmic steps. Single bumps are rejected.
 - Swipe down: settings with a page each for time, volume (master slider plus a second page with sliders per sound group), brightness (including
   power saving), language and about. Swipe sideways or use the
   arrows to change page; swipe up closes without applying the time.
-- In-game guide: the Help button on the About settings page opens 17 short pages (main screen and
-  gestures, pet, care, growth, wild battles, catching, Pokédex, daily goals, minigames, steps, adventure,
+- In-game guide: the Help button on the About settings page opens 19 short pages (main screen and
+  gestures, pet, care, growth, wild battles, catching, Pokédex, daily goals, minigames, steps, supplies with icons, adventure,
   settings, buttons) in all six languages.
   The chevrons at the screen edges point toward the side where more pages are.
 - Hold the Pokémon for three seconds: release dialog.

@@ -47,7 +47,7 @@ plain version.
   `SCENE_RESIDENTS` to 0 in `scene_residents.h` to compile it out).
 - The pet idles more varied (pose, hop, nod, breathe, sit) depending on its mood,
   reacts to touch and shows small mood emotes.
-- In-game guide: the Help page (Settings > About) is now a 17-page guide (main screen and gestures, your pet, care and food, growth, life cycle, wild battles, training, catching and catch luck, Pokedex, daily goals and medals, minigames, steps, expeditions and items, settings, buttons) in all six languages, built from one table in `help_guide.h`. The old battle and extras pages are replaced.
+- In-game guide: the Help page (Settings > About) is now a table-driven guide (main screen and gestures, your pet, care and food, growth, life cycle, wild battles, training, catching and catch luck, Pokedex, daily goals and medals, minigames, steps, Adventure, supplies, settings, buttons) in all six languages, built from one table in `help_guide.h`. The old battle and extras pages are replaced.
 - Minigame picker: a full-screen, paginated page per minigame with an icon, a short
   explanation, what it rewards and the best score, replacing the popup.
 - Four new minigames: Lanes (swipe between three lanes, shield and parry incoming
@@ -63,6 +63,7 @@ plain version.
 - Adventure hub: a large ADVENTURE badge, tilted along the bezel at the upper left of the main screen (it replaces the step counter and the tiny expedition icon; it shows the time left while the pet is away and a chest when it is back) opens a full-screen pager with the three destinations (coast, volcano, forest, drawn with their scenery, trip lengths and GO), the running trip, the bag of supplies and a journal (steps, trail rank, step goals, seals). The trip rules, rewards and supplies are unchanged.
 - The main screen shows the destination's scenery while the pet is away (and until you collect the find), with a background resident to match; the pet walks around more, sniffs, hops and strikes poses, shows small `?`, `!` and sparkle emotes, and the icon of the found item floats up shortly before it returns. The pet's idle behaviour also starts right after boot instead of waiting for the first touch.
 - Claiming an Adventure opens a chest: a short animation (the lid opens and the find pops up with a sparkle, the walk bonus is a second opening, a tap skips it) before the item goes into the bag, and a full bag now says "Bag full: use one first" instead of silently refusing. The in-game guide's expedition page is now the Adventure page.
+- In-game guide: icon list pages with the real icons (the four care buttons, the four supplies with what each does, the Adventure badge states) and a second Adventure page for how a trip works; the Settings page lists the current pages. The guide now has 19 pages.
 
 ### Removed
 

@@ -136,6 +136,7 @@ bool adventureRevealPopped = false;  // the pop sound of the current opening has
 AdvRevealEntry adventureRevealEntry[2];
 void adventureTick(uint32_t now);  // used by loop() before its definition
 uint8_t mainSceneBiome();          // used by residentsTick() before its definition
+void drawHelpIcon(uint8_t id, int cx, int cy);  // used by renderHelp() before its definition
 bool clockOpen = false;       // pantalla de ajuste de hora (deslizar abajo)
 int clockH = 12, clockM = 0;  // hora en edicion
 uint8_t clockPage = SETPAGE_TIME;  // settings page shown while clockOpen
@@ -4546,9 +4547,16 @@ void renderHelp() {
   gfx->print(title);
 
   gfx->setTextColor(UI_INK);
+  bool iconPage = helpTopicHasIcons(topic);
   for (uint8_t i = 0, n = helpTopicLineCount(topic); i < n; i++) {
     const char *line = T(topic.lines[i]);
-    gfx->setCursor(CX - strlen(line) * 6, 118 + i * 36);
+    if (iconPage) {  // icon rows: icon on the left, text left-aligned next to it
+      int y = helpIconRowY(i);
+      if (topic.icons[i] != HELPICON_NONE) drawHelpIcon(topic.icons[i], HELP_ICON_X, y);
+      gfx->setCursor(HELP_ICON_TEXT_X, y - 7);
+    } else {
+      gfx->setCursor(CX - strlen(line) * 6, 118 + i * 36);
+    }
     gfx->print(line);
   }
 
@@ -5843,6 +5851,30 @@ void drawAdventureBadge() {
   if (size == 1) {  // faux bold: the size-1 font is thin on the dark panel
     gfx->setCursor(x + 1, ADV_BADGE_TEXT_Y);
     gfx->print(label);
+  }
+}
+
+// Icons of the guide's icon list pages, from the same helpers as the buttons, the BAG page and
+// the badge (no assets).
+void drawHelpIcon(uint8_t id, int cx, int cy) {
+  uint16_t dark = C565(0x14, 0x1c, 0x32);
+  if (id >= HELPICON_FOOD && id <= HELPICON_CLEAN) {
+    static const char *const *const ICONS[4] = { SPR_ICON_FOOD, SPR_ICON_PLAY, SPR_ICON_LIGHT, SPR_ICON_CLEAN };
+    gfx->fillRoundRect(cx - 19, cy - 19, 38, 38, 10, UI_WHITE);
+    gfx->drawRoundRect(cx - 19, cy - 19, 38, 38, 10, UI_INK);
+    drawMap(ICONS[id - HELPICON_FOOD], 16, cx - 16, cy - 16, 2, false);
+  } else if (id >= HELPICON_ITEM_SNACK && id <= HELPICON_ITEM_TRAIN) {
+    drawAdventureItemIcon(cx, cy, id - HELPICON_ITEM_SNACK, 16, false);
+  } else if (id == HELPICON_COMPASS) {
+    gfx->fillCircle(cx, cy, 18, dark);
+    drawAdventureCompass(cx, cy, 14);
+  } else if (id == HELPICON_RING) {
+    gfx->fillCircle(cx, cy, 18, dark);
+    drawAdventureRing(cx, cy, 17, 650, 0x4C98);
+    gfx->fillRect(cx - 1, cy - 8, 3, 9, UI_WHITE);  // clock hands
+    gfx->fillRect(cx - 1, cy, 7, 3, UI_WHITE);
+  } else if (id == HELPICON_CHEST) {
+    drawAdventureChest(cx - 14, cy - 12, 2, 0);
   }
 }
 

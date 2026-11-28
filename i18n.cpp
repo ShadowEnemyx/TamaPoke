@@ -91,12 +91,12 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // in-game guide (help_guide.h)
     "PANTALLA", "Desliza arriba: fichas.", "Desliza abajo: ajustes.", "Desliza de lado: dex.", "Flechas: hay mas paginas", "Manten 3 s: soltarlo.",
     "TU BICHO", "Toca al bicho: alegria.", "Toca el huevo: nace.", "Ficha perfil: toca el", "nombre para renombrar.", "Flechas: elige marco.",
-    "CUIDADO", "Manzana: baya o dulce.", "Bola: jugar da alegria.", "Luna: dormir da ENE.", "Burbujas: bano limpia.", "Barras bajas = descuido.",
+    "BOTONES CUIDADO", "Baya o caramelo: comer.", "Jugar: +alegria, -ENE.", "Dormir: recupera ENE.", "Banar: limpia, +LIM.", "Barras bajas: fallos.",
     "CRECER", "Un nivel cada hora.", "Listo: toca el boton.", "Evolucionar o no?", "Pide 3 de 4 barras > 40.", "Cada descuido: +1 nivel.",
     "POKEDEX", "Desliza de lado: abrir.", "Oscuro = aun no visto.", "Las pestanas filtran.", "Toca uno conocido: info.", "El rango da marcos.",
     "MINIJUEGOS", "Boton bola: minijuegos.", "Desliza para ver juegos.", "Cada pagina: como jugar", "Dice que entrena.", "Se guarda el record.",
-    "AVENTURA", "Toca la insignia arriba.", "Elige lugar y pulsa YA.", "15/30/60m, cuesta ENE.", "Andar da un bono extra.", "Cofre: RECOGER. MOCHILA",
-    "AJUSTES", "Desliza abajo: abrir.", "Hora: hora y minuto.", "Volumen: general+grupos.", "Brillo: 1-100 %.", "Idioma: seis opciones.",
+    "AVENTURA", "Brujula: lista para ir.", "Anillo + tiempo: fuera.", "Cofre: volvio, RECOGER.", "Desliza: sitios, VIAJE,", "MOCHILA, DIARIO.",
+    "AJUSTES", "Desliza abajo: abrir.", "Desliza o flechas: pag.", "Volumen: general+grupos.", "Brillo y ahorro.", "Hora, idioma, Info.",
     "BOTONES", "PWR pulsacion corta:", "pantalla on/off.", "PWR pulsacion larga:", "apagar (unos 4 s).", "Mantener dedo: despierta",
     "COMIDA Y SUCIO", "Manzana: bayas, dulce.", "Baya favorita: +alegria.", "Dulce: alegria y peso.", "Caca: la LIM baja mas.", "Peso alto cansa antes.",
     "CICLO DE VIDA", "Forma final y 3 dias:", "sale boton de despedida.", "Despedirse o seguir.", "Todo a 0 1 h: se va.", "Luego llega un huevo.",
@@ -109,6 +109,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "AVENTURA", "VIAJE", "MOCHILA", "DIARIO", "YA", "PUEDE HALLAR",
     "Ya esta fuera", "Recoge primero", "Duerme ahora", "Ahora no", "Ha vuelto!", "USAR", "Bono andar %u/%u",
     "Mochila llena: usa algo",
+    "SUMINISTROS", "Snack: +25 COM, +5 FEL.", "Tonico: +30 ENE.", "Kit: +30 LIM, -1 caca.", "Ficha: +2 stat (max 100)", "Max 3 c/u: viajes, pasos",
+    "AVENTURA: VIAJE", "Elige sitio y tiempo: YA", "15/30/60m: 12/20/32 ENE.", "Explora el lugar.", "Andar: +1 objeto extra.", "Mochila llena: no recoge",
   },
   // ---------------- EN ----------------
   {
@@ -193,12 +195,12 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // in-game guide (help_guide.h)
     "MAIN SCREEN", "Swipe up: cards.", "Swipe down: settings.", "Swipe sideways: Pokedex.", "Arrows show more pages.", "Hold pet 3 s: release.",
     "YOUR PET", "Tap the pet: joy, bond.", "Tap an egg to hatch it.", "Profile card: tap the", "name to rename it.", "Arrows: pick card frame.",
-    "CARE", "Apple: berry or candy.", "Ball: play, raises joy.", "Moon: sleep refills ENE.", "Bubbles: bath cleans.", "Low bars = care mistake.",
+    "CARE BUTTONS", "Berry or candy: food.", "Play: joy up, ENE down.", "Sleep: refills ENE.", "Bath: cleans, HYG up.", "Low bars: mistakes.",
     "GROWTH", "A new level every hour.", "Ready: tap the button.", "Pick Evolve or Keep.", "Needs 3 of 4 bars > 40.", "Each mistake: +1 level.",
     "POKEDEX", "Swipe sideways to open.", "Dark = not known yet.", "Tabs filter the grid.", "Tap a known one: detail.", "Rank unlocks frames.",
     "MINIGAMES", "Ball button: minigames.", "Swipe to browse games.", "Each page: how to play.", "Shows what it trains.", "Best score is saved.",
-    "ADVENTURE", "Tap the top-left badge.", "Pick a place, then GO.", "15/30/60 min, costs ENE.", "Walking adds a bonus.", "CLAIM chest. BAG: use.",
-    "SETTINGS", "Swipe down to open.", "Time: hour and minute.", "Volume: master + groups.", "Brightness: 1-100 %.", "Language: six choices.",
+    "ADVENTURE", "Compass: ready to go.", "Ring + time: pet away.", "Chest: back, CLAIM it.", "Swipe: places, TRIP,", "BAG, JOURNAL. Up: exit.",
+    "SETTINGS", "Swipe down to open.", "Swipe or arrows: pages.", "Volume: master + groups.", "Brightness, power save.", "Time, language, About.",
     "BUTTONS", "PWR short press:", "screen off or on.", "PWR long press:", "power off (about 4 s).", "Hold a finger to wake.",
     "FOOD AND DIRT", "Apple: berries, candy.", "Loved berry: more joy.", "Candy: joy but weight.", "Poop: HYG falls faster.", "Heavy pets tire faster.",
     "LIFE CYCLE", "Final form + 3 days old:", "a goodbye button shows.", "Say goodbye or stay.", "All 0 for 1 h: it leaves", "A new egg follows.",
@@ -211,6 +213,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ADVENTURE", "TRIP", "BAG", "JOURNAL", "GO", "MAY FIND",
     "Already away", "Collect your find first", "Sleeping now", "Not right now", "Your pet is back!", "USE", "Walk bonus %u/%u",
     "Bag full: use one first",
+    "SUPPLIES", "Snack: +25 food, +5 joy", "Tonic: +30 energy.", "Kit: +30 HYG, -1 poop.", "Token: +2 stat, max 100", "Max 3 each: trips, steps",
+    "ADVENTURE TRIP", "Pick place+time, then GO", "15/30/60m: 12/20/32 ENE.", "Pet explores the place.", "Walking: +1 bonus item.", "CLAIM; full bag blocks.",
   },
   // ---------------- FR ----------------
   {
@@ -295,12 +299,12 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // in-game guide (help_guide.h)
     "ECRAN PRINCIPAL", "Glisse haut: fiches.", "Glisse bas: reglages.", "Glisse cote: Pokedex.", "Fleches: autres pages.", "Tiens 3 s: relacher.",
     "TON PET", "Touche le pet: joie.", "Oeuf: touche pour eclore", "Fiche profil: touche le", "nom pour le renommer.", "Fleches: choisis cadre.",
-    "SOIN", "Pomme: baie ou bonbon.", "Balle: jouer = joie.", "Lune: dormir rend ENE.", "Bulles: bain nettoie.", "Barres basses = erreur.",
+    "BOUTONS SOINS", "Baie ou bonbon: repas.", "Jeu: joie+, ENE-.", "Dormir: rend l'ENE.", "Bain: nettoie, HYG+.", "Barres basses: fautes.",
     "CROISSANCE", "Un niveau par heure.", "Pret: touche le bouton.", "Evoluer ou garder?", "3 barres sur 4 > 40.", "Chaque erreur +1 niveau.",
     "POKEDEX", "Glisse de cote: ouvrir.", "Sombre = pas encore vu.", "Les onglets filtrent.", "Touche un connu: detail.", "Le rang debloque cadres.",
     "MINI-JEUX", "Bouton balle: mini-jeux.", "Glisse pour parcourir.", "Chaque page: les regles.", "Indique ce qui progresse", "Meilleur score garde.",
-    "AVENTURE", "Insigne en haut: touche.", "Lieu choisi, puis GO.", "15/30/60 min, coute ENE.", "Marcher donne un bonus.", "Retour: ouvre le coffre.",
-    "REGLAGES", "Glisse vers le bas.", "Heure: heure et minute.", "Volume: general+groupes.", "Luminosite: 1-100 %.", "Langue: six choix.",
+    "AVENTURE", "Boussole: pret a partir", "Anneau + temps: absent.", "Coffre: de retour.", "Glisse: lieux, VOYAGE,", "SAC, JOURNAL.",
+    "REGLAGES", "Glisse vers le bas.", "Glisse/fleches: pages.", "Volume: general+groupes.", "Luminosite, economie.", "Heure, langue, Infos.",
     "BOUTONS", "PWR appui court:", "ecran on/off.", "PWR appui long:", "extinction (env. 4 s).", "Doigt maintenu: reveil.",
     "REPAS ET SALETE", "Pomme: baies, bonbon.", "Baie aimee: plus de joie", "Bonbon: joie et poids.", "Caca: HYG baisse vite.", "Gros poids: fatigue vite",
     "CYCLE DE VIE", "Forme finale + 3 jours:", "un bouton d'adieu.", "Dire adieu ou rester.", "Tout a 0 1 h: il part.", "Un nouvel oeuf suit.",
@@ -313,6 +317,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "AVENTURE", "VOYAGE", "SAC", "JOURNAL", "GO", "TROUVAILLES",
     "Deja parti", "Recupere d'abord", "Il dort", "Pas maintenant", "Il est de retour!", "UTILISER", "Bonus marche %u/%u",
     "Sac plein: utilise-en un",
+    "FOURNITURES", "Snack: +25 repas +5 joie", "Tonic: +30 ENE.", "Kit: +30 HYG, -1 caca.", "Jeton: +2 stat (max 100)", "Max 3: aventure, pas.",
+    "AVENTURE: VOYAGE", "Lieu + duree, puis GO.", "15/30/60m: 12/20/32 ENE.", "Il explore le lieu.", "Marcher: +1 objet bonus", "Sac plein: pas de coffre",
   },
   // ---------------- DE ----------------
   {
@@ -397,12 +403,12 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // in-game guide (help_guide.h)
     "HAUPTSCREEN", "Hoch wischen: Karten.", "Runter: Einstellungen.", "Seitlich: Pokedex.", "Pfeile: weitere Seiten.", "3 s halten: freilassen.",
     "DEIN PET", "Pet tippen: Freude/Bond", "Ei tippen: schluepfen.", "Profil: Namen tippen", "zum Umbenennen.", "Pfeile: Rahmen waehlen.",
-    "PFLEGE", "Apfel: Beere oder Candy.", "Ball: Spielen = Freude.", "Mond: Schlaf gibt ENE.", "Blasen: Bad reinigt.", "Tiefe Balken = Patzer.",
+    "PFLEGE-TASTEN", "Beere/Bonbon: Futter.", "Spiel: Freude, -ENE.", "Schlaf: ENE zurueck.", "Bad: sauber, HYG hoch.", "Leere Balken: Fehler.",
     "WACHSTUM", "Jede Stunde ein Level.", "Bereit: Knopf tippen.", "Entwickeln/behalten.", "3 von 4 Werten > 40.", "Jeder Patzer: +1 Level.",
     "POKEDEX", "Seitlich wischen oeffnet", "Dunkel = noch unbekannt.", "Reiter filtern.", "Bekannte tippen: Detail.", "Rang bringt neue Rahmen.",
     "MINISPIELE", "Ball-Knopf: Minispiele.", "Wischen zum Blaettern.", "Jede Seite: Spielregeln.", "Zeigt, was es trainiert.", "Rekord wird gespeichert.",
-    "ABENTEUER", "Abzeichen oben links.", "Ort waehlen, dann LOS.", "15/30/60m, kostet ENE.", "Gehen gibt einen Bonus.", "Fund abholen. BEUTEL.",
-    "EINSTELLUNGEN", "Nach unten wischen.", "Zeit: Stunde und Minute.", "Laut: gesamt + Gruppen.", "Helligkeit: 1-100 %.", "Sprache: sechs zur Wahl.",
+    "ABENTEUER", "Kompass: bereit.", "Ring + Zeit: unterwegs.", "Truhe: zurueck, oeffnen.", "Wischen: Orte, REISE,", "BEUTEL, TAGEBUCH.",
+    "EINSTELLUNGEN", "Nach unten wischen.", "Wischen/Pfeile: Seiten.", "Laut: gesamt + Gruppen.", "Helligkeit, Sparmodus.", "Zeit, Sprache, Info.",
     "TASTEN", "PWR kurz druecken:", "Bildschirm an/aus.", "PWR lang druecken:", "ausschalten (ca. 4 s).", "Finger halten: aufwecken",
     "ESSEN UND DRECK", "Apfel: Beeren, Candy.", "Lieblingsbeere: Freude.", "Candy: Freude, Gewicht.", "Kot: HYG sinkt schneller", "Schwer: schneller muede.",
     "LEBENSZYKLUS", "Endform + 3 Tage alt:", "Abschied-Knopf erscheint", "Abschied oder bleiben.", "Alles 0 fuer 1 h: weg.", "Dann kommt ein neues Ei.",
@@ -415,6 +421,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ABENTEUER", "REISE", "BEUTEL", "TAGEBUCH", "LOS", "FUNDE",
     "Schon unterwegs", "Erst Fund abholen", "Schlaeft gerade", "Jetzt nicht", "Ist zurueck!", "NUTZEN", "Gehbonus %u/%u",
     "Beutel voll: nutze eins",
+    "VORRAETE", "Snack: +25 Essen +5 Fr.", "Tonic: +30 ENE.", "Kit: +30 HYG, -1 Haufen", "Token: +2 Wert (max 100)", "Max 3: Reisen, Schritte",
+    "ABENTEUER: REISE", "Ort + Dauer, dann LOS.", "15/30/60m: 12/20/32 ENE.", "Es erkundet den Ort.", "Gehen: +1 Bonus-Item.", "Beutel voll: Stopp.",
   },
   // ---------------- IT ----------------
   {
@@ -499,12 +507,12 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // in-game guide (help_guide.h)
     "SCHERMATA", "Scorri su: schede.", "Scorri giu: impostazioni", "Di lato: Pokedex.", "Frecce: altre pagine.", "Tieni 3 s: liberarlo.",
     "IL TUO PET", "Tocca il pet: gioia.", "Uovo: tocca e si schiude", "Scheda profilo: tocca il", "nome per rinominare.", "Frecce: scegli cornice.",
-    "CURA", "Mela: bacca o dolce.", "Palla: giocare da gioia.", "Luna: dormire da ENE.", "Bolle: bagno pulisce.", "Barre basse = errore.",
+    "TASTI CURA", "Bacca o caramella: cibo.", "Gioco: gioia, -ENE.", "Sonno: ricarica ENE.", "Bagno: pulisce, +IGI.", "Barre basse: errori.",
     "CRESCITA", "Un livello ogni ora.", "Pronto: tocca il tasto.", "Evolvere o mantenere?", "3 barre su 4 > 40.", "Ogni errore: +1 livello.",
     "POKEDEX", "Scorri di lato: apri.", "Scuro = non ancora noto.", "Le schede filtrano.", "Tocca un noto: dettagli.", "Rango sblocca cornici.",
     "MINIGIOCHI", "Tasto palla: minigiochi.", "Scorri per sfogliare.", "Ogni pagina: come si fa", "Mostra cosa allena.", "Il record si salva.",
-    "AVVENTURA", "Tocca il badge in alto.", "Scegli il luogo e VAI.", "15/30/60 min, costa ENE.", "Camminare da un bonus.", "RITIRA apre il forziere.",
-    "IMPOSTAZIONI", "Scorri giu per aprire.", "Ora: ore e minuti.", "Volume: totale+gruppi.", "Luminosita: 1-100 %.", "Lingua: sei scelte.",
+    "AVVENTURA", "Bussola: si parte.", "Anello + tempo: fuori.", "Forziere: e tornato.", "Scorri: luoghi, VIAGGIO,", "ZAINO, DIARIO.",
+    "IMPOSTAZIONI", "Scorri giu per aprire.", "Scorri o frecce: pagine.", "Volume: totale+gruppi.", "Luminosita, risparmio.", "Ora, lingua, Info.",
     "PULSANTI", "PWR pressione breve:", "schermo on/off.", "PWR pressione lunga:", "spegne (circa 4 s).", "Dito premuto: sveglia.",
     "CIBO E SPORCO", "Mela: bacche, dolce.", "Bacca preferita: gioia.", "Dolce: gioia e peso.", "Cacca: IGI cala prima.", "Peso alto stanca prima.",
     "CICLO DI VITA", "Forma finale + 3 giorni:", "compare l'addio.", "Salutare o restare.", "Tutto 0 per 1 h: scappa", "Poi arriva un uovo.",
@@ -517,6 +525,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "AVVENTURA", "VIAGGIO", "ZAINO", "DIARIO", "VAI", "TROVA",
     "Gia fuori", "Ritira prima", "Dorme ora", "Non ora", "E tornato!", "USA", "Bonus passi %u/%u",
     "Zaino pieno: usane uno",
+    "SCORTE", "Snack: +25 cibo +5 gioia", "Tonico: +30 ENE.", "Kit: +30 IGI, -1 cacca.", "Gettone: +2 stat (100)", "Max 3: viaggi e passi.",
+    "VIAGGIO", "Luogo + durata, poi VAI.", "15/30/60m: 12/20/32 ENE.", "Esplora il luogo.", "Camminare: +1 bonus.", "Zaino pieno: no ritiro.",
   },
   // ---------------- PT ----------------
   {
@@ -601,12 +611,12 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // in-game guide (help_guide.h)
     "TELA PRINCIPAL", "Deslize acima: cartoes.", "Deslize abaixo: ajustes.", "De lado: Pokedex.", "Setas: ha mais paginas.", "Segure 3 s: soltar.",
     "SEU PET", "Toque no pet: alegria.", "Ovo: toque para chocar.", "Cartao perfil: toque no", "nome para renomear.", "Setas: escolha moldura.",
-    "CUIDADO", "Maca: baga ou doce.", "Bola: jogar da alegria.", "Lua: dormir da ENE.", "Bolhas: banho limpa.", "Barras baixas = falha.",
+    "BOTOES CUIDADO", "Fruta ou bala: comida.", "Jogo: alegria, -ENE.", "Sono: recupera ENE.", "Banho: limpa, +HIG.", "Barras baixas: erros.",
     "CRESCIMENTO", "Um nivel por hora.", "Pronto: toque o botao.", "Evoluir ou manter?", "3 de 4 barras > 40.", "Cada falha: +1 nivel.",
     "POKEDEX", "Deslize de lado: abrir.", "Escuro = nao conhecido.", "Abas filtram a grade.", "Toque no conhecido: info", "O rank libera molduras.",
     "MINIJOGOS", "Botao bola: minijogos.", "Deslize para navegar.", "Cada pagina: como jogar.", "Mostra o que treina.", "O recorde fica salvo.",
-    "AVENTURA", "Toque no emblema acima.", "Escolha o lugar e VAI.", "15/30/60m, gasta ENE.", "Andar da bonus extra.", "Colete o bau. MOCHILA.",
-    "AJUSTES", "Deslize abaixo: abrir.", "Hora: hora e minuto.", "Volume: geral + grupos.", "Brilho: 1-100 %.", "Idioma: seis opcoes.",
+    "AVENTURA", "Bussola: pronto p/ ir.", "Anel + tempo: fora.", "Bau: voltou, abra.", "Deslize: locais, VIAGEM,", "MOCHILA, DIARIO.",
+    "AJUSTES", "Deslize abaixo: abrir.", "Deslize/setas: paginas.", "Volume: geral + grupos.", "Brilho e economia.", "Hora, idioma, Sobre.",
     "BOTOES", "PWR toque curto:", "tela liga/desliga.", "PWR toque longo:", "desliga (cerca de 4 s).", "Segure o dedo: acorda.",
     "COMIDA E SUJEIRA", "Maca: bagas, doce.", "Baga favorita: alegria.", "Doce: alegria e peso.", "Coco: HIG cai mais.", "Peso alto cansa antes.",
     "CICLO DE VIDA", "Forma final + 3 dias:", "surge o botao de adeus.", "Dizer adeus ou ficar.", "Tudo 0 por 1 h: foge.", "Depois chega um ovo.",
@@ -619,6 +629,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "AVENTURA", "VIAGEM", "MOCHILA", "DIARIO", "VAI", "ACHADOS",
     "Ja esta fora", "Colete primeiro", "Dorme agora", "Agora nao", "Voltou!", "USAR", "Bonus passos %u/%u",
     "Mochila cheia: use um",
+    "SUPRIMENTOS", "Snack: +25 COM, +5 ALE", "Tonico: +30 ENE.", "Kit: +30 HIG, -1 coco.", "Ficha: +2 stat (max 100)", "Max 3: viagens, passos.",
+    "AVENTURA: VIAGEM", "Lugar + tempo, e VAI.", "15/30/60m: 12/20/32 ENE.", "Ele explora o lugar.", "Andar: +1 item bonus.", "Mochila cheia: bloqueia.",
   },
 };
 

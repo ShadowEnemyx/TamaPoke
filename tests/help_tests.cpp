@@ -15,6 +15,9 @@ static int failures = 0;
   } \
 } while (0)
 
+// The page counter sits at y 340; the last row must end above it.
+static bool y_bottom_overlaps_page_label(int rowY) { return rowY + 19 > 332; }
+
 static bool textFits(StrId id, size_t maxLen) {
   const char *t = T(id);
   if (!t || !t[0] || strlen(t) > maxLen) return false;
@@ -69,6 +72,37 @@ static bool everyLanguageHasShortAsciiText() {
   return true;
 }
 
+// Icon lists: ids are valid, only used lines carry an icon, and every row (icon and text at the
+// longest allowed length) fits the round panel.
+static void testIconListPages() {
+  bool idsValid = true, onlyUsedLines = true, rowsFit = true;
+  uint32_t seen = 0;
+  for (uint8_t i = 0; i < HELP_PAGE_COUNT; i++) {
+    const HelpTopic &t = HELP_TOPICS[i];
+    uint8_t n = helpTopicLineCount(t);
+    for (uint8_t k = 0; k < HELP_MAX_LINES; k++) {
+      if (t.icons[k] >= HELPICON_COUNT) idsValid = false;
+      if (k >= n && t.icons[k] != HELPICON_NONE) onlyUsedLines = false;
+      if (t.icons[k] != HELPICON_NONE) seen |= 1u << t.icons[k];
+    }
+    if (!helpTopicHasIcons(t)) continue;
+    for (uint8_t k = 0; k < n; k++) {
+      int y = helpIconRowY(k);
+      if (!rectInsideCircle(HELP_ICON_TEXT_X, y - 7, HELP_LINE_MAX_CHARS * 12, 14, 228)) rowsFit = false;
+      if (!rectInsideCircle(HELP_ICON_X - 19, y - 19, 38, 38, 228)) rowsFit = false;
+      if (k + 1 < n && helpIconRowY(k + 1) - y < 38) rowsFit = false;  // rows do not touch
+    }
+    if (y_bottom_overlaps_page_label(helpIconRowY(n - 1))) rowsFit = false;
+  }
+  EXPECT_TRUE(idsValid);
+  EXPECT_TRUE(onlyUsedLines);
+  EXPECT_TRUE(rowsFit);
+  // every supply item and every main-screen care button has an icon row somewhere
+  for (uint8_t item = 0; item < EXP_ITEM_COUNT; item++) EXPECT_TRUE(seen & (1u << (HELPICON_ITEM_SNACK + item)));
+  for (uint8_t id = HELPICON_FOOD; id <= HELPICON_CLEAN; id++) EXPECT_TRUE(seen & (1u << id));
+  EXPECT_TRUE(!helpTopicHasIcons(HELP_TOPICS[0]));  // old text-only topics are unchanged
+}
+
 static void testGuideTable() {
   EXPECT_TRUE(HELP_PAGE_COUNT >= 16 && HELP_PAGE_COUNT <= 24);
   EXPECT_TRUE(stringIdsAreUnique());
@@ -101,6 +135,7 @@ static void testMedalLabelsFitTheirChip() {
 int main() {
   testMedalLabelsFitTheirChip();
   testGuideTable();
+  testIconListPages();
   testLineCountStopsAtTheFirstUnusedSlot();
   if (failures) return 1;
   std::cout << "help guide tests passed\n";

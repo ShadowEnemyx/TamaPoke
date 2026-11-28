@@ -21,14 +21,12 @@
 
 static I2SClass i2s;
 static bool gReady = false;
-static uint8_t gMode = SOUND_FULL;
-static uint8_t gVol = 100;  // master loudness in percent (NVS "vol"), scales the mode gain
+static uint8_t gVol = 100;  // master loudness in percent (NVS "vol"); 0 mutes everything
 static uint8_t gCatVol[VOLCAT_COUNT + 1] = { 100, 100, 100, 100, 100 };  // last = neutral slot for the master test; per-category loudness (NVS vol_pet/vol_ui/vol_game/vol_evt)
 static const char *const CAT_KEYS[VOLCAT_COUNT] = { "vol_pet", "vol_ui", "vol_game", "vol_evt" };
 static uint8_t gPlayCat = VOLCAT_UI;  // category of the sound the audio task is playing
 static QueueHandle_t gQ = nullptr;
 static volatile bool gBusy = false;
-static uint32_t gLastQueuedAt[4] = {0, 0, 0, 0};
 static uint32_t gLastChirpAt = 0;
 
 enum AudioEventKind : uint8_t { AUDIO_EVENT_SFX = 0, AUDIO_EVENT_CHIRP, AUDIO_EVENT_SFX_TEST, AUDIO_EVENT_SFX_TEST_MASTER };
@@ -171,53 +169,6 @@ static const SfxDef SFX[SFX_COUNT] = {
   {N_PET_HAPPY, 4}, {N_PET_HUNGRY, 3}, {N_PET_YAWN, 2}, {N_PET_SAD, 3}, {N_PET_PURR, 2},
 };
 
-static const uint8_t SFX_MIN_MODE[SFX_COUNT] = {
-  SOUND_FULL, // TAP: nur "viel"
-  SOUND_MED,  // EAT
-  SOUND_FULL, // PLAY: kleine Punkte/Klicks nur "viel"
-  SOUND_MED,  // HEART
-  SOUND_LOW,  // HATCH: grosses Ereignis
-  SOUND_LOW,  // EVOLVE
-  SOUND_LOW,  // MEDAL
-  SOUND_LOW,  // DENY: wichtiges Feedback auch bei wenig
-  SOUND_LOW,  // BYE
-  SOUND_LOW,  // LEVEL
-  SOUND_LOW,  // BATTLE_WIN
-  SOUND_LOW,  // BATTLE_LOSS
-  SOUND_LOW,  // CATCH_OK
-  SOUND_LOW,  // CATCH_FAIL
-  SOUND_LOW,  // DAILY_GOAL
-  SOUND_MED,  // EVENT_SPARKLE
-  SOUND_MED,  // REST
-  SOUND_MED,  // COUNTER
-  SOUND_FULL, // MENU
-  SOUND_MED,  // GAME_START
-  SOUND_FULL, // BALL_BOUNCE
-  SOUND_FULL, // BALL_MISS
-  SOUND_FULL, // MEMO_STEP
-  SOUND_FULL, // MEMO_PAD_0
-  SOUND_FULL, // MEMO_PAD_1
-  SOUND_FULL, // MEMO_PAD_2
-  SOUND_FULL, // MEMO_PAD_3
-  SOUND_FULL, // ATTACK_QUICK
-  SOUND_FULL, // ATTACK_HEAVY
-  SOUND_FULL, // ENEMY_HIT
-  SOUND_MED,  // EFFECTIVE
-  SOUND_FULL, // WEAK_HIT
-  SOUND_MED,  // MINIGAME_OK
-  SOUND_MED,  // MINIGAME_BAD
-  SOUND_LOW,  // LOW_HP
-  SOUND_MED,  // EXPEDITION_START
-  SOUND_LOW,  // EXPEDITION_FOUND
-  SOUND_MED,  // EXPEDITION_CLAIM
-  SOUND_MED,  // ITEM_USE
-  SOUND_MED,  // PET_HAPPY
-  SOUND_MED,  // PET_HUNGRY
-  SOUND_MED,  // PET_YAWN
-  SOUND_MED,  // PET_SAD
-  SOUND_MED,  // PET_PURR
-};
-
 static int16_t buf[256 * 2];  // estéreo intercalado (L=R)
 
 static uint16_t noiseState = 0xACE1;
@@ -244,18 +195,8 @@ static int16_t oscSample(uint8_t wave, int phase, int period, int16_t amp) {
   return (p < period / 2) ? amp : -amp;
 }
 
-static uint8_t modeGainPct() {
-  switch (gMode) {
-    case SOUND_LOW: return 58;
-    case SOUND_MED: return 82;
-    case SOUND_FULL: return 118;
-    default: return 0;
-  }
-}
-
-static bool criticalSfx(uint8_t id) {
-  return id < SFX_COUNT && SFX_MIN_MODE[id] == SOUND_LOW;
-}
+// Fixed output gain of every note (the former "full" sound mode).
+#define SFX_GAIN_PCT 118
 
 // reproduce una nota con rampa anti-click; f==0 es silencio salvo W_NOISE.
 static void playTone(const Note &note) {
@@ -264,7 +205,7 @@ static void playTone(const Note &note) {
   int total = SAMPLE_RATE * ms / 1000;
   int done = 0;
   int phase = 0;
-  const int16_t maxAmp = (int16_t)volumeCombine(9200L * note.vol * modeGainPct() / 10000, gVol, gCatVol[gPlayCat]);
+  const int16_t maxAmp = (int16_t)volumeCombine(9200L * note.vol * SFX_GAIN_PCT / 10000, gVol, gCatVol[gPlayCat]);
   while (done < total) {
     int n = total - done; if (n > 256) n = 256;
     for (int i = 0; i < n; i++) {
@@ -306,7 +247,7 @@ static void playSpeciesChirp(uint16_t dex) {
   for (uint8_t i = 0; i < profile.count; i++) {
     const SpeciesChirpNote &src = profile.notes[i];
     uint8_t volume = src.volume;
-    if (gMode == SOUND_FULL && volume < 90) volume = (uint8_t)(volume + 10);
+    if (volume < 90) volume = (uint8_t)(volume + 10);
     Note note = { src.frequency, src.durationMs, src.slide, volume, src.wave, src.vibratoDepth, src.vibratoRate };
     playTone(note);
   }
@@ -317,10 +258,9 @@ static void audioTask(void *) {
   for (;;) {
     if (!xQueueReceive(gQ, &event, portMAX_DELAY) || !gReady) continue;
     bool isMasterTest = event.kind == AUDIO_EVENT_SFX_TEST_MASTER && event.value < SFX_COUNT;
-    bool isTest = (event.kind == AUDIO_EVENT_SFX_TEST && event.value < SFX_COUNT) || isMasterTest;  // settings test: ignores the sound-mode gate
+    bool isTest = (event.kind == AUDIO_EVENT_SFX_TEST && event.value < SFX_COUNT) || isMasterTest;  // settings test: ignores the category loudness gate
     bool isSfx = (event.kind == AUDIO_EVENT_SFX && event.value < SFX_COUNT) || isTest;
-    bool isChirp = event.kind == AUDIO_EVENT_CHIRP && event.value >= 1 && event.value <= DEX_COUNT && gMode >= SOUND_MED;
-    if (isSfx && !isTest && gMode < SFX_MIN_MODE[event.value]) continue;
+    bool isChirp = event.kind == AUDIO_EVENT_CHIRP && event.value >= 1 && event.value <= DEX_COUNT;
     if (isSfx || isChirp) {
       gBusy = true;
       digitalWrite(PA, HIGH);  // enciende el amplificador
@@ -332,7 +272,7 @@ static void audioTask(void *) {
       } else {
         playSpeciesChirp(event.value);
       }
-      delay(gMode == SOUND_FULL ? 90 : 60);  // deja salir la cola del DMA antes de cortar
+      delay(90);  // deja salir la cola del DMA antes de cortar
       digitalWrite(PA, LOW);                 // apaga el amp entre sonidos (evita siseo)
       gBusy = false;
     }
@@ -354,18 +294,12 @@ void audioBegin() {
 
   Preferences p;
   p.begin("tamapoke", true);
-  if (p.isKey("sndm")) {
-    gMode = p.getUChar("sndm", SOUND_FULL);
-  } else {
-    gMode = p.getBool("snd", true) ? SOUND_FULL : SOUND_OFF;
-  }
   gVol = p.getUChar("vol", 100);
   for (uint8_t c = 0; c < VOLCAT_COUNT; c++) {
     gCatVol[c] = p.getUChar(CAT_KEYS[c], 100);
     if (gCatVol[c] > 100) gCatVol[c] = 100;
   }
   p.end();
-  gMode = soundModeMigrated(gMode);
   if (gVol > 100) gVol = 100;
 
   gReady = true;
@@ -375,39 +309,11 @@ void audioBegin() {
 }
 
 void sfxPlay(uint8_t id) {
-  if (!gReady || gMode == SOUND_OFF || gVol == 0 || !gQ || id >= SFX_COUNT || gCatVol[SFX_CATEGORY[id]] == 0 || gMode < SFX_MIN_MODE[id]) return;
+  if (!gReady || gVol == 0 || !gQ || id >= SFX_COUNT || gCatVol[SFX_CATEGORY[id]] == 0) return;
 
-  // Die Modi sollen sich spuerbar anfuehlen: "viel" spielt alles, "mittel"
-  // laesst schnelle Wiederholungen etwas aus, "wenig" bleibt bei grossen
-  // Ereignissen und klaren Warnungen.
-  uint32_t now = millis();
-  if (gMode == SOUND_MED && !criticalSfx(id)) {
-    if (now - gLastQueuedAt[gMode] < 180UL) return;
-  } else if (gMode == SOUND_LOW) {
-    if (now - gLastQueuedAt[gMode] < 650UL && !criticalSfx(id)) return;
-  }
-  gLastQueuedAt[gMode] = now;
   AudioEvent event = { AUDIO_EVENT_SFX, id };
-  xQueueSend(gQ, &event, gMode == SOUND_FULL ? pdMS_TO_TICKS(28) : 0);
+  xQueueSend(gQ, &event, pdMS_TO_TICKS(28));
 }
-
-void audioSetEnabled(bool on) {
-  audioSetMode(on ? SOUND_FULL : SOUND_OFF);
-}
-
-bool audioEnabled() { return gMode != SOUND_OFF; }
-
-void audioSetMode(uint8_t mode) {
-  if (mode > SOUND_FULL) mode = SOUND_FULL;
-  gMode = mode;
-  Preferences p;
-  p.begin("tamapoke", false);
-  p.putUChar("sndm", gMode);
-  p.putBool("snd", gMode != SOUND_OFF);
-  p.end();
-}
-
-uint8_t audioMode() { return gMode; }
 
 void audioSetVolume(uint8_t pct) { gVol = pct > 100 ? 100 : pct; }
 
@@ -420,7 +326,7 @@ void audioSetCategoryVolume(uint8_t cat, uint8_t pct) {
 uint8_t audioCategoryVolume(uint8_t cat) { return cat < VOLCAT_COUNT ? gCatVol[cat] : 100; }
 
 void sfxPlayTest(uint8_t id, bool masterOnly) {
-  if (!gReady || gMode == SOUND_OFF || gVol == 0 || !gQ || id >= SFX_COUNT) return;
+  if (!gReady || gVol == 0 || !gQ || id >= SFX_COUNT) return;
   if (!masterOnly && gCatVol[SFX_CATEGORY[id]] == 0) return;
   AudioEvent event = { masterOnly ? AUDIO_EVENT_SFX_TEST_MASTER : AUDIO_EVENT_SFX_TEST, id };
   xQueueSend(gQ, &event, 0);
@@ -439,11 +345,11 @@ bool audioBusy() {
 }
 
 void speciesChirpPlay(int16_t dex, bool force) {
-  if (!gReady || !gQ || gVol == 0 || gCatVol[VOLCAT_PET] == 0 || gMode < SOUND_MED || dex < 1 || dex > DEX_COUNT) return;
+  if (!gReady || !gQ || gVol == 0 || gCatVol[VOLCAT_PET] == 0 || dex < 1 || dex > DEX_COUNT) return;
   uint32_t now = millis();
   uint32_t cooldown = force ? 220UL : 800UL;
   if (gLastChirpAt && now - gLastChirpAt < cooldown) return;
   gLastChirpAt = now;
   AudioEvent event = { AUDIO_EVENT_CHIRP, (uint16_t)dex };
-  xQueueSend(gQ, &event, gMode == SOUND_FULL ? pdMS_TO_TICKS(28) : 0);
+  xQueueSend(gQ, &event, pdMS_TO_TICKS(28));
 }

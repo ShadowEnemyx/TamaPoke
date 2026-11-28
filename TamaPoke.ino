@@ -421,7 +421,6 @@ void setup() {
   // y nadie lo vacia) -> con timeout 0 los mensajes se descartan
   Serial.setTxTimeoutMs(0);
   Serial.printf("TamaPoke fw v%s (upstream %s)\n", FW_VERSION, FW_BASE_UPSTREAM);
-  loadLang();  // idioma guardado (ES por defecto)
   Wire.begin(IIC_SDA, IIC_SCL);
   // CST9217 (tactil), AXP2101 (PMU) y PCF85063 (RTC) comparten este bus I2C.
   // Red de seguridad para PMU/RTC (SensorLib NO respeta este timeout en el
@@ -455,7 +454,8 @@ void setup() {
   pinMode(TP_INT, INPUT_PULLUP);
   attachInterrupt(digitalPinToInterrupt(TP_INT), touchIsr, FALLING);
 
-  pet.begin();
+  pet.begin();  // may clear the NVS namespace on a save format mismatch, so settings load after it
+  loadLang();   // saved language (English by default)
   Serial.printf("SAVE %s spec=%d lv=%u wins=%u losses=%u streak=%u\n",
                 pet.saveLoadedFromNvs ? "loaded" : "created",
                 pet.speciesId, pet.level(), pet.battleWins, pet.battleLosses, pet.battleStreak);
@@ -502,7 +502,7 @@ void ensureMon() {
 }
 
 bool mainScreenReadyForAmbientSound() {
-  if (audioMode() < SOUND_MED || screenOff || dimStage > 0) return false;
+  if (screenOff || dimStage > 0) return false;
   if (pet.awaitingStarter() || pet.isEgg() || pet.sleeping || pet.ceremony) return false;
   if (battleOpen || gameOpen || gameMenuOpen || sackOpen || cardOpen || galleryOpen || kbOpen || clockOpen || helpOpen) return false;
   if (feedMenuUntil || confirmUntil || choiceKind || bathUntil || wildPromptUntil || petEventUntil) return false;
@@ -546,7 +546,6 @@ void maybePlayAmbientSound(uint32_t now) {
     nextMoodCueAt = now + 40000 + random(30000);
     return;
   }
-  if (audioMode() != SOUND_FULL) return;
   uint8_t r = (uint8_t)random(3);
   sfxPlay(r == 0 ? SFX_HEART : (r == 1 ? SFX_EVENT_SPARKLE : SFX_MENU));
 }
@@ -625,7 +624,7 @@ void loop() {
   wasRunReady = runReady;
   // yawn when falling asleep (main screen only, not in menus/games)
   static bool wasSleeping = pet.sleeping;
-  if (pet.sleeping && !wasSleeping && !pet.isEgg() && audioMode() >= SOUND_MED && !screenOff &&
+  if (pet.sleeping && !wasSleeping && !pet.isEgg() && !screenOff &&
       !battleOpen && !gameOpen && !gameMenuOpen && !kbOpen && !clockOpen)
     sfxPlay(SFX_PET_YAWN);
   wasSleeping = pet.sleeping;
@@ -671,8 +670,7 @@ void loop() {
         beh.until = now + pmdActTotalMs(pmd.acts[PMD_POSE]);
       }
       if (pet.applyShake()) {
-        if (audioMode() == SOUND_FULL) speciesChirpPlay(pet.speciesId, true);
-        else sfxPlay(SFX_HEART);
+        speciesChirpPlay(pet.speciesId, true);
         snprintf(petEventMsg, sizeof(petEventMsg), "%s", T(S_HAPPY_FB));
         petEventFeedbackUntil = now + 1600;
       } else {
@@ -1640,16 +1638,14 @@ void onTap(int16_t x, int16_t y) {
     uint8_t r = pet.interactPet(currentDayPhase() == 2);
     // Der Spezies-Chirp ist direkte Rueckmeldung fuer jeden Pet-Tap. Er darf
     // nicht von der zehnminuetigen Pflege-Belohnung abhaengen.
-    if (!pet.sleeping && audioMode() == SOUND_FULL) speciesChirpPlay(pet.speciesId, true);
+    if (!pet.sleeping) speciesChirpPlay(pet.speciesId, true);
     if (r == PET_INTERACT_NONE) return;
-    if (!pet.sleeping && (r & PET_INTERACT_BOND) && audioMode() == SOUND_FULL) sfxPlay(SFX_PET_HAPPY);
+    if (!pet.sleeping && (r & PET_INTERACT_BOND)) sfxPlay(SFX_PET_HAPPY);
     StrId msg = S_WAIT;
     if (r & PET_INTERACT_BOND) msg = S_BOND_GAIN;
     else if (r & PET_INTERACT_JOY) msg = S_HAPPY_FB;
     snprintf(petEventMsg, sizeof(petEventMsg), "%s", T(msg));
     petEventFeedbackUntil = millis() + 1600;
-    if (!pet.sleeping && audioMode() != SOUND_FULL)
-      sfxPlay((r & PET_INTERACT_BOND) ? SFX_PET_HAPPY : SFX_TAP);
   }
 }
 
@@ -3924,10 +3920,8 @@ void maybeOfferMorning(uint32_t now) {
   if (currentDayPhase() != 0) return;
   if (!pet.takeMorningGreeting()) return;
   morningUntil = now + 2500UL;
-  if (!pet.sleeping && !pet.isEgg() && audioMode() == SOUND_FULL)
+  if (!pet.sleeping && !pet.isEgg())
     speciesChirpPlay(pet.speciesId, true);
-  else if (!pet.sleeping && !pet.isEgg())
-    sfxPlay(SFX_HEART);
 }
 
 void closeBattle() {
@@ -4807,11 +4801,6 @@ void renderSettingsTime() {
   drawSettingsLabel(0, 296, 466, 16, T(S_CLOCK_CANCEL), 2, UI_TRACK);  // a vertical swipe leaves without applying
 }
 
-// Volume shown on the slider: a legacy save with sound mode OFF reads as 0 (muted).
-uint8_t settingsVolumeShown() {
-  return audioMode() == SOUND_OFF ? 0 : audioVolume();
-}
-
 void drawSettingsSlider(int cy, int value, int minV, int maxV, uint16_t fill) {
   int thumb = sliderThumbX(value, SET_SLIDER_X, SET_SLIDER_W, minV, maxV);
   gfx->fillRoundRect(SET_SLIDER_X, cy - 7, SET_SLIDER_W, 14, 7, UI_TRACK);
@@ -4822,7 +4811,7 @@ void drawSettingsSlider(int cy, int value, int minV, int maxV, uint16_t fill) {
 }
 
 void renderSettingsVolume() {
-  uint8_t shown = settingsVolumeShown();
+  uint8_t shown = audioVolume();
   char pc[8];
   snprintf(pc, sizeof(pc), "%u%%", shown);
   drawSettingsLabel(0, 96, 466, 40, pc, 5, UI_INK);
@@ -5002,9 +4991,8 @@ bool settingsSliderTouch(bool pressed, int16_t x, int16_t y) {
     if (bright) {
       brightPct = (uint8_t)v;
     } else {
-      if (v > 0 && audioMode() == SOUND_OFF) audioSetMode(SOUND_FULL);  // raising a muted legacy save re-enables sound
       if (sliderDrag == 1) {
-        if (v != settingsVolumeShown()) audioSetVolume((uint8_t)v);
+        if (v != audioVolume()) audioSetVolume((uint8_t)v);
       } else {
         audioSetCategoryVolume(sliderDrag - 3, (uint8_t)v);
       }

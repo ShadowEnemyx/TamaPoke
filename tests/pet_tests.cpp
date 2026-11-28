@@ -83,7 +83,7 @@ static void testEvolutionRequiresLevelAndHealthyStats() {
   EXPECT_TRUE(pet.canEvolveNow());
   EXPECT_TRUE(pet.wantEvolveButton());
 
-  pet.evolve();
+  pet.evolveTo(pet.evolutionOption(0));
   EXPECT_EQ(pet.prevSpeciesId, 4);
   EXPECT_EQ(pet.speciesId, 5);
   EXPECT_TRUE(pet.isRegistered(5));
@@ -1303,27 +1303,25 @@ static void testExpeditionWalkingBonus() {
   p.trAtk=p.trDef=p.trSpe=100;p.energy=90;
   EXPECT_TRUE(p.claimExpedition(p.expeditionEndEpoch)!=EXP_ITEM_NONE); EXPECT_EQ(p.energy,100);
 
-  // Public 1.36.1 snapshot had no Hoenn fields and no appended walking fields.
   uint8_t bytes[Pet::BACKUP_MAX_BYTES];size_t n=p.exportBackup(bytes,sizeof(bytes));
-  std::vector<uint8_t> legacy(bytes,bytes+n-4);
-  legacy.erase(legacy.begin()+35,legacy.begin()+37);
-  legacy[4]=1;legacy[5]=0;legacy[6]=legacy.size()&255;legacy[7]=legacy.size()>>8;
-  memset(legacy.data()+8,0,4);uint32_t hash=2166136261UL;
-  for(uint8_t b:legacy)hash=(hash^b)*16777619UL;
-  memcpy(legacy.data()+8,&hash,4);Pet old;
-  EXPECT_TRUE(old.importBackup(legacy.data(),legacy.size()));EXPECT_EQ(old.expeditionMinutes,0);
-  legacy.back()^=1;EXPECT_TRUE(!old.importBackup(legacy.data(),legacy.size()));
+  Pet old;
   Pet late=hatchedPet(252);late.energy=100;
   EXPECT_TRUE(late.startExpedition(15,1000,99,3,EXP_SITE_COAST,99));
   late.applyWalk(500,1900);EXPECT_EQ(late.expeditionSteps,0);
   late.applyWalk(250,1899);late.itemCounts[EXP_ITEM_ENERGY]=EXP_ITEM_MAX;late.energy=95;
   EXPECT_TRUE(late.claimExpedition(1900)!=EXP_ITEM_NONE);EXPECT_EQ(late.energy,100);
-  // A newer/unknown backup version is rejected even with a correct checksum.
-  n=p.exportBackup(bytes,sizeof(bytes)); bytes[4]=3; bytes[5]=0;
-  memset(bytes+8,0,4); hash=2166136261UL;
-  for(size_t i=0;i<n;++i) hash=(hash^bytes[i])*16777619UL;
-  memcpy(bytes+8,&hash,4);
-  EXPECT_TRUE(!old.importBackup(bytes,n));
+  // Only the current backup version is accepted, even with a correct checksum.
+  auto withVersion=[&](uint16_t version){
+    n=p.exportBackup(bytes,sizeof(bytes)); bytes[4]=version&255; bytes[5]=version>>8;
+    memset(bytes+8,0,4); uint32_t hash=2166136261UL;
+    for(size_t i=0;i<n;++i) hash=(hash^bytes[i])*16777619UL;
+    memcpy(bytes+8,&hash,4);
+  };
+  withVersion(2); EXPECT_TRUE(!old.importBackup(bytes,n));  // the previous (0.x) layout
+  withVersion(1); EXPECT_TRUE(!old.importBackup(bytes,n));
+  withVersion(4); EXPECT_TRUE(!old.importBackup(bytes,n));
+  withVersion(3); EXPECT_TRUE(old.importBackup(bytes,n));    // the current version round-trips
+  n=p.exportBackup(bytes,sizeof(bytes)); EXPECT_TRUE(!old.importBackup(bytes,n-4));  // wrong length
   Pet blocked=hatchedPet(252); blocked.energy=100;
   EXPECT_TRUE(blocked.startExpedition(15,1000,99,3,EXP_SITE_COAST,99));
   blocked.applyWalk(250,1100);
@@ -1335,7 +1333,66 @@ static void testExpeditionWalkingBonus() {
   EXPECT_EQ(blocked.claimExpedition(1900),EXP_ITEM_NONE);
 }
 
+// ---- save format gate ----
+
+// A hatched pet whose save is on "flash" the way a previous boot left it.
+static Pet savedPet() {
+  Pet p = hatchedPet(252);
+  p.dbgPrefs().putBool("init", true);
+  p.dbgSave();
+  return p;
+}
+
+static void testSaveFormatMatchingKeyLoadsNormally() {
+  Pet p = savedPet();
+  p.joy = 33;
+  p.dbgSave();
+  EXPECT_EQ(p.dbgPrefs().getUChar("savever", 0), Pet::SAVE_FORMAT);
+  p.joy = 0;
+  p.begin();
+  EXPECT_TRUE(p.saveLoadedFromNvs && !p.saveCreatedThisBoot);
+  EXPECT_EQ(p.joy, 33);
+  EXPECT_EQ(p.speciesId, 252);
+}
+
+static void testSaveFormatMismatchStartsFresh() {
+  Pet p = savedPet();
+  p.dbgPrefs().putUChar("zz_marker", 7);   // any stored key must be gone afterwards
+  p.begin(Pet::SAVE_FORMAT + 1);           // the stored format differs from the expected one
+  EXPECT_TRUE(!p.saveLoadedFromNvs && p.saveCreatedThisBoot);
+  EXPECT_TRUE(!p.dbgPrefs().isKey("zz_marker"));
+  EXPECT_TRUE(p.isEgg());
+  EXPECT_EQ(p.dbgPrefs().getUChar("savever", 0), Pet::SAVE_FORMAT + 1);  // the fresh save carries the new format
+  p.begin(Pet::SAVE_FORMAT + 1);           // and now loads normally
+  EXPECT_TRUE(p.saveLoadedFromNvs);
+}
+
+static void testSaveFormatMissingKeyStartsFresh() {
+  Pet p = savedPet();
+  p.dbgPrefs().remove("savever");          // a save from before the version key existed
+  p.dbgPrefs().putUChar("zz_marker", 7);
+  p.begin();
+  EXPECT_TRUE(!p.saveLoadedFromNvs && p.saveCreatedThisBoot);
+  EXPECT_TRUE(!p.dbgPrefs().isKey("zz_marker"));
+  EXPECT_TRUE(p.isEgg());
+  EXPECT_EQ(p.dbgPrefs().getUChar("savever", 0), Pet::SAVE_FORMAT);
+}
+
+static void testWrongSizedDexBitmapIsIgnored() {
+  Pet p = savedPet();
+  p.registerCaught(25);
+  p.dbgSave();
+  uint8_t shortBlob[3] = { 0xFF, 0xFF, 0xFF };
+  p.dbgPrefs().putBytes("dexcgt", shortBlob, sizeof(shortBlob));
+  p.begin();
+  EXPECT_TRUE(!p.isCaught(1) && !p.isCaught(25));
+}
+
 int main() {
+  testSaveFormatMatchingKeyLoadsNormally();
+  testSaveFormatMismatchStartsFresh();
+  testSaveFormatMissingKeyStartsFresh();
+  testWrongSizedDexBitmapIsIgnored();
   testExpeditionWalkingBonus();
   testEggHatchesChosenStarter();
   testBattleStatsUseBaseGenesLevelAndTraining();
@@ -1393,6 +1450,10 @@ int main() {
   testThumbBlobValidation();
   testSaveBackupRoundTripAndValidation();
 
+  testSaveFormatMatchingKeyLoadsNormally();
+  testSaveFormatMismatchStartsFresh();
+  testSaveFormatMissingKeyStartsFresh();
+  testWrongSizedDexBitmapIsIgnored();
   if (failures) {
     std::cerr << failures << " Testfehler\n";
     return EXIT_FAILURE;

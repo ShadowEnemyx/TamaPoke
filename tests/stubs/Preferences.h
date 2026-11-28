@@ -15,6 +15,10 @@ public:
     blobs.clear();
   }
 
+  bool remove(const char *key) {
+    return values.erase(key) + blobs.erase(key) > 0;
+  }
+
   bool isKey(const char *key) const {
     std::string k(key);
     return values.count(k) || blobs.count(k);

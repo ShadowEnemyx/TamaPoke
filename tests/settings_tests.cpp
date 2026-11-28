@@ -186,14 +186,6 @@ static void testWindowedDots() {
   EXPECT_TRUE(d.count == 3);
 }
 
-static void testSoundModeMigration() {
-  EXPECT_TRUE(soundModeMigrated(SOUND_LOW) == SOUND_FULL);
-  EXPECT_TRUE(soundModeMigrated(SOUND_MED) == SOUND_FULL);
-  EXPECT_TRUE(soundModeMigrated(SOUND_FULL) == SOUND_FULL);
-  EXPECT_TRUE(soundModeMigrated(SOUND_OFF) == SOUND_OFF);
-  EXPECT_TRUE(soundModeMigrated(9) == SOUND_FULL);
-}
-
 static void testSliderMapsXAndClampsAtEnds() {
   EXPECT_TRUE(sliderValueFromX(83, 83, 300, 0, 100) == 0);
   EXPECT_TRUE(sliderValueFromX(383, 83, 300, 0, 100) == 100);
@@ -274,7 +266,6 @@ int main() {
   testEvoChooserHit();
   testSwipeHints();
   testSwipeChevronsPointOutward();
-  testSoundModeMigration();
   testSliderMapsXAndClampsAtEnds();
   testSliderThumbRoundTrips();
   testVolumeScaleBounds();

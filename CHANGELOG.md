@@ -28,8 +28,13 @@ plain version.
 
 ## [Unreleased]
 
+### Removed
+
+- Save compatibility code for older firmware: the Pokedex reward key kept for downgrades, the flash-index species migration, old browser backup versions (a backup is only accepted in the current format), the legacy muted-save handling and the unused sound-mode levels (the master and per-group volume sliders are the only sound controls; loudness and which sounds play are unchanged).
+
 ### Changed
 
+- The save now carries a format version (`savever`). A save with a missing or different version is cleared and a fresh pet starts (serial line `save format mismatch: starting fresh`).
 - Dev tooling: `make build && make server` builds the GitHub Pages site locally and serves it
   for flashing (local builds with uncommitted changes are tagged `-dirty`);
   `make build-dev && make server-dev` keep the debug `dev.html` flow.

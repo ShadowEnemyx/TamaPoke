@@ -185,11 +185,13 @@ public:
   bool saveLoadedFromNvs = false;
   bool saveCreatedThisBoot = false;
 
-  void begin();                 // carga estado de NVS (o crea el primer huevo)
+  // SAVE_FORMAT is bumped only together with a MAJOR firmware version (see AGENTS.md).
+  // A save with a missing or different "savever" key is cleared and a fresh pet starts.
+  static constexpr uint8_t SAVE_FORMAT = 1;
+  void begin(uint8_t expectedFormat = SAVE_FORMAT);  // loads the state from NVS (or creates the first egg)
   bool update(uint32_t nowMs);  // true cuando avanzo el estado del bicho
 
   // Acciones (botones tactiles)
-  void feed();              // baya roja (compatibilidad)
   void feedBerry(uint8_t color);  // 0 roja, 1 azul, 2 verde
   void feedCandy();
   bool lovesBerry(uint8_t color) const {
@@ -277,7 +279,6 @@ public:
   uint8_t evolutionRequiredLevelFor(int16_t target) const;
   bool canEvolveTo(int16_t target) const;
   void evolveTo(int16_t target);  // transforma a un objetivo elegido
-  void evolve();                  // compatibilidad: elige una opcion disponible
   bool canFarewellNow() const;  // forma final + 7 dias: lista para despedirse (boton)
   bool canRunawayNow() const;   // abandono total 1h: lista para escaparse (boton triste)
   // el usuario decide en un dialogo; "mantener/quedaros" pospone y re-ofrece luego
@@ -290,6 +291,8 @@ public:
   bool awaitingStarter() const { return starterPick; }
   void chooseStarter(int16_t dex) { eggTarget = dex; starterPick = false; save(); }
   void factoryReset() { prefs.clear(); }  // borra la NVS (test: comando serie WIPE)
+  void dbgSave() { save(); }  // test
+  Preferences &dbgPrefs() { return prefs; }  // test: inspect or tamper with the stored keys
   void dbgRunawayReady() { fullness = joy = energy = hygiene = 0; neglectTicks = RUNAWAY_TICKS; }  // test
   uint8_t level() const {
     uint32_t raw = 1UL + ageMinutes / MINUTES_PER_LEVEL;
@@ -359,6 +362,7 @@ public:
 
 private:
   Preferences prefs;
+  uint8_t saveFormat = SAVE_FORMAT;
   uint32_t lastTick = 0;
   uint32_t eatUntil = 0;
   uint32_t heartUntil = 0;

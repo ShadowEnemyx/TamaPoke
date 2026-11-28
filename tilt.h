@@ -51,13 +51,14 @@ struct TiltState {
 // ---- input mapping ----
 
 // Maps the raw accelerometer reading (g, board frame) to the tilt of the screen:
-// +x = ball rolls right, +y = ball rolls down the screen. Verified on the board:
-// the first guess (x = -ax, y = +ay) steered exactly mirrored, so the QMI8658 X
-// axis points to the screen's left and its Y axis to the screen's bottom in this
-// mounting. Flip signs (or swap axes) here and nowhere else.
+// +x = ball rolls right, +y = ball rolls down the screen. Verified on the board in two
+// rounds: the sensor frame is rotated 90 degrees in the case (not mirrored). With
+// x = ax, y = -ay the owner saw: tilt forward -> ball left, backward -> right,
+// right -> down, left -> up. So forward gives ax < 0, backward ax > 0, right ay < 0
+// and left ay > 0, hence x = -ay, y = ax. Fix the mapping here and nowhere else.
 inline void tiltAxisMap(float ax, float ay, float *tx, float *ty) {
-  *tx = ax;
-  *ty = -ay;
+  *tx = -ay;
+  *ty = ax;
 }
 
 // ---- calibration (relative tilt) ----

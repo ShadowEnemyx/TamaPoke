@@ -351,10 +351,15 @@ static void testTiltInputClampAndDeadzone() {
   float tx, ty;
   tiltFromDrag(110, -220, &tx, &ty);
   EXPECT_TRUE(fabsf(tx - TILT_MAX_TILT) < 1e-6f && ty < -TILT_MAX_TILT);
-  tiltAxisMap(0.2f, -0.1f, &tx, &ty);
-  EXPECT_TRUE(fabsf(tx - 0.2f) < 1e-6f && fabsf(ty - 0.1f) < 1e-6f);  // +ax rolls right, +ay rolls up (board-verified)
-  tiltAxisMap(-0.2f, 0.1f, &tx, &ty);
-  EXPECT_TRUE(fabsf(tx + 0.2f) < 1e-6f && fabsf(ty + 0.1f) < 1e-6f);
+  // board-verified: forward (ball up) = ax < 0, backward (down) = ax > 0, right = ay < 0, left = ay > 0
+  tiltAxisMap(-0.2f, 0.0f, &tx, &ty);
+  EXPECT_TRUE(fabsf(tx) < 1e-6f && fabsf(ty + 0.2f) < 1e-6f);   // forward: up
+  tiltAxisMap(0.2f, 0.0f, &tx, &ty);
+  EXPECT_TRUE(fabsf(tx) < 1e-6f && fabsf(ty - 0.2f) < 1e-6f);   // backward: down
+  tiltAxisMap(0.0f, -0.1f, &tx, &ty);
+  EXPECT_TRUE(fabsf(tx - 0.1f) < 1e-6f && fabsf(ty) < 1e-6f);   // right: right
+  tiltAxisMap(0.0f, 0.1f, &tx, &ty);
+  EXPECT_TRUE(fabsf(tx + 0.1f) < 1e-6f && fabsf(ty) < 1e-6f);   // left: left
 }
 
 static void feedSteady(TiltCalib &c, float ax, float ay, int ms) {
@@ -378,7 +383,7 @@ static void testTiltCalibrationBaselineAndZeroAtRest() {
   tiltAxisMap(rx, ry, &px, &py);
   tiltRelative(c, 0.35f - 0.2f, -0.2f - 0.1f, &rx, &ry);
   tiltAxisMap(rx, ry, &mx, &my);
-  EXPECT_TRUE(fabsf(px + mx) < 1e-5f && fabsf(py + my) < 1e-5f && fabsf(px) > 0.1f);
+  EXPECT_TRUE(fabsf(px + mx) < 1e-5f && fabsf(py + my) < 1e-5f && fabsf(px) > 0.05f && fabsf(py) > 0.1f);
 }
 
 static void testTiltCalibrationNoiseIsAveraged() {

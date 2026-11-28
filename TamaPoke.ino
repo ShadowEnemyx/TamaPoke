@@ -5844,17 +5844,21 @@ static void blendPolyDark(const AdvPoint *p, uint16_t color, uint8_t alpha32) {
   }
 }
 
-// Upright text with a dark one-pixel shadow so it stays readable on bright scenery.
+// Text with a dark one-pixel shadow so it stays readable on bright scenery. Each glyph stays upright
+// but steps down along the slope of the badge's bottom edge.
 static void printBadgeText(const char *t, int cx, int midY, uint8_t size) {
-  int w = (int)strlen(t) * 6 * size, x = cx - w / 2, y = midY - 7 * size / 2;
+  int n = (int)strlen(t), cw = size == 1 ? 7 : 6 * size, x = cx - n * cw / 2, y = midY - 7 * size / 2;
   uint16_t shadow = C565(0x0a, 0x10, 0x20);
   gfx->setTextSize(size);
   for (int pass = 0; pass < 2; pass++) {
     gfx->setTextColor(pass == 0 ? shadow : UI_WHITE);
     int o = pass == 0 ? 1 : 0;
-    gfx->setCursor(x + o, y + o);
-    gfx->print(t);
-    if (size == 1) { gfx->setCursor(x + 1 + o, y + o); gfx->print(t); }  // faux bold for the thin size-1 font
+    for (int i = 0; i < n; i++) {
+      int gx = x + i * cw, gy = y + advBadgeTextDy(gx + cw / 2, cx);
+      gfx->setCursor(gx + o, gy + o);
+      gfx->print(t[i]);
+      if (size == 1) { gfx->setCursor(gx + 1 + o, gy + o); gfx->print(t[i]); }  // faux bold for the thin size-1 font
+    }
   }
 }
 
@@ -5867,10 +5871,15 @@ void drawAdventureBadge() {
   uint16_t accent = state == ADV_BADGE_READY ? UI_BAR_OK : state == ADV_BADGE_AWAY ? 0x4C98 : UI_BAR_WARN;
   blendPolyDark(p, C565(0x10, 0x18, 0x30), 19);  // about 60 % panel colour, 40 % scenery
   uint16_t rim = C565(0xe4, 0xe8, 0xf2);
-  for (int i = 0; i < 4; i++) gfx->drawLine(p[i].x, p[i].y, p[(i + 1) % 4].x, p[(i + 1) % 4].y, rim);
-  // accent: a short line just inside the top edge, inset from both corners
-  gfx->drawLine(p[0].x + 8, p[0].y + 3 + 1, p[1].x - 8, p[1].y + 3 - 1, accent);
-  gfx->drawLine(p[0].x + 8, p[0].y + 4 + 1, p[1].x - 8, p[1].y + 4 - 1, accent);
+  for (int x = 0; x <= p[1].x; x++) {
+    int ty = p[0].y + (x - p[0].x) * (p[1].y - p[0].y) / (p[1].x - p[0].x);
+    gfx->drawFastVLine(x, ty, 2, rim);
+    if (x < p[1].x) gfx->drawFastVLine(x, ty + 2, 4, accent);
+  }
+  for (int d = 0; d < 2; d++) {
+    gfx->drawLine(p[1].x - d, p[1].y, p[2].x - d, p[2].y, rim);
+    gfx->drawLine(p[2].x, p[2].y - d, p[3].x, p[3].y - d, rim);
+  }
 
   const int iy = ADV_BADGE_ICON_Y, ix = advBadgeCenterX(iy);
   char label[12];

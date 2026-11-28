@@ -231,7 +231,6 @@ static void testBadgeSitsClearOfTheOtherMainScreenElements() {
   const AdvPoint *p = ADV_BADGE_POLY;
   int minX = 999, maxX = -1, minY = 999, maxY = -1;
   for (int i = 0; i < 4; i++) {
-    EXPECT_TRUE(p[i].x >= 0);  // never drawn at negative x
     if (p[i].x < minX) minX = p[i].x;
     if (p[i].x > maxX) maxX = p[i].x;
     if (p[i].y < minY) minY = p[i].y;
@@ -247,19 +246,30 @@ static void testBadgeSitsClearOfTheOtherMainScreenElements() {
   const int tw = ADV_BADGE_TEXT_MAX_W;  // widest size-2 text
   EXPECT_TRUE(rectInsidePoly(tx - tw / 2, ty - 7, tw, 14));
   EXPECT_TRUE(rectInside({ (int16_t)(tx - tw / 2), (int16_t)(ty - 7), (int16_t)tw, 14 }, 228));
-  const int idleW = 9 * 6 + 2;  // "ADVENTURE" at size 1, bold with shadow
-  EXPECT_TRUE(rectInsidePoly(tx - idleW / 2, ty - 4, idleW, 9));
+  // sloped text: the corner glyph boxes of the widest label stay inside the tab and the screen
+  for (int sgn = -1; sgn <= 1; sgn += 2) {
+    int gx = tx + sgn * (tw / 2 - 6), dy = advBadgeTextDy(gx, tx);
+    EXPECT_TRUE(rectInsidePoly(gx - 6, ty + dy - 7, 12, 14));
+    EXPECT_TRUE(rectInside({ (int16_t)(gx - 6), (int16_t)(ty + dy - 7), 12, 14 }, 228));
+  }
+  EXPECT_EQ(advBadgeTextDy(tx, tx), 0);
+  EXPECT_TRUE(advBadgeTextDy(tx + 40, tx) > 0 && advBadgeTextDy(tx - 40, tx) < 0);
+  EXPECT_EQ(advBadgeTextDy(tx + 40, tx), -advBadgeTextDy(tx - 40, tx));
+  const int idleW = 9 * 7;  // "ADVENTURE" at size 1, with space between bold glyphs
+  EXPECT_TRUE(rectInsidePoly(tx - idleW / 2, ty - 4 + advBadgeTextDy(tx - idleW / 2, tx), 7, 9));
+  EXPECT_TRUE(rectInsidePoly(tx + idleW / 2 - 7, ty - 4 + advBadgeTextDy(tx + idleW / 2, tx), 7, 9));
   EXPECT_TRUE(rectInsidePoly(ix - 21, iy - 13 - 3, 42, 36 + 3));  // chest with its hop
   EXPECT_TRUE(rectInside({ (int16_t)(ix - 21), (int16_t)(iy - 16), 42, 39 }, 228));
-  // even margins: the left and right gaps to the panel edge differ by at most 3 px on every content row
+  // anchored: the outer corners lie off screen (the bezel clips them) and the inner side stays on screen
+  EXPECT_TRUE(p[0].x < 0 && p[3].x < 0 && p[1].x > 0 && p[2].x > 0);
+  EXPECT_TRUE(advInsideCircle(p[1].x, p[1].y, 232) && advInsideCircle(p[2].x, p[2].y, 232));
+  // roughly even margins: the gap to the bezel and the gap to the inner edge differ by at most 6 px on every content row
   for (int y = 120; y <= 180; y += 20) {
     int cx = advBadgeCenterX(y), l = 0, r = 0;
-    while (advInsidePoly(p, 4, cx - l - 1, y)) l++;
+    while (advInsideCircle(cx - l - 1, y, 233)) l++;
     while (advInsidePoly(p, 4, cx + r + 1, y)) r++;
-    EXPECT_TRUE(l - r <= 3 && r - l <= 3);
+    EXPECT_TRUE(l - r <= 6 && r - l <= 6);
   }
-  // no corner is cut by the bezel
-  for (int i = 0; i < 4; i++) EXPECT_TRUE(advInsideCircle(p[i].x, p[i].y, 232));
   EXPECT_EQ(advBadgeTextSize(5), 2);   // 12:34
   EXPECT_EQ(advBadgeTextSize(9), 1);   // ADVENTURE
   EXPECT_EQ(advBadgeTextSize(6), 1);   // READY!

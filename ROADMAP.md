@@ -92,19 +92,128 @@ Long-term persistence. Three plots in real time: plant a fruit, water it once, h
 keys (plot state and planting time) and a native test for the growth logic. Lives on its own screen,
 not in the minigame list. Idea from Mu-Muu's orchard; implementation is our own.
 
-### Expedition rework into treasure hunts
+### Expeditions V2: the Adventure hub
 
-Reasons: the current expedition screen is small buttons whose purpose is not obvious, and the system
-leans heavily on steps.
+Status: design proposal, waiting for the owner's decisions (see "Open decisions" below).
 
-- One clear screen: choose where to send the pet, see the duration, the chance and the possible
-  rewards before starting, and a clear "ready to collect" state.
-- Destination (or loot table) by the pet's type, so a Ghost finds different things than a Normal pet
-  (idea from Mu-Muu's treasure hunt).
-- Steps become an optional bonus, never a requirement.
-- Keep the existing inventory, Hoenn sites and seals working; migrate rather than replace so saves
-  keep loading.
-- Needs a design pass before code: rewards, durations, energy cost and how it ties into the garden.
+**Today (facts from the code).** Three sites (coast, volcano, forest), three durations (15 / 30 / 60
+min, energy cost 12 / 20 / 32). The single reward item is rolled when the trip starts; after the timer
+you collect it. Four item kinds (snack, energy tonic, care kit, train token), at most 3 of each. Walking
+1000 / 500 / 250 steps during the trip adds one bonus item. Each site gives a "seal" the first time
+(the Hoenn explorer medal). It is buried in the card pages, the state is a tiny HUD icon and the whole
+trip is: choose, wait, receive one item.
+
+**Name.** Keep **Expedition** for the feature (it is already in saves, the medal, the seals and the
+guide) and call what you bring home **treasures**. "Treasure hunt" promises a search for one thing;
+a trip with places, events on the way and a collection of finds is an expedition. The top-left badge
+reads EXPLORE / the timer / a chest.
+
+**The idea in one line.** A top-left Adventure badge opens an Adventure hub: swipe through painted
+destinations, send the pet off with a choice that matters, watch a short story unfold while it is away,
+and open a chest with a small collection of finds when it comes back. No walking needed.
+
+#### 1. Entry: the Adventure badge (idea from crenberries428)
+
+A small tilted tab at the top left, in the place of today's step counter (the counter moves into the
+hub). It has three looks: **idle** (compass, "EXPLORE"), **away** (a progress ring with the time left)
+and **ready** (a chest with a soft bounce, no sound spam). One tap opens the hub. It replaces the tiny
+HUD icon on the right edge and the deep card page. Steps stay visible as a small line in the hub.
+
+#### 2. The hub: swipe through destinations
+
+Full-screen pages, one per destination, drawn with the existing scenery (`drawScene`: meadow, beach,
+forest, volcano, mountain, snow, graveyard), so no assets. Each page shows: the place name, a pet-type
+"good fit" tag, silhouette icons of possible finds (never the exact result), the three trip lengths as
+chips, the energy cost and a big GO button. Locked places are dimmed with a hint ("Collect 2 seals").
+Swipe sideways between places, chevrons and dots as in the other pagers, a visible close control.
+Further pages in the same pager: **Trip** (only while away or ready), **Bag** (the four supplies, use
+them from here) and **Journal** (treasure shelf, seals, steps and trail).
+
+#### 3. Making the trip itself interesting
+
+- **A short story while it is away.** At the start the trip gets a seed (one byte). Waypoints and events
+  (2 to 5, by duration) are derived from the seed and the time that passed, with a pure function, so no
+  event list has to be saved. The Trip page shows the pet moving along a path and a postcard log that
+  reveals event lines as their time comes ("Found a shiny pebble", "Splashed in a tide pool", "A wild
+  Geodude watched from the rocks"). The badge pulses once when a new line arrives.
+- **Fit and time of day matter.** A destination suits some types (Water on the coast, Fire at the
+  volcano, Grass and Bug in the forest, Rock and Ground in the mountains, Ice in the snow, Ghost and Dark in
+  the graveyard). A good fit raises the chance of a rare find, never the amount. Some places are
+  day-only or night-only (the graveyard at night), using the RTC.
+- **A choice before leaving.** Pick the trip length, and optionally take one supply item along as
+  "provisions": it is used up and improves the odds of a rare find for that trip. Items get a purpose
+  beyond sitting in the bag.
+- **Mood.** The same care average and bond as today lift the chance of rare finds a little.
+- **Small mishaps** (a muddy pet, a lost item you get back) keep it lively and never take away
+  something you already own.
+
+#### 4. The return: a chest and a small haul
+
+Instead of one item, the pet returns with a **haul**: 1 to 3 finds, revealed one by one from a chest
+with a short animation and the existing sounds. Finds come from three groups:
+
+1. **Supplies** (the four items today, same caps), so the balance of the care loop stays as it is.
+2. **Treasures**: collectible trinkets, 4 per destination (common, uncommon, rare, special), no power,
+   only a collection. They fill a shelf in the Journal. Duplicates turn into a small supply item.
+   Completing a destination's set earns a medal and can unlock a jukebox tune.
+3. **Encounters** (later phase): a wild Pokemon that matches the destination, offered at the end as a
+   catch attempt through the existing wild battle and catch flow. The wild pool is the same
+   per-biome list as the scenery residents. This ties expeditions to the Pokedex without adding a new
+   catch system. Legendary Pokemon stay uncatchable as today.
+
+#### 5. Steps: a small boost, never a requirement
+
+Keep exactly today's cap: reaching the trip's step goal while away adds **one** extra common supply
+item. The hub shows it as a small "walk bonus" line. Someone who never walks is at most one common item
+behind per trip, so nothing becomes overpowered and nothing is locked behind walking.
+
+#### 6. Keeping it balanced
+
+- One trip at a time, energy cost as today, the same item caps, so supplies cannot be farmed.
+- The power comes only from supplies (small stat changes as today); treasures and encounters are
+  collection value, not strength.
+- A longer trip gives a larger haul and better rare odds, but with diminishing returns per minute.
+- Good fit and provisions only move odds; every number sits in one table so it can be tuned.
+
+#### 7. Progression and long-term fun
+
+Coast, volcano and forest are open from the start. New places unlock from state that already exists,
+the seals: two seals open the mountains, three open the snow, and the graveyard opens when the
+collection holds a Ghost or Dark Pokemon. A **long trek** (4 h, which still fits the saved minutes
+field) suits the night; start it before bed and open the chest in the morning.
+
+#### 8. What changes technically
+
+- A pure `adventure.h`: destination table, unlock rules, type fit, loot and event generation from a
+  seed, treasure sets. Native tests (determinism, caps, no overpowered result, every event line fits).
+- Saves stay compatible: the current expedition fields keep their meaning. Additive keys only: the trip
+  seed (1 byte), treasures found (a bitmask of about 4 bytes) and provisions (1 byte). The seal mask
+  grows from 3 bits to more bits (the restore code currently masks it with 7; widen that carefully and
+  keep older backups loading).
+- UI: the badge, the pager with the existing nav helpers, a chest reveal drawn with primitives,
+  scenery reused from `drawScene`. The guide gets an Expeditions page update.
+- Hardware checks: fps with the extra drawing in the hub, readability of the badge near the bezel and
+  the top status bar.
+
+#### 9. Phases (each ships and can be tested on its own)
+
+1. **Hub and badge, same rules.** New entry, destination pager with the three sites, clear trip and
+   ready states, chest reveal for the one item, the bag. Fixes "buried and unclear" with no new saves.
+2. **A story while away.** Seeded events and postcard log, type fit, day and night spots, provisions.
+3. **Treasures and new places.** Hauls of 1 to 3, the treasure shelf and sets, three or four new
+   destinations with seal unlocks, medals and tune unlocks.
+4. **Encounters and the long trek.** Wild encounter at the end through the catch flow, the 4 h trek.
+
+#### Open decisions
+
+- Name: Expedition (my advice) or Treasure hunt?
+- Does the pet leave the main screen while away (a "gone exploring" sign, as Mu-Muu does), or stay
+  visible with a small pack icon? Leaving is more dramatic but blocks care for up to an hour, so my
+  advice is to stay visible.
+- Is the Adventure badge replacing the step counter in its place acceptable, with steps moving into
+  the hub?
+- Treasures and encounters as collection only (my advice), or may some treasure also have a small use?
+- Which phase first? My advice: phase 1, because it fixes the visibility problem without new saves.
 
 ### Jukebox with Game Boy style music
 

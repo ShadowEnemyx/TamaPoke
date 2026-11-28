@@ -169,20 +169,20 @@ The Rhythm tap game has no music today: the beat is only visual plus the tap ton
 gets a real soundtrack: each round plays a random tune from the jukebox (locked or unlocked, it does
 not matter; playing one in the game does not unlock it), and the notes you must tap follow the tune.
 
-- **Notes from the tune.** The tap pattern is derived from the tune's own note onsets (the lead
-  channel, or the drum track for a steadier feel), quantized to its beat grid, then thinned to a fair
-  difficulty: minimum spacing between notes, no impossible chords, lanes assigned by pitch (low, mid,
-  high) so the taps feel like playing the melody. Hand-tuned pattern overrides per tune stay possible.
-- **Tune data.** Each tune carries its tempo, beat grid and a difficulty marker next to the notes, so a
-  slow tune can give an easy round and a busy one a hard round.
-- **Sync is the hard part.** Judge taps against the audio position, not the frame clock: the game clock
-  follows the number of samples the audio task has written, minus a measured output latency (ES8311 and
-  I2S buffering). Add a calibration step or a latency setting if the board needs one; the tap windows
-  stay generous (about 90 ms perfect, 170 ms good today).
-- **Mixing.** The tap tones play over the music through the mixer, so they need their own volume group
-  next to the music group.
-- *Hardware check:* audio latency, tap-to-sound delay and touch latency, and whether the windows still
-  feel fair with real music.
+- **Notes from the tune, kept simple.** Follow the tune's tempo and drum track (kick, snare) on its beat
+  grid, not the melody: beats sit on a fixed grid, are easy to make fair (minimum spacing, no impossible
+  chords) and can ship as a small pattern table next to each tune. Lanes alternate in simple, readable
+  patterns. A melody-following mode (lanes by pitch) stays an optional later upgrade.
+- **Tune data.** Each tune carries its tempo, beat grid and a difficulty marker, so a slow tune can give
+  an easy round and a busy one a hard round.
+- **Pretend sync, no tap sounds.** The music is atmosphere and tempo: the round starts together with the
+  tune and runs on the game clock (a 30 s round does not drift noticeably because the audio output runs
+  at a fixed sample rate). One constant covers the output latency and is adjusted after the hardware
+  check, so there is no calibration step. Tap windows stay generous (about 90 ms perfect, 170 ms good).
+  Feedback is visual only (a flash on the lane and Perfect or Good); a miss is silent. That removes the
+  need to mix tap tones over the music and a separate volume group for them.
+- *Hardware check:* the latency constant, touch latency, and whether the windows feel fair with real
+  music.
 
 ### Features worth taking from other forks
 

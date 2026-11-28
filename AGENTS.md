@@ -41,7 +41,7 @@ Everything runs on the host (WSL2, Ubuntu); there is no Docker. Use the `make` t
 ## Conventions
 
 - Follow the conventions of sibling files. The firmware is plain C++ in a few large files; do not introduce frameworks or new base folders without approval.
-- Firmware UI text stays ASCII (the bitmap font has no accents or umlauts). Code, identifiers, comments and docs are US English; `AI_HANDOFF.md` is the only German document.
+- Firmware UI text stays ASCII (the bitmap font has no accents or umlauts). Code, identifiers, comments and docs are US English; `AI_HANDOFF.md` is the only German document. Existing source files still contain Spanish and German comments inherited from upstream and the forks: ALL NEW code and comments are written in US English, even inside such a file (style matching applies to code layout, never to the language). Do not mass-translate old comments (it bloats upstream merges); translate a comment only when you edit that line anyway.
 - Do not write comments that restate the code.
 - Do not endanger the save (ESP32 NVS). New logic needs native tests before UI or hardware work; avoid save-format migrations unless they are the task.
 - Audio stays synthetic: no original Pokémon cries, ROM samples or other copyrighted audio.

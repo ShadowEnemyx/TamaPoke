@@ -33,7 +33,7 @@ The `<...>` values are the pins in the `env:` block at the top of `.github/workf
 ## Test ladder (cheapest first)
 
 1. `make test`: native tests of `Pet`, battle code, thumbnails and the Web Serial script.
-2. `make emu` / `make emu-shot`: the real firmware on the desktop (`emulator` skill), including 60× aging.
+2. `make emu` / `make emu-shot`: the real firmware on the desktop (`emulator` skill), including 60× aging. A passing emulator build does not prove the ESP32 compile: the emulator generates function prototypes itself, while `arduino-cli` only generates them for some functions (a function that has a manual prototype lower in the file, or is used before its definition, fails there). After adding functions to `TamaPoke.ino`, run `bash tools/build_web_local.sh --check --no-sprites` when `arduino-cli` is installed.
 3. `make web-check` (Pages build check plus local installer check) / `make pages-check`: full Arduino compile plus installer validation without replacing artifacts.
 4. Flash the board with the local installer (`web-installer` skill). Hardware is the final judge for display clipping, touch, IMU, volume, SD transfer and save preservation.
 

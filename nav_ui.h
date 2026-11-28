@@ -95,3 +95,45 @@ inline int evoChooserHit(int x, int y, int options) {
       y >= EVOCH_CANCEL_Y - 6 && y < EVOCH_CANCEL_Y + EVOCH_CANCEL_H + 12) return EVOCH_CANCEL;
   return EVOCH_NONE;
 }
+
+// ---- battle buttons: every corner stays inside the round panel (radius 233, 5 px margin) ----
+#define BATTLE_BTN_Y 356          // attack / dodge / rest row
+#define BATTLE_BTN_H 44
+#define BATTLE_BTN_W 94
+#define BATTLE_BTN_X0 82
+#define BATTLE_BTN_X1 186
+#define BATTLE_BTN_X2 290
+#define BATTLE_RES_Y 388          // result screen: catch + leave, or a single OK
+#define BATTLE_RES_H 42
+#define BATTLE_CATCH_X 122
+#define BATTLE_RES_HALF_W 108
+#define BATTLE_LEAVE_X 236
+#define BATTLE_OK_X 122
+#define BATTLE_OK_W 222
+
+// True when the whole rectangle lies inside the circle of radius r around (233, 233).
+inline bool rectInsideCircle(int x, int y, int w, int h, int r) {
+  const int xs[2] = { x, x + w }, ys[2] = { y, y + h };
+  for (int i = 0; i < 2; i++)
+    for (int j = 0; j < 2; j++) {
+      int dx = xs[i] - 233, dy = ys[j] - 233;
+      if (dx * dx + dy * dy > r * r) return false;
+    }
+  return true;
+}
+
+// Touch zones are the drawn buttons plus slack (taps below the circle cannot happen).
+// Returns 0 attack, 1 dodge, 2 rest, or -1.
+inline int battleMainHit(int x, int y) {
+  if (y < BATTLE_BTN_Y - 10 || y > BATTLE_BTN_Y + BATTLE_BTN_H + 30 || x < 56 || x > 412) return -1;
+  if (x < (BATTLE_BTN_X0 + BATTLE_BTN_W + BATTLE_BTN_X1) / 2) return 0;
+  if (x < (BATTLE_BTN_X1 + BATTLE_BTN_W + BATTLE_BTN_X2) / 2) return 1;
+  return 2;
+}
+
+// Result screen. Returns 0 catch, 1 leave (when the catch is offered) or 2 OK, or -1.
+inline int battleResultHit(int x, int y, bool catchOffered) {
+  if (y < BATTLE_RES_Y - 8 || y > BATTLE_RES_Y + BATTLE_RES_H + 30 || x < 100 || x > 366) return -1;
+  if (!catchOffered) return 2;
+  return x < 233 ? 0 : 1;
+}

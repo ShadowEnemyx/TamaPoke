@@ -4028,8 +4028,9 @@ void performBattleAction(BattleAction action) {
 
 void battleTap(int16_t x, int16_t y) {
   if (battleResolved) {
+    int resHit = battleResultHit(x, y, battleCatchOffered && !battleCatchDone);
     if (battleCatchOffered && !battleCatchDone) {
-      if (x >= 76 && x <= 224 && y >= 392 && y <= 448) {
+      if (resHit == 0) {
         bool closeWin = battleRun.playerHp <= battleRun.playerMaxHp / 3;
         battleCatchTried = true;
         battleCatchDone = true;
@@ -4047,7 +4048,7 @@ void battleTap(int16_t x, int16_t y) {
         battleDirty = true;
         return;
       }
-      if (x >= 242 && x <= 390 && y >= 392 && y <= 448) {
+      if (resHit == 1) {
         battleCatchDone = true;
         battleCatchTried = false;
         battleDirty = true;
@@ -4056,7 +4057,7 @@ void battleTap(int16_t x, int16_t y) {
       }
       return;
     }
-    if (x >= 118 && x <= 348 && y >= 392 && y <= 454) closeBattle();
+    if (resHit == 2) closeBattle();
     return;
   }
   if (battleAttackMenuUntil) {
@@ -4078,12 +4079,13 @@ void battleTap(int16_t x, int16_t y) {
     sfxPlay(SFX_TAP);
     return;
   }
-  if (x >= 46 && x <= 174 && y >= 344 && y <= 428) {
+  int mainHit = battleMainHit(x, y);
+  if (mainHit == 0) {
     battleAttackMenuUntil = 1;
     sfxPlay(SFX_TAP);
-  } else if (x >= 169 && x <= 297 && y >= 344 && y <= 428) {
+  } else if (mainHit == 1) {
     performBattleAction(BATTLE_DODGE);
-  } else if (x >= 292 && x <= 420 && y >= 344 && y <= 428) {
+  } else if (mainHit == 2) {
     performBattleAction(BATTLE_REST);
   }
 }
@@ -4327,49 +4329,49 @@ void renderBattle() {
     const char *res = battleTurn.playerWon ? T(S_WIN) : T(S_LOSS);
     gfx->setTextColor(battleTurn.playerWon ? UI_BAR_OK : UI_BAR_BAD);
     gfx->setTextSize(4);
-    gfx->setCursor(CX - strlen(res) * 12, 300);
+    gfx->setCursor(CX - strlen(res) * 12, 296);
     gfx->print(res);
     char rounds[20], damage[28];
     snprintf(rounds, sizeof(rounds), T(S_ROUNDS_FMT), battleRun.round);
     snprintf(damage, sizeof(damage), T(S_DAMAGE_FMT), battleRun.playerDamageTotal, battleRun.enemyDamageTotal);
     gfx->setTextColor(ink);
     gfx->setTextSize(2);
-    gfx->setCursor(CX - strlen(rounds) * 6, 334);
+    gfx->setCursor(CX - strlen(rounds) * 6, 328);
     gfx->print(rounds);
-    gfx->setCursor(CX - strlen(damage) * 6, 356);
+    gfx->setCursor(CX - strlen(damage) * 6, 348);
     gfx->print(damage);
     if (battleTurn.playerWon) {
       char reward[20];
       battleRewardText(reward, sizeof(reward));
       if (reward[0]) {
         gfx->setTextColor(UI_BAR_WARN);
-        gfx->setCursor(CX - strlen(reward) * 6, 378);
+        gfx->setCursor(CX - strlen(reward) * 6, 368);
         gfx->print(reward);
       }
     } else if (battleRespectCatch && battleCatchOffered && !battleCatchDone) {
       gfx->setTextColor(UI_BAR_WARN);
       gfx->setTextSize(2);
-      gfx->setCursor(CX - strlen(T(S_CLOSE_CHANCE)) * 6, 378);
+      gfx->setCursor(CX - strlen(T(S_CLOSE_CHANCE)) * 6, 368);
       gfx->print(T(S_CLOSE_CHANCE));
     }
     if (battleCatchOffered && !battleCatchDone) {
-      gfx->fillRoundRect(76, 396, 148, 52, 14, UI_BAR_OK);
-      gfx->fillRoundRect(242, 396, 148, 52, 14, UI_TRACK);
+      gfx->fillRoundRect(BATTLE_CATCH_X, BATTLE_RES_Y, BATTLE_RES_HALF_W, BATTLE_RES_H, 14, UI_BAR_OK);
+      gfx->fillRoundRect(BATTLE_LEAVE_X, BATTLE_RES_Y, BATTLE_RES_HALF_W, BATTLE_RES_H, 14, UI_TRACK);
       gfx->setTextColor(UI_BG_DAY);
-      drawBattleButtonLabel(76, 414, 148, T(S_CATCH_WILD));
-      drawBattleButtonLabel(242, 414, 148, T(S_LEAVE_WILD));
+      drawBattleButtonLabel(BATTLE_CATCH_X, BATTLE_RES_Y + 14, BATTLE_RES_HALF_W, T(S_CATCH_WILD));
+      drawBattleButtonLabel(BATTLE_LEAVE_X, BATTLE_RES_Y + 14, BATTLE_RES_HALF_W, T(S_LEAVE_WILD));
     } else {
       if (battleCatchDone && battleCatchTried) {
         const char *catchMsg = battleCatchSuccess ? T(S_CAUGHT_OK) : T(S_ESCAPED);
         gfx->setTextColor(battleCatchSuccess ? UI_BAR_OK : UI_BAR_BAD);
         gfx->setTextSize(2);
-        gfx->setCursor(CX - strlen(catchMsg) * 6, 378);
+        gfx->setCursor(CX - strlen(catchMsg) * 6, 368);
         gfx->print(catchMsg);
       }
-      gfx->fillRoundRect(118, 396, 230, 52, 14, UI_BAR_OK);
+      gfx->fillRoundRect(BATTLE_OK_X, BATTLE_RES_Y, BATTLE_OK_W, BATTLE_RES_H, 14, UI_BAR_OK);
       gfx->setTextColor(UI_BG_DAY);
       gfx->setTextSize(3);
-      gfx->setCursor(CX - strlen(T(S_OK)) * 9, 413);
+      gfx->setCursor(CX - strlen(T(S_OK)) * 9, BATTLE_RES_Y + 11);
       gfx->print(T(S_OK));
     }
   } else {
@@ -4399,15 +4401,15 @@ void renderBattle() {
       drawBattleButtonLabel(242, 312, 150, T(S_HEAVY_ATTACK));
     }
 
-    gfx->fillRoundRect(58, 358, 108, 58, 13, UI_BAR_BAD);
-    gfx->fillRoundRect(179, 358, 108, 58, 13, 0x4C98);
-    gfx->fillRoundRect(300, 358, 108, 58, 13, UI_BAR_OK);
+    gfx->fillRoundRect(BATTLE_BTN_X0, BATTLE_BTN_Y, BATTLE_BTN_W, BATTLE_BTN_H, 13, UI_BAR_BAD);
+    gfx->fillRoundRect(BATTLE_BTN_X1, BATTLE_BTN_Y, BATTLE_BTN_W, BATTLE_BTN_H, 13, 0x4C98);
+    gfx->fillRoundRect(BATTLE_BTN_X2, BATTLE_BTN_Y, BATTLE_BTN_W, BATTLE_BTN_H, 13, UI_BAR_OK);
     gfx->setTextColor(UI_BG_DAY);
-    drawBattleButtonLabel(58, 380, 108, T(S_ATTACK));
-    drawBattleButtonLabel(179, 380, 108, T(S_DODGE));
+    drawBattleButtonLabel(BATTLE_BTN_X0, BATTLE_BTN_Y + 15, BATTLE_BTN_W, T(S_ATTACK));
+    drawBattleButtonLabel(BATTLE_BTN_X1, BATTLE_BTN_Y + 15, BATTLE_BTN_W, T(S_DODGE));
     char restLabel[18];
     snprintf(restLabel, sizeof(restLabel), "%s %u", T(S_REST), battleRun.restUsesLeft);
-    drawBattleButtonLabel(300, 380, 108, restLabel);
+    drawBattleButtonLabel(BATTLE_BTN_X2, BATTLE_BTN_Y + 15, BATTLE_BTN_W, restLabel);
   }
 
   flushStampedFrame();

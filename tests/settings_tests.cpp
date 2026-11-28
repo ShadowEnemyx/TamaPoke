@@ -57,6 +57,34 @@ static void testEvoChooserHit() {
   EXPECT_TRUE(evoChooserHit(233, 233, 0) == EVOCH_NONE);
 }
 
+static void testBattleButtonsInsideCircle() {
+  const int r = 228;  // 5 px margin inside the 233 px radius
+  const int xs[3] = { BATTLE_BTN_X0, BATTLE_BTN_X1, BATTLE_BTN_X2 };
+  for (int i = 0; i < 3; i++) EXPECT_TRUE(rectInsideCircle(xs[i], BATTLE_BTN_Y, BATTLE_BTN_W, BATTLE_BTN_H, r));
+  EXPECT_TRUE(rectInsideCircle(BATTLE_CATCH_X, BATTLE_RES_Y, BATTLE_RES_HALF_W, BATTLE_RES_H, r));
+  EXPECT_TRUE(rectInsideCircle(BATTLE_LEAVE_X, BATTLE_RES_Y, BATTLE_RES_HALF_W, BATTLE_RES_H, r));
+  EXPECT_TRUE(rectInsideCircle(BATTLE_OK_X, BATTLE_RES_Y, BATTLE_OK_W, BATTLE_RES_H, r));
+  EXPECT_TRUE(!rectInsideCircle(58, 358, 108, 58, r));   // the old attack button was clipped
+  EXPECT_TRUE(!rectInsideCircle(118, 396, 230, 52, r));  // and the old OK button
+  // the buttons do not overlap each other
+  EXPECT_TRUE(BATTLE_BTN_X0 + BATTLE_BTN_W < BATTLE_BTN_X1 && BATTLE_BTN_X1 + BATTLE_BTN_W < BATTLE_BTN_X2);
+  EXPECT_TRUE(BATTLE_CATCH_X + BATTLE_RES_HALF_W < BATTLE_LEAVE_X);
+}
+
+static void testBattleHitZones() {
+  const int cy = BATTLE_BTN_Y + BATTLE_BTN_H / 2;
+  EXPECT_TRUE(battleMainHit(BATTLE_BTN_X0 + 10, cy) == 0);
+  EXPECT_TRUE(battleMainHit(BATTLE_BTN_X1 + 47, cy) == 1);
+  EXPECT_TRUE(battleMainHit(BATTLE_BTN_X2 + 80, cy) == 2);
+  EXPECT_TRUE(battleMainHit(233, 300) == -1);   // the attack menu / message area
+  EXPECT_TRUE(battleMainHit(20, cy) == -1);
+  const int ry = BATTLE_RES_Y + BATTLE_RES_H / 2;
+  EXPECT_TRUE(battleResultHit(BATTLE_CATCH_X + 20, ry, true) == 0);
+  EXPECT_TRUE(battleResultHit(BATTLE_LEAVE_X + 20, ry, true) == 1);
+  EXPECT_TRUE(battleResultHit(233, ry, false) == 2);
+  EXPECT_TRUE(battleResultHit(233, 330, false) == -1);
+}
+
 static void testWindowedDots() {
   PageDots d = windowedDots(0, 5, 9);  // fits: plain dots
   EXPECT_TRUE(d.first == 0 && d.count == 5 && !d.moreBefore && !d.moreAfter);
@@ -155,6 +183,8 @@ int main() {
   testPageStepClamps();
   testGalleryBackTarget();
   testWindowedDots();
+  testBattleButtonsInsideCircle();
+  testBattleHitZones();
   testEvoChooserHit();
   testSwipeHints();
   testSoundModeMigration();

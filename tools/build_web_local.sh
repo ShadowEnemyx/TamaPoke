@@ -6,15 +6,17 @@ cd "$(dirname "$0")/.."
 ROOT="$PWD"
 FQBN="esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB"
 CHECK_ONLY=0
+SPRITES=1
 
-if [[ ${1:-} == "--check" ]]; then
-  CHECK_ONLY=1
-  shift
-fi
-if [[ $# -ne 0 ]]; then
-  echo "Usage: bash tools/build_web_local.sh [--check]" >&2
-  exit 2
-fi
+# --no-sprites skips packing/validating/copying web/sprites-gen3-update.pak
+# (the sprites stay on the microSD across firmware flashes).
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --check) CHECK_ONLY=1; shift ;;
+    --no-sprites) SPRITES=0; shift ;;
+    *) echo "Usage: bash tools/build_web_local.sh [--check] [--no-sprites]" >&2; exit 2 ;;
+  esac
+done
 if ! grep -Eq '^#define DEX_COUNT 386$' dex.h; then
   echo "Refusing local build: dex.h must contain exactly 386 species." >&2
   exit 1
@@ -45,15 +47,19 @@ cp "$STAGE/build/TamaPoke.ino.partitions.bin" "$STAGE/firmware/tamapoke-$VERSION
 cp "$STAGE/build/boot_app0.bin" "$STAGE/firmware/tamapoke-$VERSION-boot_app0.bin"
 cp "$STAGE/build/TamaPoke.ino.bin" "$STAGE/firmware/tamapoke-$VERSION-app.bin"
 
-echo "Packing local Gen-3 sprite update..."
-python3 tools/pack_bundle.py --gen3 --output "$STAGE/sprites-gen3-update.pak"
+if [[ $SPRITES -eq 1 ]]; then
+  echo "Packing local Gen-3 sprite update..."
+  python3 tools/pack_bundle.py --gen3 --output "$STAGE/sprites-gen3-update.pak"
+fi
 
 python3 tools/validate_web_build.py \
   --dex-header dex.h --app "$STAGE/firmware/tamapoke-$VERSION-app.bin" \
   --pak web/sprites.pak --manifest web/manifest-local.json \
   --expected-version "$VERSION" --expected-dex 386 --expected-files 503 --expected-thumbs 251
-python3 tools/validate_web_build.py \
-  --pak "$STAGE/sprites-gen3-update.pak" --expected-files 271 --expected-thumbs 386
+if [[ $SPRITES -eq 1 ]]; then
+  python3 tools/validate_web_build.py \
+    --pak "$STAGE/sprites-gen3-update.pak" --expected-files 271 --expected-thumbs 386
+fi
 
 if [[ $CHECK_ONLY -eq 1 ]]; then
   echo "CHECK OK: local installer files were not changed."
@@ -66,6 +72,10 @@ for suffix in bootloader partitions boot_app0 app; do
   cp "$src" "$dst.new"
   mv "$dst.new" "$dst"
 done
-cp "$STAGE/sprites-gen3-update.pak" "$ROOT/web/sprites-gen3-update.pak.new"
-mv "$ROOT/web/sprites-gen3-update.pak.new" "$ROOT/web/sprites-gen3-update.pak"
-echo "OK: local Gen-3 candidate and sprite bundles refreshed."
+if [[ $SPRITES -eq 1 ]]; then
+  cp "$STAGE/sprites-gen3-update.pak" "$ROOT/web/sprites-gen3-update.pak.new"
+  mv "$ROOT/web/sprites-gen3-update.pak.new" "$ROOT/web/sprites-gen3-update.pak"
+  echo "OK: local Gen-3 candidate and sprite bundles refreshed."
+else
+  echo "OK: local Gen-3 candidate refreshed; sprite bundles skipped (--no-sprites)."
+fi

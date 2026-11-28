@@ -27,7 +27,7 @@ Everything runs on the host (WSL2, Ubuntu); there is no Docker. Use the `make` t
 | Fast checks without toolchain | `make validate` |
 | Build + run the desktop emulator | `make emu` (`make emu-fast` = 60× time) |
 | Headless emulator screenshot | `make emu-shot TAPS="233,145" MS=2000` |
-| Build the local test firmware / serve `web/` for flashing (needs Arduino CLI) | `make build-local` / `make server` (`PORT=`, `SKIP_BUILD=1`) |
+| Build the local test firmware / serve `web/` for flashing (needs Arduino CLI) | `make build-local` / `make server` (`PORT=`, `SKIP_BUILD=1`; sprites skipped unless `SPRITES=1`) |
 | Validate the Pages build and the local installer build (needs Arduino CLI) | `make web-check` |
 | Validate the GitHub Pages site build (needs Arduino CLI) | `make pages-check` |
 

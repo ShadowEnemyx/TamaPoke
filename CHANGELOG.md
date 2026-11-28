@@ -31,7 +31,8 @@ plain version.
 ### Changed
 
 - Dev tooling: `make server` builds the local test firmware and serves the local
-  installer; `make build-local` only builds.
+  installer; `make build-local` only builds. Both skip sprite packing unless
+  `SPRITES=1` (the sprites stay on the microSD across firmware flashes).
 
 ## [0.2.0] - 2026-11-26
 

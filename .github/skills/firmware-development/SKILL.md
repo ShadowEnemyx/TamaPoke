@@ -26,6 +26,8 @@ A developer does this once per machine (Linux/WSL, no root needed):
 5. `arduino-cli core install "esp32:esp32@<ESP32_CORE>"` (several hundred MB)
 6. `arduino-cli lib install "<LIB_GFX>" "<LIB_SENSOR>" "<LIB_XPOWERS>"`
 
+`make build-local` / `make server` skip sprite packing by default (the microSD keeps its sprites across firmware flashes); pass `SPRITES=1` for a first install of a new SD card or after sprite data changed.
+
 The `<...>` values are the pins in the `env:` block at the top of `.github/workflows/pages.yml` (single source of truth, the same CI installs). Check with `arduino-cli core list` and `arduino-cli lib list`.
 
 ## Test ladder (cheapest first)

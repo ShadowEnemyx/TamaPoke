@@ -435,11 +435,7 @@ static void testRevealLayoutFitsTheRoundPanel() {
   EXPECT_TRUE(R[ADV_R_TITLE].w - 12 >= 17 * 12);  // "WALK BONUS EARNED" fits at text size 2
 }
 
-static void testNavHit() {
-  EXPECT_EQ(advNavHit(150, 410), -1);
-  EXPECT_EQ(advNavHit(233, 410), 0);
-  EXPECT_EQ(advNavHit(320, 410), 1);
-  EXPECT_EQ(advNavHit(233, 300), 2);
+static void testFitSize() {
   EXPECT_EQ(advFitSize(11, 148), 2);
   EXPECT_EQ(advFitSize(13, 148), 1);
 }
@@ -457,7 +453,7 @@ int main() {
   testPageLayoutsFitTheRoundPanel();
   testTouchTargetsAreLargeEnough();
   testBadgeSitsClearOfTheOtherMainScreenElements();
-  testNavHit();
+  testFitSize();
   testSceneFollowsTheDestinationUntilClaimed();
   testAwayOnlyWhileTheTimerRuns();
   testExploreEmotesStayInRange();

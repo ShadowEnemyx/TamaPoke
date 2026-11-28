@@ -53,7 +53,7 @@ build/battle.o: ../battle.cpp ../battle.h | build
 build/idle_tests: build/idle_tests.o
 	$(CXX) $(CXXFLAGS) build/idle_tests.o -o $@
 
-build/idle_tests.o: idle_tests.cpp ../idlepick.h | build
+build/idle_tests.o: idle_tests.cpp ../idlepick.h ../pmd_scale.h | build
 	$(CXX) $(CXXFLAGS) -c idle_tests.cpp -o $@
 
 build/settings_tests: build/settings_tests.o

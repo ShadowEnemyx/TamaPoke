@@ -57,7 +57,8 @@ bool PmdMon::load(uint16_t dexNum, bool shiny) {
     a.data = p;
     p += (uint32_t)w * h * nf;
     // fila mas baja con contenido en cualquier frame: anclar por los pies
-    uint8_t base = 1;
+    uint8_t base = 1, top = h;
+    int reach = 0;
     for (uint8_t f = 0; f < nf; f++) {
       const uint8_t *fr = a.data + (uint32_t)f * w * h;
       for (int r = h - 1; r >= 0; r--) {
@@ -66,8 +67,18 @@ bool PmdMon::load(uint16_t dexNum, bool shiny) {
           if (fr[r * w + c] != 0xFF) any = true;
         if (any) { if (r + 1 > base) base = r + 1; break; }
       }
+      if (id != PMD_HOP) continue;  // top and reach are only used by the hop scale
+      for (int r = 0; r < h; r++)
+        for (int c = 0; c < w; c++)
+          if (fr[r * w + c] != 0xFF) {
+            if (r < top) top = r;
+            int d = c * 2 + 1 > w ? c * 2 + 1 - w : w - (c * 2 + 1);
+            if ((d + 1) / 2 > reach) reach = (d + 1) / 2;
+          }
     }
     a.base = base;
+    a.top = (id == PMD_HOP && top < base) ? top : 0;
+    a.reach = reach;
   }
   loaded = true;
   Serial.printf("cargado %s (%u KB)\n", path, size / 1024);
@@ -80,7 +91,7 @@ void PmdMon::unload() {
     blob = nullptr;
   }
   for (auto &a : acts) {
-    a.w = a.h = a.frames = a.base = 0;
+    a.w = a.h = a.frames = a.base = a.top = a.reach = 0;
     a.data = nullptr;
   }
   loaded = false;

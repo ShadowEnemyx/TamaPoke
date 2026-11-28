@@ -413,15 +413,6 @@ static const AdvRect ADV_NAV_CLOSE = { 190, 392, 86, 44 };
 static const AdvRect ADV_NAV_NEXT = { 284, 392, 56, 44 };
 #define ADV_DOTS_Y 372
 
-// A tap in the bottom row (same zones as the picker): -1 previous page, +1 next page,
-// 0 close, 2 none.
-inline int advNavHit(int x, int y) {
-  if (y < 388) return 2;
-  if (x < 190) return -1;
-  if (x >= 276) return 1;
-  return 0;
-}
-
 // Largest text size (2 or 1) at which `chars` characters (6 px per size step) fit in widthPx.
 inline uint8_t advFitSize(int chars, int widthPx) {
   return chars * 12 <= widthPx ? 2 : 1;

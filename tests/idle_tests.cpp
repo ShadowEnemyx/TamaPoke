@@ -1,6 +1,7 @@
 #include <iostream>
 
 #include "idlepick.h"
+#include "pmd_scale.h"
 
 static int failures = 0;
 
@@ -93,7 +94,28 @@ static void testDeterministicForSeed() {
   EXPECT_TRUE(a.holdMs >= 2000 && a.holdMs < 5000);
 }
 
+static void testPmdScaleKeepsApparentSize() {
+  // Charmander (p004): idle 32x40, Hop canvas 32x88 with content rows 2..50.
+  EXPECT_TRUE(pmdIdleScale(40, 5) == 4);
+  EXPECT_TRUE(pmdHopScale(40, 10, 50, 2, 5, 233, 304) == 4);  // hop keeps idle zoom
+  EXPECT_TRUE(pmdHopScale(40, 10, 50, 2, 5, 356, 304) == 4);  // right end of the walk range
+  EXPECT_TRUE(pmdHopScale(40, 10, 50, 2, 5, 110, 304) == 4);
+  // Other actions keep the canvas rule: the 88 px canvas would shrink, so this
+  // is exactly the old behavior for them.
+  EXPECT_TRUE(pmdActScale(40, 88, 5) == 2);
+  EXPECT_TRUE(pmdActScale(40, 40, 5) == 4);
+  EXPECT_TRUE(pmdActScale(0, 10, 5) == 5);
+  // Hop shrinks (never below 2) when its apex would leave the round display.
+  EXPECT_TRUE(pmdHopScale(40, 10, 50, 2, 5, 233, 120) < 4);
+  EXPECT_TRUE(pmdHopScale(32, 10, 50, 2, 5, 233, 304) == 4);  // 5x would reach row 54, over the header
+  EXPECT_TRUE(pmdHopScale(40, 10, 50, 2, 5, 233, 40) == 2);
+  EXPECT_TRUE(!pmdHopFits(10, 50, 2, 4, 233, 120));
+  EXPECT_TRUE(pmdHopFits(10, 50, 2, 4, 233, 304));
+  EXPECT_TRUE(pmdHopScale(40, 10, 50, 2, 2, 233, 394) == 2);  // minigame cap
+}
+
 int main() {
+  testPmdScaleKeepsApparentSize();
   testRespectsAvailabilityMask();
   testMoodChangesDistribution();
   testExploreFavoursWalkAndGestures();

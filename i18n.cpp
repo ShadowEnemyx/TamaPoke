@@ -90,7 +90,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "COMBO %u",
     // in-game guide (help_guide.h)
     "PANTALLA", "Desliza arriba: fichas.", "Desliza abajo: ajustes.", "Desliza de lado: dex.", "Paginas: desliza o < X >", "Manten 3 s: soltarlo.",
-    "TU BICHO", "Toca al bicho: alegria.", "Toca el huevo: nace.", "Ficha perfil: toca el", "nombre para renombrar.", "Flechas: elige marco.",
+    "TU BICHO", "Toca: alegria; salta?", "Toca el huevo: nace.", "Ficha perfil: toca el", "nombre para renombrar.", "Flechas: elige marco.",
     "BOTONES CUIDADO", "Baya o caramelo: comer.", "Jugar: +alegria, -ENE.", "Dormir: recupera ENE.", "Banar: limpia, +LIM.", "Barras bajas: fallos.",
     "CRECER", "Un nivel cada hora.", "Listo: toca el boton.", "Evolucionar o no?", "Pide 3 de 4 barras > 40.", "Cada descuido: +1 nivel.",
     "POKEDEX", "Desliza de lado: abrir.", "Oscuro = aun no visto.", "Las pestanas filtran.", "Toca uno conocido: info.", "El rango da marcos.",
@@ -195,7 +195,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "COMBO %u",
     // in-game guide (help_guide.h)
     "MAIN SCREEN", "Swipe up: cards.", "Swipe down: settings.", "Swipe sideways: Pokedex.", "Pages: swipe or < X >.", "Hold pet 3 s: release.",
-    "YOUR PET", "Tap the pet: joy, bond.", "Tap an egg to hatch it.", "Profile card: tap the", "name to rename it.", "Arrows: pick card frame.",
+    "YOUR PET", "Tap: joy, bond; may hop.", "Tap an egg to hatch it.", "Profile card: tap the", "name to rename it.", "Arrows: pick card frame.",
     "CARE BUTTONS", "Berry or candy: food.", "Play: joy up, ENE down.", "Sleep: refills ENE.", "Bath: cleans, HYG up.", "Low bars: mistakes.",
     "GROWTH", "A new level every hour.", "Ready: tap the button.", "Pick Evolve or Keep.", "Needs 3 of 4 bars > 40.", "Each mistake: +1 level.",
     "POKEDEX", "Swipe sideways to open.", "Dark = not known yet.", "Tabs filter the grid.", "Tap a known one: detail.", "Rank unlocks frames.",
@@ -300,7 +300,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "COMBO %u",
     // in-game guide (help_guide.h)
     "ECRAN PRINCIPAL", "Glisse haut: fiches.", "Glisse bas: reglages.", "Glisse cote: Pokedex.", "Pages: glisse ou < X >.", "Tiens 3 s: relacher.",
-    "TON PET", "Touche le pet: joie.", "Oeuf: touche pour eclore", "Fiche profil: touche le", "nom pour le renommer.", "Fleches: choisis cadre.",
+    "TON PET", "Touche: joie; saute?", "Oeuf: touche pour eclore", "Fiche profil: touche le", "nom pour le renommer.", "Fleches: choisis cadre.",
     "BOUTONS SOINS", "Baie ou bonbon: repas.", "Jeu: joie+, ENE-.", "Dormir: rend l'ENE.", "Bain: nettoie, HYG+.", "Barres basses: fautes.",
     "CROISSANCE", "Un niveau par heure.", "Pret: touche le bouton.", "Evoluer ou garder?", "3 barres sur 4 > 40.", "Chaque erreur +1 niveau.",
     "POKEDEX", "Glisse de cote: ouvrir.", "Sombre = pas encore vu.", "Les onglets filtrent.", "Touche un connu: detail.", "Le rang debloque cadres.",
@@ -405,7 +405,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "KOMBO %u",
     // in-game guide (help_guide.h)
     "HAUPTSCREEN", "Hoch wischen: Karten.", "Runter: Einstellungen.", "Seitlich: Pokedex.", "Seiten: wischen, < X >.", "3 s halten: freilassen.",
-    "DEIN PET", "Pet tippen: Freude/Bond", "Ei tippen: schluepfen.", "Profil: Namen tippen", "zum Umbenennen.", "Pfeile: Rahmen waehlen.",
+    "DEIN PET", "Tippen: Freude; huepft", "Ei tippen: schluepfen.", "Profil: Namen tippen", "zum Umbenennen.", "Pfeile: Rahmen waehlen.",
     "PFLEGE-TASTEN", "Beere/Bonbon: Futter.", "Spiel: Freude, -ENE.", "Schlaf: ENE zurueck.", "Bad: sauber, HYG hoch.", "Leere Balken: Fehler.",
     "WACHSTUM", "Jede Stunde ein Level.", "Bereit: Knopf tippen.", "Entwickeln/behalten.", "3 von 4 Werten > 40.", "Jeder Patzer: +1 Level.",
     "POKEDEX", "Seitlich wischen oeffnet", "Dunkel = noch unbekannt.", "Reiter filtern.", "Bekannte tippen: Detail.", "Rang bringt neue Rahmen.",
@@ -510,7 +510,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "COMBO %u",
     // in-game guide (help_guide.h)
     "SCHERMATA", "Scorri su: schede.", "Scorri giu: impostazioni", "Di lato: Pokedex.", "Pagine: scorri o < X >.", "Tieni 3 s: liberarlo.",
-    "IL TUO PET", "Tocca il pet: gioia.", "Uovo: tocca e si schiude", "Scheda profilo: tocca il", "nome per rinominare.", "Frecce: scegli cornice.",
+    "IL TUO PET", "Tocca: gioia; salta?", "Uovo: tocca e si schiude", "Scheda profilo: tocca il", "nome per rinominare.", "Frecce: scegli cornice.",
     "TASTI CURA", "Bacca o caramella: cibo.", "Gioco: gioia, -ENE.", "Sonno: ricarica ENE.", "Bagno: pulisce, +IGI.", "Barre basse: errori.",
     "CRESCITA", "Un livello ogni ora.", "Pronto: tocca il tasto.", "Evolvere o mantenere?", "3 barre su 4 > 40.", "Ogni errore: +1 livello.",
     "POKEDEX", "Scorri di lato: apri.", "Scuro = non ancora noto.", "Le schede filtrano.", "Tocca un noto: dettagli.", "Rango sblocca cornici.",
@@ -615,7 +615,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "COMBO %u",
     // in-game guide (help_guide.h)
     "TELA PRINCIPAL", "Deslize acima: cartoes.", "Deslize abaixo: ajustes.", "De lado: Pokedex.", "Paginas: deslize/< X >.", "Segure 3 s: soltar.",
-    "SEU PET", "Toque no pet: alegria.", "Ovo: toque para chocar.", "Cartao perfil: toque no", "nome para renomear.", "Setas: escolha moldura.",
+    "SEU PET", "Toque: alegria; pula?", "Ovo: toque para chocar.", "Cartao perfil: toque no", "nome para renomear.", "Setas: escolha moldura.",
     "BOTOES CUIDADO", "Fruta ou bala: comida.", "Jogo: alegria, -ENE.", "Sono: recupera ENE.", "Banho: limpa, +HIG.", "Barras baixas: erros.",
     "CRESCIMENTO", "Um nivel por hora.", "Pronto: toque o botao.", "Evoluir ou manter?", "3 de 4 barras > 40.", "Cada falha: +1 nivel.",
     "POKEDEX", "Deslize de lado: abrir.", "Escuro = nao conhecido.", "Abas filtram a grade.", "Toque no conhecido: info", "O rank libera molduras.",

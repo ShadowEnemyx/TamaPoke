@@ -26,6 +26,8 @@ enum : uint8_t {
 struct PmdAct {
   uint8_t w = 0, h = 0, frames = 0;
   uint8_t base = 0;  // fila+1 del pixel mas bajo (anclar por los pies, no el lienzo)
+  uint8_t top = 0;   // first row with content in any frame (base - top = drawn height)
+  uint8_t reach = 0; // widest content distance from the canvas center in any frame (pixels)
   uint16_t ms[24];
   const uint8_t *data = nullptr;  // frames * w * h en el blob
 };

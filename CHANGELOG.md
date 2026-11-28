@@ -28,14 +28,19 @@ plain version.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-11-28
+
 ### Changed
 
+- Adventure and the guide use the shared pager hit test; navigation behavior and saves are unchanged.
 - Every paged screen now shares one pager: the Pokédex grid and the swipe-up cards (Profile to Progress) get the same previous / X / next buttons and page dots as Adventure and settings (long Pokédex lists show a window of dots; the previous button is hidden on the first page and next on the last, sideways swipes stop at the last page, and a swipe right from the first Pokédex page still leaves). To make room the Pokédex grid cells are a little smaller and large thumbnails are drawn at 1x so none touches its neighbours, the card frame buttons moved beside the portrait on the Profile card, and the Box list pager and the Battle card buttons moved up a little; settings and the guide also show X in the middle (it used to be a green OK); the time page has its own APPLY button, X and the swipe still cancel. Saves are unchanged.
 
 - The brightness page explains the power save button in three short lines (the button, now labeled PWR SAVE ON/OFF, is power saving, not brightness: longer battery with slower screen updates, versus normal speed); behavior and saves are unchanged, and the guide's settings line says the same.
 
 ### Fixed
 
+- The pet name and level have a contrasting outline so they stay readable over the scenery. Saves are unchanged.
+- Petting makes the pet hop at its idle size and ground line instead of shrinking sharply because of the hop sprite's tall, mostly empty canvas. Large hops can still shrink one or more steps (never below 2x) so they stay on the round display and below the name and mood lines; in the shipped Gen 1-3 sprites that applies to roughly 19% of species (not Charmander). Only the hop changes; other actions and idle sizes are unchanged. The guide's pet page now says a tap may make the pet hop. Saves are unchanged.
 - Short sounds (taps, menu, attacks, hits) were inaudible on the board: every sound now starts after a short run of silence so the amplifier has settled, the shortest sounds are a bit longer (the tap is a two-note blip), the Heart sound now plays all three of its notes, and the Interface and Game volume test sounds are longer, clearer phrases.
 - The Adventure badge has a thicker rim and accent aligned with its top edge, and a spaced label following its lower edge; saves are unchanged.
 

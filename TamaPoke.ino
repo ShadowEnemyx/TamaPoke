@@ -20,6 +20,7 @@
 #include "dex.h"
 #include "pet.h"
 #include "sdmon.h"
+#include "pmd_scale.h"
 #include "rtcbat.h"
 #include "i18n.h"
 #include "audio.h"
@@ -49,9 +50,9 @@
 #error "Gen-3 source requires an explicit local-test or release build profile"
 #endif
 #ifdef TAMAPOKE_LOCAL_TEST
-#define FW_VERSION "1.0.0-local"
+#define FW_VERSION "1.0.1-local"
 #elif defined(TAMAPOKE_GEN3_RELEASE)
-#define FW_VERSION "1.0.0"
+#define FW_VERSION "1.0.1"
 #else
 #define FW_VERSION "1.35.3-soft-step"
 #endif
@@ -4567,10 +4568,11 @@ void openHelp() {
 }
 
 void helpTap(int16_t x, int16_t y) {
-  if (y >= 388) {  // bottom row (SET_NAV_Y - 4), same split as the settings: previous / X / next
-    if (x < 190) {
+  int nav = pagerNavHit(x, y);
+  if (nav != 2) {
+    if (nav == -1) {
       if (helpPage > 0) { helpPage--; helpDirty = true; sfxPlay(SFX_MENU); }
-    } else if (x >= 276) {
+    } else if (nav == 1) {
       if (helpPage + 1 < HELP_PAGE_COUNT) { helpPage++; helpDirty = true; sfxPlay(SFX_MENU); }
     } else {
       helpOpen = false;
@@ -6387,7 +6389,7 @@ void adventureTap(int16_t x, int16_t y) {
     expeditionTrainChoiceTap(x, y);
     return;
   }
-  int nav = advNavHit(x, y);
+  int nav = pagerNavHit(x, y);
   if (nav == 0) { closeAdventure(); return; }
   if (nav != 2) { adventureGoPage(nav); return; }
 
@@ -6871,9 +6873,18 @@ void drawBattery() {
 
 void drawHeader(const char *name, uint16_t nameColor, const char *msg) {
   drawBattery();
-  gfx->setTextColor(nameColor);
   gfx->setTextSize(3);
-  gfx->setCursor(CX - strlen(name) * 9, 52);
+  int x = CX - strlen(name) * 9;
+  uint16_t brightness = ((nameColor >> 11) & 31) * 299 / 31
+                      + ((nameColor >> 5) & 63) * 587 / 63
+                      + (nameColor & 31) * 114 / 31;
+  gfx->setTextColor(brightness >= 500 ? INK_K : UI_WHITE);
+  gfx->setCursor(x - 1, 52); gfx->print(name);
+  gfx->setCursor(x + 1, 52); gfx->print(name);
+  gfx->setCursor(x, 51); gfx->print(name);
+  gfx->setCursor(x, 53); gfx->print(name);
+  gfx->setTextColor(nameColor);
+  gfx->setCursor(x, 52);
   gfx->print(name);
   gfx->setTextColor(inkColor());
   gfx->setTextSize(2);
@@ -7219,11 +7230,8 @@ uint8_t pmdFrameAt(const PmdAct &a, uint32_t t, bool loop) {
 void drawPmdActM(PmdMon &m, uint8_t actId, int cx, int groundY, uint32_t t, bool loop, bool sil, uint8_t maxS) {
   const PmdAct &a = m.acts[actId];
   if (!a.frames) return;
-  uint8_t sBase = m.acts[PMD_IDLE].h ? 170 / m.acts[PMD_IDLE].h : 5;
-  if (sBase < 2) sBase = 2;
-  if (sBase > maxS) sBase = maxS;
-  uint8_t s = sBase;
-  while (s > 2 && a.h * s > 250) s--;  // acciones con frame grande (ataque)
+  uint8_t s = (actId == PMD_HOP) ? pmdHopScale(m.acts[PMD_IDLE].h, a.reach, a.base, a.top, maxS, cx, groundY)
+                                 : pmdActScale(m.acts[PMD_IDLE].h, a.h, maxS);
   uint8_t fi = pmdFrameAt(a, t, loop);
   const uint8_t *fr = a.data + (uint32_t)fi * a.w * a.h;
   // anclar por los pies (a.base), no por el alto del lienzo: asi las acciones

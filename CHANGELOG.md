@@ -28,6 +28,47 @@ plain version.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-26
+
+### Added
+
+- Livelier synthetic species chirps: every species gets its own phrase, shaped by
+  type (trills, glides, rasps), body size and evolution stage. Still no game audio.
+- Mood sounds (happy, hungry, yawn, sad, purr) in the medium and full sound modes,
+  rate-limited and never during menus, battles or sleep.
+- Animated scenery: drifting clouds, twinkling stars, a turning sun, and per-biome
+  motion (grass, butterflies, gulls, swaying trees, embers and smoke, waterfall
+  and fog, snow wind). A seventh, graveyard biome for Ghost and Dark Pokemon
+  (they used the meadow before). A wild Pokemon from the sprite packs walks or
+  hovers in the background, chosen per biome and day or night (set
+  `SCENE_RESIDENTS` to 0 in `scene_residents.h` to compile it out).
+- The pet idles more varied (pose, hop, nod, breathe, sit) depending on its mood,
+  reacts to touch and shows small mood emotes.
+- Separate settings pages for time, volume, brightness, language and about.
+  Brightness (1-100 %) and volume (0-100 %) are sliders and are remembered; a
+  second volume page has a slider per sound group (pet voice, interface, game and
+  battle, events). The sound mode (few / some / all sounds) stays a separate
+  choice next to the master volume.
+
+### Removed
+
+- The moving `@SE` attribution watermark on the screen. The copyright notice in
+  `LICENSE` and the credits in `README.md` / `CREDITS.md` stay.
+
+### Changed
+
+- The pet-tap reaction in the medium sound mode is the new happy sound instead of
+  the heart sound.
+- Instructions: all new code and comments are US English.
+
+### Compatibility
+
+- Saves: adds new NVS keys in the existing `tamapoke` namespace: `bright`
+  (brightness percent), `vol` (master volume percent) and `vol_pet`, `vol_ui`,
+  `vol_game`, `vol_evt` (per-group volume percent). Missing keys fall back to the
+  old behaviour (automatic brightness, full loudness), so existing saves,
+  including upstream ones, load unchanged. A save with sound off still loads muted.
+
 ## [0.1.0] - 2026-11-24
 
 ### Added

@@ -3,7 +3,7 @@
 [![Flash in browser](https://img.shields.io/badge/flash-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://shadowenemyx.github.io/TamaPoke/web/)
 [![MakerWorld](https://img.shields.io/badge/MakerWorld-3D%20case-00AE42?logo=bambulab&logoColor=white)](https://makerworld.com/es/models/2937822-tamapoke-a-pokemon-pokeball-tamagotchi)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v0.1.0-4F93C4)
+![Firmware](https://img.shields.io/badge/firmware-v0.2.0-4F93C4)
 ![Pokédex](https://img.shields.io/badge/Pok%C3%A9mon-386-E8503A)
 ![Languages](https://img.shields.io/badge/languages-6-FFCB05)
 
@@ -20,7 +20,7 @@ firmware changes. This fork adds:
 
 - **Installer from this fork:** <https://johanvanhelden.github.io/TamaPoke/>.
   GitHub Actions publishes it from every push to `johan` (native tests, then the
-  public Gen‑3 release build). It serves this fork's firmware `0.1.0` (the fork has
+  public Gen‑3 release build). It serves this fork's firmware `0.2.0` (the fork has
   its own version, based on upstream `1.36.2`). Builds are tagged
   `<version>-johan-<shortsha>` and the commit is shown on the page. Install steps are the same as below.
 - **Desktop emulator:** `make emu` / `make emu-fast` runs the real firmware in an
@@ -37,7 +37,7 @@ installer, which is a separate build.
 ### [Open the ShadowEnemyx web installer](https://shadowenemyx.github.io/TamaPoke/web/) or [this fork's installer](https://johanvanhelden.github.io/TamaPoke/)
 
 The ShadowEnemyx installer serves upstream firmware `1.36.2` and this fork's
-installer serves fork firmware `0.1.0` (based on upstream `1.36.2`), both with
+installer serves fork firmware `0.2.0` (based on upstream `1.36.2`), both with
 all 386 Pokémon from Generations 1–3. Use desktop **Chrome or Edge**:
 
 1. Connect the Waveshare board by USB and install the firmware.
@@ -49,7 +49,7 @@ No ZIP, Arduino project or manual `.bin` download is required.
 ## Gen 3
 
 Gen 3 is now public. The hosted installers use the tested, debug-free release
-build (upstream `1.36.2`, fork `0.1.0`). The local `dev.html` page remains available only for development and
+build (upstream `1.36.2`, fork `0.2.0`). The local `dev.html` page remains available only for development and
 hardware diagnostics.
 
 > [!WARNING]
@@ -71,8 +71,10 @@ hardware diagnostics.
   walking goals (250 / 500 / 1,000 steps) that earn one extra item
 - profile, personality, medals, collector ranks and cosmetic frames
 - RTC-based day/night and offline progression
-- synthetic species chirps and sound effects; no game audio or ROM samples
-- subtle moving `@SE` attribution watermark
+- synthetic species chirps (shaped by type, body size and evolution stage), mood
+  sounds and sound effects; no game audio or ROM samples
+- animated day/night scenery per biome and a pet that idles, hops and shows mood
+  emotes depending on how it feels
 - persistent step counter visible at top left and on the Steps/Trail card
 - complete browser save backup/restore with an automatic safety backup
 - Pokédex filters for region, raised, caught and Shiny Pokémon
@@ -93,7 +95,9 @@ the cadence filter confirms real rhythmic steps. Single bumps are rejected.
 - Swipe sideways: Pokédex/gallery.
 - Swipe up: Profile, Personality, Daily, Box, Battle, Medals, Progress,
   Expedition and Steps/Trail cards.
-- Swipe down: clock, language, sound, power saving and help.
+- Swipe down: settings with a page each for time, volume, brightness (including
+  power saving), language and about (with help). Swipe sideways or use the
+  arrows to change page; swipe up closes without applying the time.
 - Hold the Pokémon for three seconds: release dialog.
 - Short PWR press: display on/off. Long PWR press: full power-off.
 
@@ -115,9 +119,9 @@ the separate `1.75C` is a different board.
 
 ## Developer builds
 
-Public release (upstream `1.36.2`, fork `0.1.0`) includes the Hoenn expedition
+Public release (upstream `1.36.2`, fork `0.2.0`) includes the Hoenn expedition
 sites and the optional 250/500/1,000-step tour goals. The local debug build is
-`0.1.0-local` in this fork (`1.36.2-hoenn-walk-local` upstream); see [local test notes](HOENN_WALK_LOCAL.md).
+`0.2.0-local` in this fork (`1.36.2-hoenn-walk-local` upstream); see [local test notes](HOENN_WALK_LOCAL.md).
 
 Board profile:
 

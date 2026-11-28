@@ -49,7 +49,7 @@ plain version.
   `SCENE_RESIDENTS` to 0 in `scene_residents.h` to compile it out).
 - The pet idles more varied (pose, hop, nod, breathe, sit) depending on its mood,
   reacts to touch and shows small mood emotes.
-- In-game guide: the Help page (Settings > About) is now a nine-page guide (main screen and gestures, your pet, care, growth and evolution, Pokedex, minigames, expedition, settings, buttons) in all six languages, built from one table in `help_guide.h`. The old battle and extras pages are replaced.
+- In-game guide: the Help page (Settings > About) is now a 17-page guide (main screen and gestures, your pet, care and food, growth, life cycle, wild battles, training, catching and catch luck, Pokedex, daily goals and medals, minigames, steps, expeditions and items, settings, buttons) in all six languages, built from one table in `help_guide.h`. The old battle and extras pages are replaced.
 - Minigame picker: a full-screen, paginated page per minigame with an icon, a short
   explanation, what it rewards and the best score, replacing the popup.
 - Four new minigames: Lanes (swipe between three lanes, shield and parry incoming

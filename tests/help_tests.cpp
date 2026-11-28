@@ -28,6 +28,21 @@ static bool topicIdsAreUnique() {
 }
 
 // The used slots come first, at least one line, and nothing follows the first unused slot.
+// Every string id belongs to exactly one page (a copy-paste slip would show the same text twice).
+static bool stringIdsAreUnique() {
+  std::set<uint16_t> ids;
+  size_t used = 0;
+  for (uint8_t i = 0; i < HELP_PAGE_COUNT; i++) {
+    ids.insert(HELP_TOPICS[i].title);
+    used++;
+    for (uint8_t k = 0; k < helpTopicLineCount(HELP_TOPICS[i]); k++) {
+      ids.insert(HELP_TOPICS[i].lines[k]);
+      used++;
+    }
+  }
+  return ids.size() == used;
+}
+
 static bool lineSlotsAreContiguous() {
   for (uint8_t i = 0; i < HELP_PAGE_COUNT; i++) {
     const HelpTopic &t = HELP_TOPICS[i];
@@ -53,7 +68,8 @@ static bool everyLanguageHasShortAsciiText() {
 }
 
 static void testGuideTable() {
-  EXPECT_TRUE(HELP_PAGE_COUNT >= 8);
+  EXPECT_TRUE(HELP_PAGE_COUNT >= 16 && HELP_PAGE_COUNT <= 24);
+  EXPECT_TRUE(stringIdsAreUnique());
   EXPECT_TRUE(topicIdsAreUnique());
   EXPECT_TRUE(lineSlotsAreContiguous());
   EXPECT_TRUE(everyLanguageHasShortAsciiText());

@@ -74,8 +74,9 @@ Open:
 ### In-game help and guide
 
 **Shipped (0.2.0):** the Help page under Settings > About is a table-driven guide (`help_guide.h`, one row per
-topic, strings in `i18n.cpp`) with nine pages. Still open: a main-menu entry once the navigation sweep is
-done, and pages for battles, the wild-encounter prompt and sounds (dropped from the first version).
+topic, strings in `i18n.cpp`) with 17 pages (basics, care, growth, battles and catching, collection, goals, minigames, steps,
+expeditions and items, settings, buttons). Still open: a main-menu entry once the navigation sweep is
+done, a sounds page, and pages for the battle details (types, counter) and the Hoenn seals.
 
 Original plan: a help and guide section inside the firmware, so the features and what everything means are explained
 on the device itself (the minigame picker already does this per game): a short overview of the main

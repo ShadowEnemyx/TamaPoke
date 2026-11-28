@@ -40,6 +40,23 @@ static void testSwipeHints() {
   EXPECT_TRUE(gallerySwipeHints(0, 1) == SWIPE_RIGHT);
 }
 
+static void testEvoChooserHit() {
+  for (int i = 0; i < 3; i++) {
+    int cy = EVOCH_ROW_Y0 + i * EVOCH_ROW_STEP + EVOCH_ROW_H / 2;
+    EXPECT_TRUE(evoChooserHit(233, cy, 3) == i);                       // each row selects itself
+    EXPECT_TRUE(evoChooserHit(EVOCH_ROW_X, cy, 3) == i);
+    EXPECT_TRUE(evoChooserHit(EVOCH_ROW_X - 1, cy, 3) == EVOCH_NONE);   // outside the row
+  }
+  EXPECT_TRUE(evoChooserHit(233, EVOCH_ROW_Y0 + EVOCH_ROW_H + 2, 3) == EVOCH_NONE);  // gap between rows
+  EXPECT_TRUE(evoChooserHit(233, EVOCH_ROW_Y0 + 3 * EVOCH_ROW_STEP + 5, 3) == EVOCH_NONE);  // no 4th option
+  EXPECT_TRUE(evoChooserHit(233, EVOCH_ROW_Y0 + 3 * EVOCH_ROW_STEP + 5, 4) == 3);
+  // the cancel button is reachable and never reports an option (the old y-shadowing bug)
+  EXPECT_TRUE(evoChooserHit(233, EVOCH_CANCEL_Y + EVOCH_CANCEL_H / 2, 3) == EVOCH_CANCEL);
+  EXPECT_TRUE(evoChooserHit(EVOCH_CANCEL_X, EVOCH_CANCEL_Y, 5) == EVOCH_CANCEL);
+  EXPECT_TRUE(evoChooserHit(100, 20, 3) == EVOCH_NONE);
+  EXPECT_TRUE(evoChooserHit(233, 233, 0) == EVOCH_NONE);
+}
+
 static void testWindowedDots() {
   PageDots d = windowedDots(0, 5, 9);  // fits: plain dots
   EXPECT_TRUE(d.first == 0 && d.count == 5 && !d.moreBefore && !d.moreAfter);
@@ -138,6 +155,7 @@ int main() {
   testPageStepClamps();
   testGalleryBackTarget();
   testWindowedDots();
+  testEvoChooserHit();
   testSwipeHints();
   testSoundModeMigration();
   testSliderMapsXAndClampsAtEnds();

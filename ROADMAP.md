@@ -50,6 +50,38 @@ latency (Rhythm, Lanes, Fishing), swipe recognition, frame rate.
 
 ## Planned
 
+### Navigation and UX sweep
+
+Navigation is inconsistent: sometimes you swipe, sometimes you tap buttons, and it is not visible where
+swiping works. The Pokedex can be swiped through but closing it means swiping all the way back.
+
+Shipped (0.2.0): the audit, subtle swipe chevrons (main screen, cards, Pokedex grid, settings and help),
+a visible back button and a windowed page indicator in the Pokedex (a vertical swipe also goes one level
+back; a detail opened from the Box returns to the Box), the evolution-chooser hit-test fix, a keyboard
+cancel, the starter back button, swipes and the hold-to-release blocked under prompts, the Time page cancel
+hint, and keyboard/help buttons moved inside the round edge.
+
+Open:
+
+- Battle result, catch and leave buttons still have corners under the bezel (changing them means re-laying
+  out the battle result screen).
+- Minigames and the sack still quit through an invisible tap in the top strip (where the score is drawn),
+  and result screens cannot be skipped for 4 s.
+- Pokedex detail view has no chevron hint and no previous/next species swipe; the region/filter chips are
+  only 18 px high.
+- Cards, settings and the Pokedex always reopen on their first page.
+- *Hardware check:* hint visibility on the AMOLED, touch targets near the round bezel, the new keyboard
+  and help positions, the swipe close in the Pokedex.
+
+### In-game help and guide
+
+A help and guide section inside the firmware, so the features and what everything means are explained
+on the device itself (the minigame picker already does this per game): a short overview of the main
+screen and its icons, the care actions, evolution and the Pokedex, expeditions, minigames, settings and
+sounds. Paged like the settings and picker pages, text in all six languages (ASCII). Reachable from the
+settings About page and, once the navigation sweep is done, from the main menu. Keep the strings in one
+table so a feature can add its page with one row.
+
 ### Garden (orchard)
 
 Long-term persistence. Three plots in real time: plant a fruit, water it once, harvest after about 12 h

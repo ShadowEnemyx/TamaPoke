@@ -71,3 +71,27 @@ inline uint8_t gallerySwipeHints(int page, int pages) {
   if (page + 1 < pages) m |= SWIPE_LEFT;
   return m;
 }
+
+// ---- evolution target chooser (modal list of evolutions plus a cancel button) ----
+#define EVOCH_ROW_X 82
+#define EVOCH_ROW_W 312
+#define EVOCH_ROW_Y0 158
+#define EVOCH_ROW_STEP 45
+#define EVOCH_ROW_H 36
+#define EVOCH_CANCEL_X 118       // narrower than the rows so both bottom corners stay inside the circle
+#define EVOCH_CANCEL_Y 386
+#define EVOCH_CANCEL_W 230
+#define EVOCH_CANCEL_H 40
+
+enum : int { EVOCH_NONE = -1, EVOCH_CANCEL = 255 };
+
+// Which button a tap hits: an option index (0..options-1), EVOCH_CANCEL, or EVOCH_NONE.
+inline int evoChooserHit(int x, int y, int options) {
+  for (int i = 0; i < options; i++) {
+    int ry = EVOCH_ROW_Y0 + i * EVOCH_ROW_STEP;
+    if (x >= EVOCH_ROW_X && x < EVOCH_ROW_X + EVOCH_ROW_W && y >= ry && y < ry + EVOCH_ROW_H) return i;
+  }
+  if (x >= EVOCH_CANCEL_X - 6 && x < EVOCH_CANCEL_X + EVOCH_CANCEL_W + 6 &&
+      y >= EVOCH_CANCEL_Y - 6 && y < EVOCH_CANCEL_Y + EVOCH_CANCEL_H + 12) return EVOCH_CANCEL;
+  return EVOCH_NONE;
+}

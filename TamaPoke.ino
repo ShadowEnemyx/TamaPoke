@@ -330,6 +330,13 @@ uint8_t starterRegion = 0xFF;  // se elige en cada arranque si el starter sigue 
 #define STARTER_ROW_Y 110
 #define STARTER_ROW_H 70
 #define STARTER_ROW_GAP 8
+#define STARTER_BACK_X 177          // back chip on the starter list (drawn 112x32); rows end at y 336
+#define STARTER_BACK_Y 362
+#define STARTER_BACK_W 112
+#define STARTER_BACK_H 32
+#define STARTER_BACK_HIT_X 143      // touch area 180 px wide, from y 348 down
+#define STARTER_BACK_HIT_Y 348
+#define STARTER_BACK_HIT_W 180
 // boton-CTA de evolucion (centrado, mitad de pantalla)
 #define EVO_BTN_W 256
 #define EVO_BTN_H 64
@@ -1163,6 +1170,8 @@ void handleTouch() {
     }
     // pulsacion larga sin moverse sobre el bicho -> dialogo de soltar
     if (!holdFired && !swallowGesture && !galleryOpen && !cardOpen && !kbOpen && !clockOpen && !helpOpen && millis() - tStart > 3000 &&
+        !gameOpen && !battleOpen && !gameMenuOpen && !sackOpen && !feedMenuUntil && !choiceKind && !wildPromptUntil &&
+        !pet.awaitingStarter() &&
         abs(tXl - tX0) < 30 && abs(tYl - tY0) < 30 && inPetZone(tX0, tY0) &&
         !pet.isEgg() && !confirmUntil && !pet.ceremony) {
       confirmUntil = millis() + 10000;
@@ -1212,6 +1221,12 @@ void drawStepsHud();
 
 void galleryBackStep();  // prototype
 
+// A prompt on the main screen (feed menu, release dialog, evolve/farewell dialogs) owns the touch:
+// the global swipes (settings, cards, Pokedex) must not open anything underneath it.
+bool mainModalOpen() {
+  return feedMenuUntil || confirmUntil || choiceKind;
+}
+
 void onSwipeV(int dir) {
   if (helpOpen) { helpOpen = false; clockOpen = true; clockDirty = true; lockTouchBrief(); sfxPlay(SFX_TAP); return; }
   if (pet.awaitingStarter()) return;  // bloqueado durante la eleccion de inicial
@@ -1226,8 +1241,8 @@ void onSwipeV(int dir) {
     return;
   }
   if (dir > 0) {                    // deslizar abajo: ajustar hora
-    if (!confirmUntil && !feedMenuUntil) openClock();
-  } else if (!pet.isEgg() && !confirmUntil && !feedMenuUntil) {
+    if (!mainModalOpen()) openClock();
+  } else if (!pet.isEgg() && !mainModalOpen()) {
     cardOpen = true;                // deslizar arriba: ficha
     cardPage = 0;
     cardDirty = true;
@@ -1258,7 +1273,7 @@ void onSwipe(int dir) {
     return;
   }
   if (!galleryOpen) {
-    if (!pet.ceremony && !confirmUntil) {
+    if (!pet.ceremony && !mainModalOpen()) {
       galleryOpen = true;
       galleryFromBox = false;
       galleryPage = 0;
@@ -1355,6 +1370,13 @@ void onTap(int16_t x, int16_t y) {
           break;
         }
       }
+      return;
+    }
+    if (x >= STARTER_BACK_HIT_X && x < STARTER_BACK_HIT_X + STARTER_BACK_HIT_W && y >= STARTER_BACK_HIT_Y) {
+      starterRegion = 0xFF;  // back to the region choice
+      starterDirty = true;
+      lockTouchBrief();
+      sfxPlay(SFX_TAP);
       return;
     }
     for (int i = 0; i < 3; i++) {
@@ -1500,19 +1522,16 @@ void onTap(int16_t x, int16_t y) {
   }
   if (choiceKind) {          // dialogo de decision o selector de objetivo evolutivo
     if (choiceKind == 3) {
-      uint8_t options = pet.evolutionOptionCount();
-      for (uint8_t i = 0; i < options; i++) {
-        int y = 158 + i * 45;
-        if (x >= 82 && x <= 394 && y <= 194 + i * 45 && y >= 158 + i * 45) {
-          int16_t target = pet.evolutionOption(i);
-          int16_t old = pet.speciesId;
-          pet.evolveTo(target);
-          evoPmd.load(old, pet.shiny);
-          choiceKind = 0;
-          return;
-        }
+      int hit = evoChooserHit(x, y, pet.evolutionOptionCount());
+      if (hit == EVOCH_CANCEL) {
+        choiceKind = 0;
+      } else if (hit >= 0) {
+        int16_t target = pet.evolutionOption((uint8_t)hit);
+        int16_t old = pet.speciesId;
+        pet.evolveTo(target);
+        evoPmd.load(old, pet.shiny);
+        choiceKind = 0;
       }
-      if (y >= 392 && y <= 444) choiceKind = 0;
       return;
     }
     bool b1 = (x >= 93 && x <= 373 && y >= 206 && y <= 258);  // accion
@@ -2104,6 +2123,8 @@ void renderStarterSelect() {
     gfx->setCursor(178, ry + 24);
     gfx->print(dexName(d));
   }
+  drawSettingsCell(STARTER_BACK_X, STARTER_BACK_Y, STARTER_BACK_W, STARTER_BACK_H, UI_WHITE);
+  drawSettingsLabel(STARTER_BACK_X, STARTER_BACK_Y, STARTER_BACK_W, STARTER_BACK_H, "<", 2, UI_INK);
   flushStampedFrame();
 }
 
@@ -2286,7 +2307,7 @@ void render() {
     else drawChoiceDialog();
   }
 
-  bool modalOpen = feedMenuUntil || confirmUntil || choiceKind || wildPromptUntil;
+  bool modalOpen = mainModalOpen() || wildPromptUntil;
   drawSwipeHints(mainSwipeHints(pet.isEgg(), pet.ceremony != 0, modalOpen), gNight);
   flushStampedFrame();
 }
@@ -4567,27 +4588,7 @@ void renderHelp() {
   gfx->setCursor(CX - strlen(pg) * 6, 340);
   gfx->print(pg);
 
-  if (helpPage > 0) {
-    gfx->fillRoundRect(48, 398, 82, 42, 12, UI_WHITE);
-    gfx->drawRoundRect(48, 398, 82, 42, 12, UI_INK);
-    gfx->setTextColor(UI_INK);
-    gfx->setTextSize(2);
-    gfx->setCursor(72, 412);
-    gfx->print("<<");
-  }
-  gfx->fillRoundRect(154, 398, 158, 42, 12, UI_BAR_OK);
-  gfx->setTextColor(UI_BG_DAY);
-  gfx->setTextSize(2);
-  const char *ok = HELP_OK[lang];
-  gfx->setCursor(154 + (158 - (int)strlen(ok) * 12) / 2, 412);
-  gfx->print(ok);
-  if (helpPage + 1 < HELP_PAGE_COUNT) {
-    gfx->fillRoundRect(336, 398, 82, 42, 12, UI_WHITE);
-    gfx->drawRoundRect(336, 398, 82, 42, 12, UI_INK);
-    gfx->setTextColor(UI_INK);
-    gfx->setCursor(360, 412);
-    gfx->print(">>");
-  }
+  drawPagerNav(helpPage, HELP_PAGE_COUNT, HELP_OK[lang], UI_BAR_OK, UI_BG_DAY);  // same pager as settings and picker
   drawSwipeHints(SWIPE_UP, false);  // a vertical swipe returns to the settings
   flushStampedFrame();
 }
@@ -4602,27 +4603,19 @@ void openHelp() {
 }
 
 void helpTap(int16_t x, int16_t y) {
-  if (y >= 392 && y <= 448) {
-    if (x >= 48 && x <= 130 && helpPage > 0) {
-      helpPage--;
-      helpDirty = true;
-      sfxPlay(SFX_MENU);
-      return;
-    }
-    if (x >= 336 && x <= 418 && helpPage + 1 < HELP_PAGE_COUNT) {
-      helpPage++;
-      helpDirty = true;
-      sfxPlay(SFX_MENU);
-      return;
-    }
-    if (x >= 154 && x <= 312) {
+  if (y >= 388) {  // bottom row (SET_NAV_Y - 4), same split as the settings: previous / OK / next
+    if (x < 190) {
+      if (helpPage > 0) { helpPage--; helpDirty = true; sfxPlay(SFX_MENU); }
+    } else if (x >= 276) {
+      if (helpPage + 1 < HELP_PAGE_COUNT) { helpPage++; helpDirty = true; sfxPlay(SFX_MENU); }
+    } else {
       helpOpen = false;
       clockOpen = true;
       clockDirty = true;
       lockTouchBrief();
       sfxPlay(SFX_TAP);
-      return;
     }
+    return;
   }
   if (x > CX && helpPage + 1 < HELP_PAGE_COUNT) { helpPage++; helpDirty = true; sfxPlay(SFX_MENU); return; }
   if (x < CX && helpPage > 0) { helpPage--; helpDirty = true; sfxPlay(SFX_MENU); return; }
@@ -4846,6 +4839,7 @@ void renderSettingsTime() {
   gfx->print(T(S_HOUR));
   gfx->setCursor(276, 256);
   gfx->print(T(S_MIN));
+  drawSettingsLabel(0, 296, 466, 16, T(S_CLOCK_CANCEL), 2, UI_TRACK);  // a vertical swipe leaves without applying
 }
 
 // Volume shown on the slider: a legacy save with sound mode OFF reads as 0 (muted).
@@ -6189,10 +6183,14 @@ void renderCard() {
 
 static const char KB_KEYS[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ.-";  // 28 + DEL + OK = 30
 #define KB_COLS 6
-#define KB_X 40
-#define KB_Y 150
-#define KB_W 64
-#define KB_H 52
+#define KB_X 53                // 6 x 5 keys, all corners inside the round panel
+#define KB_Y 134
+#define KB_W 60
+#define KB_H 50
+#define KB_CANCEL_X 292        // cancel chip in the title row (drawn 72x28)
+#define KB_CANCEL_Y 44
+#define KB_CANCEL_W 72
+#define KB_CANCEL_H 28
 
 void openKeyboard() {
   kbOpen = true;
@@ -6211,6 +6209,8 @@ void renderKeyboard() {
   gfx->setTextSize(2);
   gfx->setCursor(CX - strlen(T(S_NAME)) * 6, 56);
   gfx->print(T(S_NAME));
+  drawSettingsCell(KB_CANCEL_X, KB_CANCEL_Y, KB_CANCEL_W, KB_CANCEL_H, UI_WHITE);  // discard the edit
+  drawSettingsLabel(KB_CANCEL_X, KB_CANCEL_Y, KB_CANCEL_W, KB_CANCEL_H, "X", 2, UI_INK);
   // buffer actual
   gfx->fillRoundRect(83, 84, 300, 40, 8, UI_WHITE);
   gfx->drawRoundRect(83, 84, 300, 40, 8, UI_INK);
@@ -6238,6 +6238,14 @@ void renderKeyboard() {
 }
 
 void keyboardTap(int16_t x, int16_t y) {
+  if (x >= KB_CANCEL_X - 20 && x < KB_CANCEL_X + KB_CANCEL_W + 16 && y >= 30 && y < 82) {  // cancel: back to the card, nothing renamed
+    sfxPlay(SFX_TAP);
+    kbOpen = false;
+    cardDirty = true;
+    lockTouchBrief();
+    return;
+  }
+  if (x < KB_X || y < KB_Y) return;  // integer division would otherwise map the strip above the keys to row 0
   int col = (x - KB_X) / KB_W, row = (y - KB_Y) / KB_H;
   if (col < 0 || col >= KB_COLS || row < 0 || row >= 5) return;
   int i = row * KB_COLS + col;
@@ -6635,17 +6643,17 @@ void drawChoiceDialog() {
     uint8_t options = pet.evolutionOptionCount();
     for (uint8_t i = 0; i < options; i++) {
       int16_t target = pet.evolutionOption(i);
-      int y = 158 + i * 45;
-      gfx->fillRoundRect(82, y, 312, 36, 10, UI_BAR_OK);
+      int y = EVOCH_ROW_Y0 + i * EVOCH_ROW_STEP;
+      gfx->fillRoundRect(EVOCH_ROW_X, y, EVOCH_ROW_W, EVOCH_ROW_H, 10, UI_BAR_OK);
       gfx->setTextColor(UI_WHITE);
       const char *name = dexName(target);
       gfx->setCursor(CX - (int)strlen(name) * 6, y + 11);
       gfx->print(name);
     }
-    gfx->fillRoundRect(82, 392, 312, 40, 10, UI_TRACK);
+    gfx->fillRoundRect(EVOCH_CANCEL_X, EVOCH_CANCEL_Y, EVOCH_CANCEL_W, EVOCH_CANCEL_H, 10, UI_TRACK);
     gfx->setTextColor(UI_INK);
     const char *cancel = T(S_EVO_KEEP);
-    gfx->setCursor(CX - (int)strlen(cancel) * 6, 404);
+    gfx->setCursor(CX - (int)strlen(cancel) * 6, EVOCH_CANCEL_Y + 12);
     gfx->print(cancel);
     return;
   }

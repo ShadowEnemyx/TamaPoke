@@ -72,6 +72,7 @@ plain version.
 - The pet-tap reaction is the new happy sound instead of the heart sound.
 - Pokedex: a visible back button at the bottom of the grid, an up or down swipe closes the grid or the detail view, a detail opened from the Box card returns to the Box, and the page indicator is a window of at most nine dots (the 25 page dots no longer run off the round edge).
 - Subtle swipe hints: thin low-contrast chevrons show where a swipe works (main screen: settings, cards and Pokedex; cards; Pokedex pages; leaving settings and help). They are static and hidden while a prompt is open.
+- Navigation dead ends closed: the evolution-target list works as drawn (tapping "keep" no longer evolves the first option), the name keyboard has a cancel button and no longer types when you tap above the keys, the global swipes no longer open the Pokedex or the cards under the feed menu or an evolve dialog, the 3 s hold-to-release is ignored in games, battles and the picker, the starter list has a back button, the Time page shows its "swipe up: cancel" hint, and the keyboard and help buttons now sit inside the round edge (help uses the same pager as the settings).
 - Instructions: all new code and comments are US English.
 
 ### Compatibility

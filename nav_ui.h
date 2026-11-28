@@ -142,9 +142,16 @@ struct BattleResultRows {
   int16_t titleY, roundsY, damageY, extraY[2];
 };
 
+// The title sits just under the HP bars and type chips (they end at y 146); the sprites
+// occupy about y 225..290 and the scene horizon is at BATTLE_HORIZON_Y. The text rows go
+// between the sprites and the horizon, so no row straddles the ground line.
+#define BATTLE_HORIZON_Y 376
+#define BATTLE_RES_BARS_BOTTOM 146
+#define BATTLE_RES_SPRITES_TOP 225
+#define BATTLE_RES_SPRITES_BOTTOM 292
 inline BattleResultRows battleResultRows(uint8_t extras) {
-  if (extras >= 2) return { 292, 322, 338, { 354, 370 } };
-  return { 296, 328, 348, { 368, 0 } };
+  if (extras >= 2) return { 152, 298, 316, { 334, 352 } };
+  return { 152, 302, 322, { 342, 0 } };
 }
 
 // Personality card rows (top y of each element). Title (size 3, 21 px) at y 44 and the

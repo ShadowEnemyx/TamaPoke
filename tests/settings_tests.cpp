@@ -86,16 +86,19 @@ static void testBattleButtonsInsideCircle() {
 #define CX_RES 233
 static bool resultRowsAreSane(uint8_t extras) {
   BattleResultRows r = battleResultRows(extras);
-  int16_t ys[6] = { r.titleY, r.roundsY, r.damageY, r.extraY[0], r.extraY[1], 0 };
-  int16_t hs[6] = { BATTLE_RES_TITLE_H, BATTLE_RES_LINE_H, BATTLE_RES_LINE_H, BATTLE_RES_LINE_H, BATTLE_RES_LINE_H, 0 };
-  int lines = 3 + extras;
+  // title: under the HP bars and chips, above the sprites
+  if (r.titleY <= BATTLE_RES_BARS_BOTTOM || r.titleY + BATTLE_RES_TITLE_H >= BATTLE_RES_SPRITES_TOP) return false;
+  if (!rectInsideCircle(CX_RES - 144, r.titleY, 288, BATTLE_RES_TITLE_H, 228)) return false;
+  // the other rows: below the sprites, fully above the horizon (none straddles the ground line)
+  int16_t ys[4] = { r.roundsY, r.damageY, r.extraY[0], r.extraY[1] };
+  int lines = 2 + extras;
   for (int i = 0; i < lines; i++) {
-    if (!rectInsideCircle(CX_RES - 144, ys[i], 288, hs[i], 228)) return false;
-    int bottom = ys[i] + hs[i];
-    int nextTop = i + 1 < lines ? ys[i + 1] : BATTLE_RES_Y;
-    if (bottom >= nextTop) return false;
+    int bottom = ys[i] + BATTLE_RES_LINE_H;
+    if (ys[i] < BATTLE_RES_SPRITES_BOTTOM || bottom + 6 > BATTLE_HORIZON_Y) return false;
+    if (!rectInsideCircle(CX_RES - 144, ys[i], 288, BATTLE_RES_LINE_H, 228)) return false;
+    if (i + 1 < lines && bottom >= ys[i + 1]) return false;
   }
-  return true;
+  return BATTLE_HORIZON_Y < BATTLE_RES_Y;  // and the buttons start below the horizon
 }
 
 static void testBattleResultRowsDoNotOverlap() {

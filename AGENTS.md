@@ -6,6 +6,8 @@ This is a living document. If something here is wrong or stale, fix it rather th
 
 Maintenance rule: when firmware behavior or the save format changes, say so in the `CHANGELOG.md` entry (one user-facing line, including any effect on compatibility with upstream saves) and update `README.md` if it describes that behavior. Never state in the docs that the firmware is identical to upstream.
 
+Guide rule: every change that adds, removes or changes user-visible behavior (a feature, minigame, gesture, setting or screen) also updates the in-game guide: edit or add a row in `HELP_TOPICS` in `help_guide.h` (its header comment says how) and the six language strings in `i18n.cpp`, in addition to the `CHANGELOG.md` and `README.md` rule above.
+
 ## Where instructions live
 
 - This file: what applies to every task.

@@ -88,6 +88,16 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "la nota llega a la linea", "Velocidad + alegria", "ARRASTRA", "QUIETO", "TOCA = CENTRAR",
     "PERFECTO!", "BIEN", "FALLO",
     "COMBO %u",
+    // in-game guide (help_guide.h)
+    "PANTALLA", "Desliza arriba: fichas.", "Desliza abajo: ajustes.", "Desliza de lado: dex.", "Las flechas del borde", "marcan donde hay mas.",
+    "TU BICHO", "Toca al bicho: caricia.", "Da alegria y vinculo.", "Manten 3 s: soltar.", "dialogo (si o no).", "Toca el huevo: nace.",
+    "CUIDADO", "Manzana: baya o dulce.", "Bola: jugar da alegria.", "Luna: dormir da ENE.", "Gota: el bano limpia.", "Muy bajo = descuido.",
+    "CRECER", "Un nivel cada hora.", "Listo: toca el boton.", "Evolucionar o no?", "Pide 3 de 4 barras > 40.", "Cada descuido: +1 nivel.",
+    "POKEDEX", "Desliza de lado: abrir.", "Los no vistos: sombra.", "Toca uno conocido: info.", "Conocidos dan rango.", "Cada rango: un marco.",
+    "MINIJUEGOS", "Boton bola: minijuegos.", "Desliza para ver juegos.", "Cada pagina: como jugar", "Dice que entrena.", "Se guarda el record.",
+    "EXPEDICION", "Se abre en las fichas.", "Elige lugar y 15/30/60m", "Salir cuesta energia.", "Pasos andados: extra.", "Al acabar: recoge objeto",
+    "AJUSTES", "Desliza abajo: abrir.", "Hora: hora y minuto.", "Volumen: general+grupos.", "Brillo: 1-100 %.", "Idioma: seis opciones.",
+    "BOTONES", "PWR pulsacion corta:", "pantalla on/off.", "PWR pulsacion larga:", "apagar (unos 4 s).", "Mantener dedo: despierta",
   },
   // ---------------- EN ----------------
   {
@@ -169,6 +179,16 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "note hits the line.", "Speed + joy", "DRAG TO TILT", "HOLD STILL", "TAP = RECENTER",
     "PERFECT!", "GOOD", "MISS",
     "COMBO %u",
+    // in-game guide (help_guide.h)
+    "MAIN SCREEN", "Swipe up: cards.", "Swipe down: settings.", "Swipe sideways: Pokedex.", "Arrows at the edge show", "where more pages are.",
+    "YOUR PET", "Tap the pet: pet it.", "It gives joy and bond.", "Hold it 3 s: release", "dialog (yes or no).", "Tap the egg to hatch.",
+    "CARE", "Apple: berry or candy.", "Ball: play, raises joy.", "Moon: sleep refills ENE.", "Drop: bath removes dirt.", "Very low = care mistake.",
+    "GROWTH", "A new level every hour.", "Ready: tap the button.", "Pick Evolve or Keep.", "Needs 3 of 4 bars > 40.", "Each mistake: +1 level.",
+    "POKEDEX", "Swipe sideways to open.", "Unknown ones are dark.", "Tap a known one: detail.", "Known count sets rank.", "Each rank: a card frame.",
+    "MINIGAMES", "Ball button: minigames.", "Swipe to browse games.", "Each page: how to play.", "Shows what it trains.", "Best score is saved.",
+    "EXPEDITION", "Open it in the cards.", "Pick spot, 15/30/60 min.", "Starting costs energy.", "Walk steps: bonus item.", "When ready: claim item.",
+    "SETTINGS", "Swipe down to open.", "Time: hour and minute.", "Volume: master + groups.", "Brightness: 1-100 %.", "Language: six choices.",
+    "BUTTONS", "PWR short press:", "screen off or on.", "PWR long press:", "power off (about 4 s).", "Hold a finger to wake.",
   },
   // ---------------- FR ----------------
   {
@@ -250,6 +270,16 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "la note atteint la ligne", "Vitesse + joie", "GLISSE", "IMMOBILE", "TAPE = RECENTRER",
     "PARFAIT!", "BIEN", "RATE",
     "COMBO %u",
+    // in-game guide (help_guide.h)
+    "ECRAN PRINCIPAL", "Glisse haut: fiches.", "Glisse bas: reglages.", "Glisse cote: Pokedex.", "Les fleches du bord", "montrent ou est la suite",
+    "TON PET", "Touche le pet: caresse.", "Donne joie et lien.", "Tiens 3 s: relacher", "(dialogue oui ou non).", "Oeuf: touche pour eclore",
+    "SOIN", "Pomme: baie ou bonbon.", "Balle: jouer = joie.", "Lune: dormir rend ENE.", "Goutte: bain nettoie.", "Tres bas = erreur.",
+    "CROISSANCE", "Un niveau par heure.", "Pret: touche le bouton.", "Evoluer ou garder?", "3 barres sur 4 > 40.", "Chaque erreur +1 niveau.",
+    "POKEDEX", "Glisse de cote: ouvrir.", "Inconnus: silhouette.", "Touche un connu: detail.", "Le nombre donne un rang.", "Chaque rang: un cadre.",
+    "MINI-JEUX", "Bouton balle: mini-jeux.", "Glisse pour parcourir.", "Chaque page: les regles.", "Indique ce qui progresse", "Meilleur score garde.",
+    "EXPEDITION", "Dans les fiches.", "Lieu + 15/30/60 min.", "Le depart coute ENE.", "Marche: objet bonus.", "Fini: recupere un objet.",
+    "REGLAGES", "Glisse vers le bas.", "Heure: heure et minute.", "Volume: general+groupes.", "Luminosite: 1-100 %.", "Langue: six choix.",
+    "BOUTONS", "PWR appui court:", "ecran on/off.", "PWR appui long:", "extinction (env. 4 s).", "Doigt maintenu: reveil.",
   },
   // ---------------- DE ----------------
   {
@@ -331,6 +361,16 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "wenn die Note ankommt.", "Tempo + Freude", "ZIEHEN", "STILL HALTEN", "TIPP = ZENTRIEREN",
     "PERFEKT!", "GUT", "DANEBEN",
     "KOMBO %u",
+    // in-game guide (help_guide.h)
+    "HAUPTSCREEN", "Hoch wischen: Karten.", "Runter: Einstellungen.", "Seitlich: Pokedex.", "Pfeile am Rand zeigen,", "wo es weitergeht.",
+    "DEIN PET", "Pet tippen: streicheln.", "Gibt Freude und Bond.", "3 s halten: freilassen", "(Dialog Ja oder Nein).", "Ei tippen: schluepfen.",
+    "PFLEGE", "Apfel: Beere oder Candy.", "Ball: Spielen = Freude.", "Mond: Schlaf gibt ENE.", "Tropfen: Bad reinigt.", "Sehr tief = Patzer.",
+    "WACHSTUM", "Jede Stunde ein Level.", "Bereit: Knopf tippen.", "Entwickeln/behalten.", "3 von 4 Werten > 40.", "Jeder Patzer: +1 Level.",
+    "POKEDEX", "Seitlich wischen oeffnet", "Unbekannte sind dunkel.", "Bekannte tippen: Detail.", "Anzahl ergibt Rang.", "Jeder Rang: ein Rahmen.",
+    "MINISPIELE", "Ball-Knopf: Minispiele.", "Wischen zum Blaettern.", "Jede Seite: Spielregeln.", "Zeigt, was es trainiert.", "Rekord wird gespeichert.",
+    "EXPEDITION", "Oeffnen in den Karten.", "Ort + 15/30/60 Min.", "Start kostet Energie.", "Schritte: Bonus-Fund.", "Fertig: Fund abholen.",
+    "EINSTELLUNGEN", "Nach unten wischen.", "Zeit: Stunde und Minute.", "Laut: gesamt + Gruppen.", "Helligkeit: 1-100 %.", "Sprache: sechs zur Wahl.",
+    "TASTEN", "PWR kurz druecken:", "Bildschirm an/aus.", "PWR lang druecken:", "ausschalten (ca. 4 s).", "Finger halten: aufwecken",
   },
   // ---------------- IT ----------------
   {
@@ -412,6 +452,16 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "la nota tocca la linea", "Velocita + gioia", "TRASCINA", "FERMO", "TOCCA = CENTRA",
     "PERFETTO!", "BENE", "MANCATO",
     "COMBO %u",
+    // in-game guide (help_guide.h)
+    "SCHERMATA", "Scorri su: schede.", "Scorri giu: impostazioni", "Di lato: Pokedex.", "Le frecce ai bordi", "indicano altre pagine.",
+    "IL TUO PET", "Tocca il pet: carezza.", "Da gioia e legame.", "Tieni 3 s: liberarlo", "(dialogo si o no).", "Uovo: tocca e si schiude",
+    "CURA", "Mela: bacca o dolce.", "Palla: giocare da gioia.", "Luna: dormire da ENE.", "Goccia: bagno pulisce.", "Molto basso = errore.",
+    "CRESCITA", "Un livello ogni ora.", "Pronto: tocca il tasto.", "Evolvere o mantenere?", "3 barre su 4 > 40.", "Ogni errore: +1 livello.",
+    "POKEDEX", "Scorri di lato: apri.", "Gli ignoti sono scuri.", "Tocca un noto: dettagli.", "Il numero da il rango.", "Ogni rango: una cornice.",
+    "MINIGIOCHI", "Tasto palla: minigiochi.", "Scorri per sfogliare.", "Ogni pagina: come si fa", "Mostra cosa allena.", "Il record si salva.",
+    "SPEDIZIONE", "Si apre nelle schede.", "Luogo + 15/30/60 min.", "La partenza costa ENE.", "Camminare: bonus oggetto", "Finita: ritira l'oggetto",
+    "IMPOSTAZIONI", "Scorri giu per aprire.", "Ora: ore e minuti.", "Volume: totale+gruppi.", "Luminosita: 1-100 %.", "Lingua: sei scelte.",
+    "PULSANTI", "PWR pressione breve:", "schermo on/off.", "PWR pressione lunga:", "spegne (circa 4 s).", "Dito premuto: sveglia.",
   },
   // ---------------- PT ----------------
   {
@@ -493,6 +543,16 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "a nota chegar na linha", "Velocidade + alegria", "ARRASTE", "QUIETO", "TOQUE = CENTRAR",
     "PERFEITO!", "BOM", "ERROU",
     "COMBO %u",
+    // in-game guide (help_guide.h)
+    "TELA PRINCIPAL", "Deslize acima: cartoes.", "Deslize abaixo: ajustes.", "De lado: Pokedex.", "Setas na borda mostram", "onde ha mais paginas.",
+    "SEU PET", "Toque no pet: carinho.", "Da alegria e laco.", "Segure 3 s: soltar.", "(dialogo sim ou nao).", "Ovo: toque para chocar.",
+    "CUIDADO", "Maca: baga ou doce.", "Bola: jogar da alegria.", "Lua: dormir da ENE.", "Gota: banho limpa.", "Muito baixo = falha.",
+    "CRESCIMENTO", "Um nivel por hora.", "Pronto: toque o botao.", "Evoluir ou manter?", "3 de 4 barras > 40.", "Cada falha: +1 nivel.",
+    "POKEDEX", "Deslize de lado: abrir.", "Desconhecidos: escuros.", "Toque no conhecido: info", "A contagem define rank.", "Cada rank: uma moldura.",
+    "MINIJOGOS", "Botao bola: minijogos.", "Deslize para navegar.", "Cada pagina: como jogar.", "Mostra o que treina.", "O recorde fica salvo.",
+    "EXPEDICAO", "Abre nos cartoes.", "Lugar + 15/30/60 min.", "Partir gasta energia.", "Caminhar: item bonus.", "No fim: recolha o item.",
+    "AJUSTES", "Deslize abaixo: abrir.", "Hora: hora e minuto.", "Volume: geral + grupos.", "Brilho: 1-100 %.", "Idioma: seis opcoes.",
+    "BOTOES", "PWR toque curto:", "tela liga/desliga.", "PWR toque longo:", "desliga (cerca de 4 s).", "Segure o dedo: acorda.",
   },
 };
 

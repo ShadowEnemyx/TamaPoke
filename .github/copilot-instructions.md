@@ -22,4 +22,5 @@ There is no CI for the firmware, so review what no tool checks:
 - **Installer consistency:** version strings, manifests and sprite-pack requirements agree (see `AGENTS.md`).
 - **Public vs local build:** nothing from `TAMAPOKE_LOCAL_TEST` or `web/dev.html` leaks into the public installer.
 - **ASCII UI text** and fonts: no accents in firmware strings.
+- **In-game guide:** user-visible changes update the guide table (`help_guide.h`) and its six language strings.
 - **Licensing:** third-party code or assets are credited in `CREDITS.md`; forks carry different licenses (see `FORKS.md`).

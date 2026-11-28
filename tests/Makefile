@@ -6,12 +6,13 @@ BATTLE_TEST_OBJS = build/battle_tests.o build/battle.o
 
 .PHONY: test web-test clean
 
-test: build/pet_tests build/battle_tests build/idle_tests build/settings_tests build/scene_tests web-test
+test: build/pet_tests build/battle_tests build/idle_tests build/settings_tests build/minigame_tests build/help_tests build/scene_tests web-test
 	./build/pet_tests
 	./build/battle_tests
 	./build/idle_tests
 	./build/settings_tests
 	./build/minigame_tests
+	./build/help_tests
 	./build/scene_tests
 
 web-test:
@@ -70,6 +71,12 @@ build/minigame_tests: build/minigame_tests.o build/i18n.o
 
 build/minigame_tests.o: minigame_tests.cpp ../lanes.h ../fishing.h ../tilt.h ../rhythm.h ../games_ui.h ../settings_ui.h ../i18n.h | build
 	$(CXX) $(CXXFLAGS) -c minigame_tests.cpp -o $@
+
+build/help_tests: build/help_tests.o build/i18n.o
+	$(CXX) $(CXXFLAGS) build/help_tests.o build/i18n.o -o $@
+
+build/help_tests.o: help_tests.cpp ../help_guide.h ../i18n.h | build
+	$(CXX) $(CXXFLAGS) -c help_tests.cpp -o $@
 
 build/i18n.o: ../i18n.cpp ../i18n.h ../dex.h ../pet.h | build
 	$(CXX) $(CXXFLAGS) -Wno-error=extra -c ../i18n.cpp -o $@

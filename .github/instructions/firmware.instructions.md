@@ -9,6 +9,7 @@ applyTo: "*.ino,*.cpp,*.h"
 - The same sources are compiled by the desktop emulator with stubbed hardware (`tools/emu/`). A new call to an Arduino/ESP32 API that the stubs lack needs a stub in `tools/emu/Arduino.h` or `tools/emu/host_impl.cpp`; run `make emu-build` to check.
 - New code, identifiers and comments are US English, even where the surrounding file has Spanish or German comments. Do not mass-translate old comments; translate one only when you touch that line anyway.
 - UI strings are ASCII only. Add new strings for every language in `i18n.cpp`.
+- User-visible changes (feature, minigame, gesture, setting, screen) also update the in-game guide: the `HELP_TOPICS` table in `help_guide.h` plus its six language strings.
 - Large buffers belong in PSRAM (`ps_malloc`); the render path must not allocate.
 - Use the `deadlineActive`/`deadlineReached` helpers from `time_utils.h` for `millis()` deadlines (wrap-safe).
 - Do not change save keys or struct layouts without a migration test; the pet's save lives in NVS.

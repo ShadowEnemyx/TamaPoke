@@ -96,8 +96,11 @@ the cadence filter confirms real rhythmic steps. Single bumps are rejected.
 - Swipe up: Profile, Personality, Daily, Box, Battle, Medals, Progress,
   Expedition and Steps/Trail cards.
 - Swipe down: settings with a page each for time, volume (master slider plus a second page with sliders per sound group), brightness (including
-  power saving), language and about (with help). Swipe sideways or use the
+  power saving), language and about. Swipe sideways or use the
   arrows to change page; swipe up closes without applying the time.
+- In-game guide: the Help button on the About settings page opens nine short pages (main screen and
+  gestures, your pet, care, growth, Pokédex, minigames, expedition, settings, buttons) in all six languages.
+  The chevrons at the screen edges point toward the side where more pages are.
 - Hold the Pokémon for three seconds: release dialog.
 - Short PWR press: display on/off. Long PWR press: full power-off.
 

@@ -104,6 +104,19 @@ static void testBattleResultRowsDoNotOverlap() {
   EXPECT_TRUE(resultRowsAreSane(2));  // reward line plus catch outcome
 }
 
+static void testPersonalityRowsDoNotOverlap() {
+  PersonalityRows r = personalityRows();
+  EXPECT_TRUE(r.ageY > PERS_BANNER_BOTTOM && r.ageY < r.bondY);          // age sits above the bars
+  EXPECT_TRUE(r.ageY + 14 < r.bondY && r.bondY + 13 < r.joyY);
+  EXPECT_TRUE(r.joyY + 13 < r.recLabelY && r.recLabelY + 14 < r.recRowY[0]);
+  EXPECT_TRUE(r.recRowY[0] + PERS_REC_H < r.recRowY[1]);
+  const int xs[3] = { 52, 178, 304 };
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 2; j++) EXPECT_TRUE(rectInsideCircle(xs[i], r.recRowY[j], PERS_REC_W, PERS_REC_H, 228));
+  EXPECT_TRUE(rectInsideCircle(96, r.bondY, 270, 14, 228) && rectInsideCircle(96, r.joyY, 270, 14, 228));
+  EXPECT_TRUE(rectInsideCircle(CX_RES - 144, r.ageY, 288, 14, 228));
+}
+
 static void testBattleHitZones() {
   const int cy = BATTLE_BTN_Y + BATTLE_BTN_H / 2;
   EXPECT_TRUE(battleMainHit(BATTLE_BTN_X0 + 10, cy) == 0);
@@ -238,6 +251,7 @@ int main() {
   testBattleButtonsInsideCircle();
   testBattleHitZones();
   testBattleResultRowsDoNotOverlap();
+  testPersonalityRowsDoNotOverlap();
   testEvoChooserHit();
   testSwipeHints();
   testSwipeChevronsPointOutward();

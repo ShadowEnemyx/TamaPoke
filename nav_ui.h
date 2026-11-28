@@ -147,6 +147,20 @@ inline BattleResultRows battleResultRows(uint8_t extras) {
   return { 296, 328, 348, { 368, 0 } };
 }
 
+// Personality card rows (top y of each element). Title (size 3, 21 px) at y 44 and the
+// banner (86..156) are fixed. Order: age line, bond bar, joy bar, records label, two
+// rows of record boxes (34 px tall, 118 px wide, three per row).
+#define PERS_BANNER_BOTTOM 156
+#define PERS_REC_W 118
+#define PERS_REC_H 34
+struct PersonalityRows {
+  int16_t ageY, bondY, joyY, recLabelY, recRowY[2];
+};
+
+inline PersonalityRows personalityRows() {
+  return { 170, 196, 226, 260, { 284, 324 } };
+}
+
 // True when the whole rectangle lies inside the circle of radius r around (233, 233).
 inline bool rectInsideCircle(int x, int y, int w, int h, int r) {
   const int xs[2] = { x, x + w }, ys[2] = { y, y + h };

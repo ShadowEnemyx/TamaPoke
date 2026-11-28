@@ -5310,26 +5310,27 @@ void renderCardPersonality() {
   gfx->setCursor(CX - strlen(hint) * 6, 136);
   gfx->print(hint);
 
-  drawCardStat(182, T(S_VIN), pet.bond, 100, C565(0xd4, 0x52, 0x7e));
-  drawCardStat(220, T(S_BAR_JOY), pet.joy, 100, UI_BAR_WARN);
-
+  PersonalityRows pr = personalityRows();
   char age[20];
   snprintf(age, sizeof(age), T(S_AGE_DAYS_FMT), (unsigned long)(pet.ageMinutes / 1440));
   gfx->setTextColor(UI_TRACK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(age) * 6, 258);
+  gfx->setCursor(CX - strlen(age) * 6, pr.ageY);
   gfx->print(age);
+
+  drawCardStat(pr.bondY, T(S_VIN), pet.bond, 100, C565(0xd4, 0x52, 0x7e));
+  drawCardStat(pr.joyY, T(S_BAR_JOY), pet.joy, 100, UI_BAR_WARN);
 
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(T(S_RECORDS)) * 6, 270);
+  gfx->setCursor(CX - strlen(T(S_RECORDS)) * 6, pr.recLabelY);
   gfx->print(T(S_RECORDS));
-  drawPersonalityRecord(52, 294, T(S_GAME_BALL), pet.gameHi, UI_BAR_OK);
-  drawPersonalityRecord(178, 294, T(S_GAME_CATCH), pet.catchHi, UI_BAR_WARN);
-  drawPersonalityRecord(304, 294, T(S_GAME_MEMO), pet.memoHi, 0x4C98);
-  drawPersonalityRecord(52, 334, T(S_GAME_CLEAN), pet.cleanHi, UI_BAR_OK);
-  drawPersonalityRecord(178, 334, T(S_GAME_TYPE), pet.typeHi, 0xF3B7);
-  drawPersonalityRecord(304, 334, T(S_BATTLE), pet.bestBattleStreak, UI_BAR_BAD);
+  drawPersonalityRecord(52, pr.recRowY[0], T(S_GAME_BALL), pet.gameHi, UI_BAR_OK);
+  drawPersonalityRecord(178, pr.recRowY[0], T(S_GAME_CATCH), pet.catchHi, UI_BAR_WARN);
+  drawPersonalityRecord(304, pr.recRowY[0], T(S_GAME_MEMO), pet.memoHi, 0x4C98);
+  drawPersonalityRecord(52, pr.recRowY[1], T(S_GAME_CLEAN), pet.cleanHi, UI_BAR_OK);
+  drawPersonalityRecord(178, pr.recRowY[1], T(S_GAME_TYPE), pet.typeHi, 0xF3B7);
+  drawPersonalityRecord(304, pr.recRowY[1], T(S_BATTLE), pet.bestBattleStreak, UI_BAR_BAD);
 }
 
 StrId dailyGoalLabelId(uint8_t goalType) {
@@ -5937,7 +5938,7 @@ void renderCardExpedition() {
   uint32_t nowEpoch = expeditionNowEpoch();
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(3);
-  gfx->setCursor(CX - strlen(T(S_EXPEDITION)) * 9, 42);
+  gfx->setCursor(CX - strlen(T(S_EXPEDITION)) * 9, 34);  // clear of the site chips at y 60
   gfx->print(T(S_EXPEDITION));
 
   if (pet.expeditionReady(nowEpoch)) {

@@ -132,6 +132,21 @@ inline int evoChooserHit(int x, int y, int options) {
 #define BATTLE_OK_X 122
 #define BATTLE_OK_W 222
 
+// Battle result screen text rows (y of the top of each line). The title is text size 4
+// (28 px tall), the other lines size 2 (14 px). `extras` is the number of lines below the
+// damage line (training reward, catch outcome or "close" hint): with two of them the
+// rows are packed tighter so every line keeps its own row above the buttons.
+#define BATTLE_RES_TITLE_H 28
+#define BATTLE_RES_LINE_H 14
+struct BattleResultRows {
+  int16_t titleY, roundsY, damageY, extraY[2];
+};
+
+inline BattleResultRows battleResultRows(uint8_t extras) {
+  if (extras >= 2) return { 292, 322, 338, { 354, 370 } };
+  return { 296, 328, 348, { 368, 0 } };
+}
+
 // True when the whole rectangle lies inside the circle of radius r around (233, 233).
 inline bool rectInsideCircle(int x, int y, int w, int h, int r) {
   const int xs[2] = { x, x + w }, ys[2] = { y, y + h };

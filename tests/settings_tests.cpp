@@ -81,6 +81,29 @@ static void testBattleButtonsInsideCircle() {
   EXPECT_TRUE(BATTLE_CATCH_X + BATTLE_RES_HALF_W < BATTLE_LEAVE_X);
 }
 
+// Every result text line has its own row: no overlap with its neighbours or the buttons,
+// and each stays inside the round panel (widest line: 24 characters at size 2).
+#define CX_RES 233
+static bool resultRowsAreSane(uint8_t extras) {
+  BattleResultRows r = battleResultRows(extras);
+  int16_t ys[6] = { r.titleY, r.roundsY, r.damageY, r.extraY[0], r.extraY[1], 0 };
+  int16_t hs[6] = { BATTLE_RES_TITLE_H, BATTLE_RES_LINE_H, BATTLE_RES_LINE_H, BATTLE_RES_LINE_H, BATTLE_RES_LINE_H, 0 };
+  int lines = 3 + extras;
+  for (int i = 0; i < lines; i++) {
+    if (!rectInsideCircle(CX_RES - 144, ys[i], 288, hs[i], 228)) return false;
+    int bottom = ys[i] + hs[i];
+    int nextTop = i + 1 < lines ? ys[i + 1] : BATTLE_RES_Y;
+    if (bottom >= nextTop) return false;
+  }
+  return true;
+}
+
+static void testBattleResultRowsDoNotOverlap() {
+  EXPECT_TRUE(resultRowsAreSane(0));
+  EXPECT_TRUE(resultRowsAreSane(1));
+  EXPECT_TRUE(resultRowsAreSane(2));  // reward line plus catch outcome
+}
+
 static void testBattleHitZones() {
   const int cy = BATTLE_BTN_Y + BATTLE_BTN_H / 2;
   EXPECT_TRUE(battleMainHit(BATTLE_BTN_X0 + 10, cy) == 0);
@@ -214,6 +237,7 @@ int main() {
   testGameCloseAndResultSkip();
   testBattleButtonsInsideCircle();
   testBattleHitZones();
+  testBattleResultRowsDoNotOverlap();
   testEvoChooserHit();
   testSwipeHints();
   testSwipeChevronsPointOutward();

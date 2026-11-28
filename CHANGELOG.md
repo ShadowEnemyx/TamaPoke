@@ -71,7 +71,7 @@ plain version.
 ### Changed
 
 - The pet-tap reaction is the new happy sound instead of the heart sound.
-- Tilt balance: the ball now rolls the way you tilt the board (the axes were mirrored on the hardware).
+- Tilt balance: the ball now rolls the way you tilt the board (the axes were mirrored on the hardware) and the game is gentler: slower ball that stops soon after you level the board, one hole at the start, bigger goal ring.
 - Swipe hint chevrons now point toward the side where the other page is (up for settings, down for cards, outwards for the Pokedex and the pager pages) instead of along the swipe.
 - Pokedex: a visible back button at the bottom of the grid, an up or down swipe closes the grid or the detail view, a detail opened from the Box card returns to the Box, and the page indicator is a window of at most nine dots (the 25 page dots no longer run off the round edge).
 - Subtle swipe hints: thin low-contrast chevrons show where a swipe works (main screen: settings, cards and Pokedex; cards; Pokedex pages; leaving settings and help). They are static and hidden while a prompt is open.

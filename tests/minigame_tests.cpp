@@ -265,7 +265,7 @@ static void testFishRoundEndsAfterFiveCasts() {
 
 static bool layoutIsValid(const TiltState &s) {
   if (tiltDist(s.goalX, s.goalY, TILT_CX, TILT_CY) > TILT_PLATE_R - TILT_GOAL_R) return false;
-  if (s.holeCount < 2 || s.holeCount > TILT_MAX_HOLES) return false;
+  if (s.holeCount < 1 || s.holeCount > TILT_MAX_HOLES) return false;
   for (uint8_t h = 0; h < s.holeCount; h++) {
     if (tiltDist(s.holes[h].x, s.holes[h].y, TILT_CX, TILT_CY) > TILT_PLATE_R - TILT_HOLE_R - 45) return false;
     if (tiltDist(s.holes[h].x, s.holes[h].y, s.goalX, s.goalY) < TILT_GOAL_R + TILT_HOLE_R + 40) return false;

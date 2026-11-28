@@ -10,16 +10,17 @@
 #define TILT_CY 250
 #define TILT_PLATE_R 160
 #define TILT_BALL_R 12
-#define TILT_GOAL_R 26
-#define TILT_HOLE_R 20
+#define TILT_GOAL_R 32
+#define TILT_HOLE_R 17
 #define TILT_MAX_HOLES 4
 #define TILT_ROUND_MS 30000
 #define TILT_RESPAWN_MS 900      // penalty after falling into a hole
 #define TILT_MAX_TILT 0.5f       // clamp, in g (about 30 degrees)
-#define TILT_DEADZONE 0.04f      // ignore smaller tilts (sensor noise, table not level)
-#define TILT_ACCEL 2200.0f       // px/s^2 for a tilt of 1 g
-#define TILT_FRICTION 1.6f       // 1/s, velocity decay
-#define TILT_SPEED_CAP 330.0f    // px/s
+#define TILT_DEADZONE 0.05f      // ignore smaller tilts (hand tremor, sensor noise, table not level)
+#define TILT_ACCEL 2600.0f       // px/s^2 for a tilt of 1 g
+#define TILT_FRICTION 4.5f       // 1/s, velocity decay: the ball stops soon after the board is leveled
+#define TILT_SPEED_CAP 220.0f    // px/s
+#define TILT_WALL_BOUNCE 1.2f    // 1.0 = dead stop at the wall, 2.0 = perfect bounce
 #define TILT_FILTER_MS 70.0f     // low-pass time constant of the tilt input
 #define TILT_STEP_MS 10
 
@@ -185,6 +186,11 @@ inline void tiltRandomPoint(TiltState &s, int maxR, int16_t *x, int16_t *y) {
   }
 }
 
+// Holes on the plate: one at the start, then 2, 3 and 4 as the score grows.
+inline uint8_t tiltHoleCountFor(uint16_t score) {
+  return (uint8_t)(1 + (score >= 2) + (score >= 5) + (score >= 9));
+}
+
 // Places a new goal and holes. Every gap between two things (ball, goal, holes) is
 // at least 40 px and the holes stay at least 45 px from the wall, so the ball can
 // always roll around the holes to the goal.
@@ -202,7 +208,7 @@ inline void tiltPlaceLayout(TiltState &s) {
       s.goalY = (int16_t)(2 * TILT_CY - s.py);
     }
   }
-  uint8_t want = (uint8_t)(2 + (s.score >= 3) + (s.score >= 7));
+  uint8_t want = tiltHoleCountFor(s.score);
   s.holeCount = 0;
   for (uint8_t h = 0; h < want; h++) {
     for (int attempt = 0; attempt < 400; attempt++) {
@@ -267,8 +273,8 @@ inline uint8_t tiltStepOnce(TiltState &s, float dtSec, float tx, float ty) {
     float nx = dx / d, ny = dy / d;
     float dot = s.vx * nx + s.vy * ny;
     if (dot > 0) {
-      s.vx -= 1.4f * dot * nx;
-      s.vy -= 1.4f * dot * ny;
+      s.vx -= TILT_WALL_BOUNCE * dot * nx;
+      s.vy -= TILT_WALL_BOUNCE * dot * ny;
     }
     s.px = TILT_CX + nx * maxD;
     s.py = TILT_CY + ny * maxD;

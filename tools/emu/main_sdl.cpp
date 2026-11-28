@@ -179,7 +179,7 @@ static void writePPM(const char *path) {
 static std::vector<std::pair<int, int>> g_taps;
 static void runFor(uint32_t ms) {
   uint32_t start = millis();
-  while (millis() - start < ms) { loop(); usleep(1000); }
+  while (millis() - start < ms) { pumpStdin(); loop(); usleep(1000); }
 }
 static int headlessShot(const char *out, uint32_t ms) {
   setup();

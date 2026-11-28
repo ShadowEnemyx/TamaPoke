@@ -154,7 +154,7 @@ See [tools/emu/README.md](tools/emu/README.md).
 Build the local artifacts, serve the folder and open the required page:
 
 ```bash
-make server        # build firmware, then serve web/ on 127.0.0.1:8000 (PORT=, SKIP_BUILD=1, SPRITES=1)
+make build && make server   # build firmware (SPRITES=1 repacks sprites), then serve web/ on 127.0.0.1:8000 (PORT=)
 ```
 
 ### Flash the board locally (nothing is uploaded)
@@ -174,12 +174,13 @@ arduino-cli lib install "GFX Library for Arduino@<version>" "SensorLib@<version>
 
 Every time after that:
 
-1. `make server`: builds the local test firmware and serves `web/` on `127.0.0.1`.
+1. `make build && make server`: builds the local test firmware, then serves `web/` on `127.0.0.1`
+   (`make server` alone is enough when the firmware is already built; it warns when the sources are newer).
 2. Open `http://127.0.0.1:8000/dev.html` in desktop **Chrome or Edge** with the board connected by USB.
 3. Install the firmware with **Erase device off**, or the pet's save is lost. A first install also needs
    both sprite packs on the microSD (see Gen 3 above).
 
-`make build-local` only builds. Sprite packing is skipped by default because the
+`make build` and `make server` are separate. Sprite packing is skipped by default because the
 sprites stay on the microSD across firmware flashes; use `SPRITES=1` (or run
 `bash tools/build_web_local.sh` without `--no-sprites`) for a first install of a
 new SD card or after sprite data changed, then send the packs from dev.html.

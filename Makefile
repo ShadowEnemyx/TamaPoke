@@ -4,10 +4,9 @@ FAST ?= 1
 SAVE ?= tamapoke.nvs
 
 PORT ?= 8000
-SKIP_BUILD ?= 0
 SPRITES ?= 0
 
-.PHONY: build-local server help clean emu-setup emu-build emu emu-fast emu-shot test test-agent-tools ai-docs-check web-check pages-check validate
+.PHONY: build server help clean emu-setup emu-build emu emu-fast emu-shot test test-agent-tools ai-docs-check web-check pages-check validate
 
 help: ## List the documented targets
 	@awk 'BEGIN {FS = ":[^#]*## "} /^[a-zA-Z_-]+:[^#]*## / {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -48,13 +47,20 @@ web-check: ## Validate the installer builds without replacing artifacts
 pages-check: ## Build the Pages site into a temporary directory and run its guards (needs Arduino CLI)
 	@bash tools/build_pages.sh --check
 
-build-local: ## Build the local test firmware into web/ (needs Arduino CLI; sprites skipped, SPRITES=1 also repacks the tracked web/sprites-gen3-update.pak)
+build: ## Build the local test firmware into web/firmware (sprites skipped unless SPRITES=1)
 	@command -v arduino-cli >/dev/null 2>&1 || { echo "arduino-cli not found. Do the one-time setup first: see 'One-time setup (arduino-cli)' in .github/skills/firmware-development/SKILL.md." >&2; exit 1; }
 	@echo "Local build: sprites $(if $(filter 1,$(SPRITES)),repacked (SPRITES=1),skipped; SPRITES=1 repacks them)."
 	@bash tools/build_web_local.sh $(if $(filter 1,$(SPRITES)),,--no-sprites)
 
-server: ## Build the local test firmware and serve web/ for flashing from dev.html (PORT=<n>, SKIP_BUILD=1 to only serve, SPRITES=1 to repack sprites)
-	@if [ "$(SKIP_BUILD)" != "1" ]; then $(MAKE) --no-print-directory build-local SPRITES=$(SPRITES) || exit 1; fi
+server: ## Serve web/ on 127.0.0.1 for flashing from dev.html (PORT=<n>); run make build first
+	@v=$$(sed -nE '/^#ifdef TAMAPOKE_LOCAL_TEST/{n;s/^#define FW_VERSION "([^"]+)".*/\1/p;}' TamaPoke.ino); \
+	[ -n "$$v" ] || { echo "Cannot read the local FW_VERSION from TamaPoke.ino." >&2; exit 1; }; \
+	for s in bootloader partitions boot_app0 app; do \
+	  [ -f "web/firmware/tamapoke-$$v-$$s.bin" ] || { echo "Local firmware $$v is not built yet: run make build first." >&2; exit 1; }; \
+	done; \
+	if [ -n "$$(find TamaPoke.ino *.cpp *.h -newer "web/firmware/tamapoke-$$v-app.bin" -print -quit)" ]; then \
+	  echo "Firmware is older than the sources: run make build to rebuild."; \
+	fi
 	@echo "Open http://127.0.0.1:$(PORT)/dev.html in Chrome or Edge (Ctrl+C stops the server)."
 	@echo "Erase device OFF or the save is lost."
 	@python3 -m http.server $(PORT) --bind 127.0.0.1 --directory web

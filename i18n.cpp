@@ -91,7 +91,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // in-game guide (help_guide.h)
     "PANTALLA", "Desliza arriba: fichas.", "Desliza abajo: ajustes.", "Desliza de lado: dex.", "Las flechas del borde", "marcan donde hay mas.",
     "TU BICHO", "Toca al bicho: caricia.", "Da alegria y vinculo.", "Manten 3 s: soltar.", "dialogo (si o no).", "Toca el huevo: nace.",
-    "CUIDADO", "Manzana: baya o dulce.", "Bola: jugar da alegria.", "Luna: dormir da ENE.", "Gota: el bano limpia.", "Muy bajo = descuido.",
+    "CUIDADO", "Manzana: baya o dulce.", "Bola: jugar da alegria.", "Luna: dormir da ENE.", "Burbujas: bano limpia.", "Barras bajas = descuido.",
     "CRECER", "Un nivel cada hora.", "Listo: toca el boton.", "Evolucionar o no?", "Pide 3 de 4 barras > 40.", "Cada descuido: +1 nivel.",
     "POKEDEX", "Desliza de lado: abrir.", "Los no vistos: sombra.", "Toca uno conocido: info.", "Conocidos dan rango.", "Cada rango: un marco.",
     "MINIJUEGOS", "Boton bola: minijuegos.", "Desliza para ver juegos.", "Cada pagina: como jugar", "Dice que entrena.", "Se guarda el record.",
@@ -182,7 +182,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // in-game guide (help_guide.h)
     "MAIN SCREEN", "Swipe up: cards.", "Swipe down: settings.", "Swipe sideways: Pokedex.", "Arrows at the edge show", "where more pages are.",
     "YOUR PET", "Tap the pet: pet it.", "It gives joy and bond.", "Hold it 3 s: release", "dialog (yes or no).", "Tap the egg to hatch.",
-    "CARE", "Apple: berry or candy.", "Ball: play, raises joy.", "Moon: sleep refills ENE.", "Drop: bath removes dirt.", "Very low = care mistake.",
+    "CARE", "Apple: berry or candy.", "Ball: play, raises joy.", "Moon: sleep refills ENE.", "Bubbles: bath cleans.", "Low bars = care mistake.",
     "GROWTH", "A new level every hour.", "Ready: tap the button.", "Pick Evolve or Keep.", "Needs 3 of 4 bars > 40.", "Each mistake: +1 level.",
     "POKEDEX", "Swipe sideways to open.", "Unknown ones are dark.", "Tap a known one: detail.", "Known count sets rank.", "Each rank: a card frame.",
     "MINIGAMES", "Ball button: minigames.", "Swipe to browse games.", "Each page: how to play.", "Shows what it trains.", "Best score is saved.",
@@ -273,7 +273,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // in-game guide (help_guide.h)
     "ECRAN PRINCIPAL", "Glisse haut: fiches.", "Glisse bas: reglages.", "Glisse cote: Pokedex.", "Les fleches du bord", "montrent ou est la suite",
     "TON PET", "Touche le pet: caresse.", "Donne joie et lien.", "Tiens 3 s: relacher", "(dialogue oui ou non).", "Oeuf: touche pour eclore",
-    "SOIN", "Pomme: baie ou bonbon.", "Balle: jouer = joie.", "Lune: dormir rend ENE.", "Goutte: bain nettoie.", "Tres bas = erreur.",
+    "SOIN", "Pomme: baie ou bonbon.", "Balle: jouer = joie.", "Lune: dormir rend ENE.", "Bulles: bain nettoie.", "Barres basses = erreur.",
     "CROISSANCE", "Un niveau par heure.", "Pret: touche le bouton.", "Evoluer ou garder?", "3 barres sur 4 > 40.", "Chaque erreur +1 niveau.",
     "POKEDEX", "Glisse de cote: ouvrir.", "Inconnus: silhouette.", "Touche un connu: detail.", "Le nombre donne un rang.", "Chaque rang: un cadre.",
     "MINI-JEUX", "Bouton balle: mini-jeux.", "Glisse pour parcourir.", "Chaque page: les regles.", "Indique ce qui progresse", "Meilleur score garde.",
@@ -364,7 +364,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // in-game guide (help_guide.h)
     "HAUPTSCREEN", "Hoch wischen: Karten.", "Runter: Einstellungen.", "Seitlich: Pokedex.", "Pfeile am Rand zeigen,", "wo es weitergeht.",
     "DEIN PET", "Pet tippen: streicheln.", "Gibt Freude und Bond.", "3 s halten: freilassen", "(Dialog Ja oder Nein).", "Ei tippen: schluepfen.",
-    "PFLEGE", "Apfel: Beere oder Candy.", "Ball: Spielen = Freude.", "Mond: Schlaf gibt ENE.", "Tropfen: Bad reinigt.", "Sehr tief = Patzer.",
+    "PFLEGE", "Apfel: Beere oder Candy.", "Ball: Spielen = Freude.", "Mond: Schlaf gibt ENE.", "Blasen: Bad reinigt.", "Tiefe Balken = Patzer.",
     "WACHSTUM", "Jede Stunde ein Level.", "Bereit: Knopf tippen.", "Entwickeln/behalten.", "3 von 4 Werten > 40.", "Jeder Patzer: +1 Level.",
     "POKEDEX", "Seitlich wischen oeffnet", "Unbekannte sind dunkel.", "Bekannte tippen: Detail.", "Anzahl ergibt Rang.", "Jeder Rang: ein Rahmen.",
     "MINISPIELE", "Ball-Knopf: Minispiele.", "Wischen zum Blaettern.", "Jede Seite: Spielregeln.", "Zeigt, was es trainiert.", "Rekord wird gespeichert.",
@@ -455,7 +455,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // in-game guide (help_guide.h)
     "SCHERMATA", "Scorri su: schede.", "Scorri giu: impostazioni", "Di lato: Pokedex.", "Le frecce ai bordi", "indicano altre pagine.",
     "IL TUO PET", "Tocca il pet: carezza.", "Da gioia e legame.", "Tieni 3 s: liberarlo", "(dialogo si o no).", "Uovo: tocca e si schiude",
-    "CURA", "Mela: bacca o dolce.", "Palla: giocare da gioia.", "Luna: dormire da ENE.", "Goccia: bagno pulisce.", "Molto basso = errore.",
+    "CURA", "Mela: bacca o dolce.", "Palla: giocare da gioia.", "Luna: dormire da ENE.", "Bolle: bagno pulisce.", "Barre basse = errore.",
     "CRESCITA", "Un livello ogni ora.", "Pronto: tocca il tasto.", "Evolvere o mantenere?", "3 barre su 4 > 40.", "Ogni errore: +1 livello.",
     "POKEDEX", "Scorri di lato: apri.", "Gli ignoti sono scuri.", "Tocca un noto: dettagli.", "Il numero da il rango.", "Ogni rango: una cornice.",
     "MINIGIOCHI", "Tasto palla: minigiochi.", "Scorri per sfogliare.", "Ogni pagina: come si fa", "Mostra cosa allena.", "Il record si salva.",
@@ -546,7 +546,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // in-game guide (help_guide.h)
     "TELA PRINCIPAL", "Deslize acima: cartoes.", "Deslize abaixo: ajustes.", "De lado: Pokedex.", "Setas na borda mostram", "onde ha mais paginas.",
     "SEU PET", "Toque no pet: carinho.", "Da alegria e laco.", "Segure 3 s: soltar.", "(dialogo sim ou nao).", "Ovo: toque para chocar.",
-    "CUIDADO", "Maca: baga ou doce.", "Bola: jogar da alegria.", "Lua: dormir da ENE.", "Gota: banho limpa.", "Muito baixo = falha.",
+    "CUIDADO", "Maca: baga ou doce.", "Bola: jogar da alegria.", "Lua: dormir da ENE.", "Bolhas: banho limpa.", "Barras baixas = falha.",
     "CRESCIMENTO", "Um nivel por hora.", "Pronto: toque o botao.", "Evoluir ou manter?", "3 de 4 barras > 40.", "Cada falha: +1 nivel.",
     "POKEDEX", "Deslize de lado: abrir.", "Desconhecidos: escuros.", "Toque no conhecido: info", "A contagem define rank.", "Cada rank: uma moldura.",
     "MINIJOGOS", "Botao bola: minijogos.", "Deslize para navegar.", "Cada pagina: como jogar.", "Mostra o que treina.", "O recorde fica salvo.",

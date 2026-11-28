@@ -1655,6 +1655,27 @@ void flushStampedFrame() {
   gfx->flush();
 }
 
+// Thin, low-contrast chevrons that show where a swipe works (see nav_ui.h). Static, drawn
+// last in a render function right before the flush. Colour: the ink blended toward the
+// background so the hint works on day and night scenes.
+void drawSwipeHints(uint8_t mask, bool night) {
+  if (!mask) return;
+  uint16_t col = lerp565(night ? UI_INK_NIGHT : UI_INK, night ? UI_BG_NIGHT : UI_BG_DAY, 9, 16);
+  // each chevron: tip, and two wing ends 8 px away; a second pass 1 px inward makes the line 2 px wide
+  struct Chev { int tx, ty, w1x, w1y, w2x, w2y, ox, oy; };
+  Chev c[4]; int n = 0;
+  if (mask & SWIPE_DOWN)  c[n++] = { CX, 10, CX - 8, 3, CX + 8, 3, 0, -1 };
+  if (mask & SWIPE_UP)    c[n++] = { CX, 454, CX - 8, 462, CX + 8, 462, 0, 1 };
+  if (mask & SWIPE_RIGHT) c[n++] = { 16, 200, 8, 192, 8, 208, -1, 0 };
+  if (mask & SWIPE_LEFT)  c[n++] = { 450, 200, 458, 192, 458, 208, 1, 0 };
+  for (int i = 0; i < n; i++) {
+    gfx->drawLine(c[i].w1x, c[i].w1y, c[i].tx, c[i].ty, col);
+    gfx->drawLine(c[i].tx, c[i].ty, c[i].w2x, c[i].w2y, col);
+    gfx->drawLine(c[i].w1x + c[i].ox, c[i].w1y + c[i].oy, c[i].tx + c[i].ox, c[i].ty + c[i].oy, col);
+    gfx->drawLine(c[i].tx + c[i].ox, c[i].ty + c[i].oy, c[i].w2x + c[i].ox, c[i].w2y + c[i].oy, col);
+  }
+}
+
 int sceneHour() {
   return sceneHourFromEpoch(pet.lastSeenEpoch);
 }
@@ -2265,6 +2286,8 @@ void render() {
     else drawChoiceDialog();
   }
 
+  bool modalOpen = feedMenuUntil || confirmUntil || choiceKind || wildPromptUntil;
+  drawSwipeHints(mainSwipeHints(pet.isEgg(), pet.ceremony != 0, modalOpen), gNight);
   flushStampedFrame();
 }
 
@@ -4565,6 +4588,7 @@ void renderHelp() {
     gfx->setCursor(360, 412);
     gfx->print(">>");
   }
+  drawSwipeHints(SWIPE_UP, false);  // a vertical swipe returns to the settings
   flushStampedFrame();
 }
 
@@ -4926,6 +4950,7 @@ void renderClock() {
     default: renderSettingsTime(); break;
   }
   drawSettingsNav();
+  drawSwipeHints(SWIPE_UP, false);  // any vertical swipe leaves; the page arrows already show the sideways swipes
   flushStampedFrame();
 }
 
@@ -6156,6 +6181,7 @@ void renderCard() {
   gfx->setTextSize(2);
   gfx->setCursor(CX - strlen(T(S_BACK)) * 6, 420);
   gfx->print(T(S_BACK));
+  drawSwipeHints(cardSwipeHints(cardPage, CARD_COUNT), false);
   flushStampedFrame();
 }
 
@@ -6442,6 +6468,7 @@ void renderGallery() {
   }
   drawSettingsCell(GAL_BACK_X, GAL_BACK_Y, GAL_BACK_W, GAL_BACK_H, UI_WHITE);
   drawSettingsLabel(GAL_BACK_X, GAL_BACK_Y, GAL_BACK_W, GAL_BACK_H, "X", 2, UI_INK);
+  drawSwipeHints(gallerySwipeHints(galleryPage, galleryPageCount()), false);
   flushStampedFrame();
 }
 

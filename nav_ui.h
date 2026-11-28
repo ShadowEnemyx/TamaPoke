@@ -41,3 +41,33 @@ inline PageDots windowedDots(int page, int pages, int maxDots) {
   d.moreAfter = first + maxDots < pages;
   return d;
 }
+
+// ---- swipe hints ----
+// Bit = a swipe in this direction works. The chevron points the way the finger moves
+// and sits at the edge the finger starts from (UP at the bottom, DOWN at the top,
+// LEFT at the right edge, RIGHT at the left edge).
+enum : uint8_t { SWIPE_UP = 1, SWIPE_DOWN = 2, SWIPE_LEFT = 4, SWIPE_RIGHT = 8 };
+
+// Main screen: up = cards (not for the egg), down = settings, left/right = Pokedex.
+// Nothing while a modal prompt is up or during the farewell/runaway ceremony.
+inline uint8_t mainSwipeHints(bool egg, bool ceremony, bool modalOpen) {
+  if (ceremony || modalOpen) return 0;
+  uint8_t m = SWIPE_DOWN | SWIPE_LEFT | SWIPE_RIGHT;
+  if (!egg) m |= SWIPE_UP;
+  return m;
+}
+
+// Cards: left = next card, right = previous card, up closes.
+inline uint8_t cardSwipeHints(uint8_t page, uint8_t count) {
+  uint8_t m = SWIPE_UP;
+  if (count && page + 1 < count) m |= SWIPE_LEFT;
+  if (page > 0) m |= SWIPE_RIGHT;
+  return m;
+}
+
+// Pokedex grid: left = next page; right = previous page (or leaves from page 0).
+inline uint8_t gallerySwipeHints(int page, int pages) {
+  uint8_t m = SWIPE_RIGHT;
+  if (page + 1 < pages) m |= SWIPE_LEFT;
+  return m;
+}

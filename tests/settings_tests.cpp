@@ -27,6 +27,19 @@ static void testGalleryBackTarget() {
   EXPECT_TRUE(galleryBackTarget(true, true) == GALLERY_BACK_TO_CARD);
 }
 
+static void testSwipeHints() {
+  EXPECT_TRUE(mainSwipeHints(false, false, false) == (SWIPE_UP | SWIPE_DOWN | SWIPE_LEFT | SWIPE_RIGHT));
+  EXPECT_TRUE(mainSwipeHints(true, false, false) == (SWIPE_DOWN | SWIPE_LEFT | SWIPE_RIGHT));  // egg: no cards
+  EXPECT_TRUE(mainSwipeHints(false, true, false) == 0);   // ceremony
+  EXPECT_TRUE(mainSwipeHints(false, false, true) == 0);   // modal prompt on top
+  EXPECT_TRUE(cardSwipeHints(0, 9) == (SWIPE_UP | SWIPE_LEFT));
+  EXPECT_TRUE(cardSwipeHints(4, 9) == (SWIPE_UP | SWIPE_LEFT | SWIPE_RIGHT));
+  EXPECT_TRUE(cardSwipeHints(8, 9) == (SWIPE_UP | SWIPE_RIGHT));
+  EXPECT_TRUE(gallerySwipeHints(0, 25) == (SWIPE_RIGHT | SWIPE_LEFT));
+  EXPECT_TRUE(gallerySwipeHints(24, 25) == SWIPE_RIGHT);
+  EXPECT_TRUE(gallerySwipeHints(0, 1) == SWIPE_RIGHT);
+}
+
 static void testWindowedDots() {
   PageDots d = windowedDots(0, 5, 9);  // fits: plain dots
   EXPECT_TRUE(d.first == 0 && d.count == 5 && !d.moreBefore && !d.moreAfter);
@@ -125,6 +138,7 @@ int main() {
   testPageStepClamps();
   testGalleryBackTarget();
   testWindowedDots();
+  testSwipeHints();
   testSoundModeMigration();
   testSliderMapsXAndClampsAtEnds();
   testSliderThumbRoundTrips();

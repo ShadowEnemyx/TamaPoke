@@ -206,7 +206,15 @@ The top treasure tier can be the **Pokemon gym badges**, found as "lost badges" 
 - **The safe alternative.** Original badge-style emblems drawn for each destination (our own art, no
   third-party terms) and no Pokemon badges at all. Same collection mechanics, nothing to credit.
 
-Decision needed from the owner: the real gym badges with attribution, or our own emblems.
+**Decision (owner): use the real gym badges from `SteGriff/pokemon-badges`, for the nostalgia.** Plan:
+
+- Our own generator script (`tools/gen_badges.py`, it downloads the Kanto, Johto and Hoenn SVGs and needs
+  `rsvg-convert`), not a copy of the crenberries428 file. 24 badges at 32x32, palette plus index data,
+  generated into a header that is checked in together with the attribution in its header comment.
+- `CREDITS.md` gets the entry (Stephen Griffiths 2011, CC BY 3.0, traced from Bulbapedia, link to the
+  licence), and the README and the About page of the settings carry the attribution, because the licence
+  requires it to travel with the firmware binary. A native test checks that the credits line exists.
+- The Nintendo-design caveat above stays documented in `CREDITS.md` next to the sprites note.
 
 #### 5. Steps: a small boost, never a requirement
 

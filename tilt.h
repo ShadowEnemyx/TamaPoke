@@ -23,6 +23,11 @@
 #define TILT_FILTER_MS 70.0f     // low-pass time constant of the tilt input
 #define TILT_STEP_MS 10
 
+#define TILT_CALIB_START_MS 800   // "hold still" phase when the game starts
+#define TILT_CALIB_RECENTER_MS 500  // re-center on demand (tap on the plate)
+#define TILT_CALIB_STEADY_G 0.08f // max spread (max - min, per axis) of a steady pose
+#define TILT_CALIB_TIMEOUT_MS 3000  // take whatever average exists after this
+
 enum : uint8_t { TILT_EV_GOAL = 1, TILT_EV_HOLE = 2 };
 
 struct TiltHole {
@@ -54,6 +59,87 @@ struct TiltState {
 inline void tiltAxisMap(float ax, float ay, float *tx, float *ty) {
   *tx = -ax;
   *ty = ay;
+}
+
+// ---- calibration (relative tilt) ----
+// The board sits in a slanted case, so the raw reading is never zero at rest. The
+// rest pose is measured as the average of raw samples over a steady window; the
+// game then uses the raw reading minus that baseline.
+
+struct TiltCalib {
+  bool active;
+  uint32_t durMs;        // steady time needed
+  uint32_t elapsedMs;    // time since begin (for the timeout)
+  uint32_t steadyMs;     // time of valid samples in the current steady window
+  uint16_t n;            // samples in the current window
+  float sumX, sumY, minX, maxX, minY, maxY;
+  float baseX, baseY;    // result (kept across recalibrations)
+};
+
+// Starts (or restarts) a calibration; the previous baseline stays until it finishes.
+inline void tiltCalibBegin(TiltCalib &c, uint32_t durMs) {
+  c.active = true;
+  c.durMs = durMs;
+  c.elapsedMs = 0;
+  c.steadyMs = 0;
+  c.n = 0;
+  c.sumX = c.sumY = c.minX = c.maxX = c.minY = c.maxY = 0.0f;
+}
+
+inline void tiltCalibFinish(TiltCalib &c) {
+  if (c.n > 0) {
+    c.baseX = c.sumX / (float)c.n;
+    c.baseY = c.sumY / (float)c.n;
+  }
+  c.active = false;
+}
+
+// Advances by dtMs; valid = a fresh accelerometer sample (ax, ay raw, g) is given.
+// A sample that widens the window beyond the steady spread restarts the averaging
+// with that sample. Returns true when the calibration finished with this call.
+inline bool tiltCalibFeed(TiltCalib &c, uint32_t dtMs, bool valid, float ax, float ay) {
+  if (!c.active) return false;
+  c.elapsedMs += dtMs;
+  if (valid) {
+    if (c.n == 0) {
+      c.minX = c.maxX = ax;
+      c.minY = c.maxY = ay;
+    } else {
+      float nminX = ax < c.minX ? ax : c.minX, nmaxX = ax > c.maxX ? ax : c.maxX;
+      float nminY = ay < c.minY ? ay : c.minY, nmaxY = ay > c.maxY ? ay : c.maxY;
+      if (nmaxX - nminX > TILT_CALIB_STEADY_G || nmaxY - nminY > TILT_CALIB_STEADY_G) {
+        c.n = 0;
+        c.steadyMs = 0;
+        c.sumX = c.sumY = 0.0f;
+        nminX = nmaxX = ax;
+        nminY = nmaxY = ay;
+      }
+      c.minX = nminX; c.maxX = nmaxX; c.minY = nminY; c.maxY = nmaxY;
+    }
+    c.sumX += ax;
+    c.sumY += ay;
+    c.n++;
+    c.steadyMs += dtMs;
+  }
+  if ((c.n > 0 && c.steadyMs >= c.durMs) || c.elapsedMs >= TILT_CALIB_TIMEOUT_MS) {
+    tiltCalibFinish(c);
+    return true;
+  }
+  return false;
+}
+
+// Progress of the steady window, 0..100.
+inline uint8_t tiltCalibPercent(const TiltCalib &c) {
+  if (!c.active) return 100;
+  if (c.durMs == 0) return 100;
+  uint32_t p = c.steadyMs * 100 / c.durMs;
+  return (uint8_t)(p > 100 ? 100 : p);
+}
+
+// Raw reading minus the rest baseline; map the result with tiltAxisMap.
+inline void tiltRelative(const TiltCalib &c, float ax, float ay, float *rx, float *ry) {
+  *rx = ax - c.baseX;
+  *ry = ay - c.baseY;
 }
 
 // Finger-drag fallback when no IMU is available: offset of the finger from the

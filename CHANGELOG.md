@@ -53,7 +53,7 @@ plain version.
   explanation, what it rewards and the best score, replacing the popup.
 - Four new minigames: Lanes (swipe between three lanes, shield and parry incoming
   obstacles), Fishing (cast, wait for the float to dip, tap in time), Tilt balance
-  (roll the ball to the goal by tilting the board; drag fallback without IMU) and
+  (roll the ball to the goal by tilting the board; it calibrates to the resting angle at the start and on a tap; drag fallback without IMU) and
   Rhythm tap (tap falling notes on the beat).
 - Separate settings pages for time, volume, brightness, language and about.
   Brightness (1-100 %) and volume (0-100 %) are sliders and are remembered; a

@@ -161,6 +161,8 @@ uint32_t gameTickAt = 0;      // last logic tick of lanes / fishing
 uint32_t laneFxAt = 0;        // when the last lanes event happened (for the on-screen popup)
 uint8_t laneFx = 0;           // LANE_EV_* of that event
 TiltState tilt;               // tilt minigame (tilt.h)
+TiltCalib tiltCal;            // rest-pose calibration of the tilt game
+bool tiltUseImu = false;      // the accelerometer delivered a fresh sample this frame
 bool tiltTouchOn = false;     // finger down on the tilt plate (drag fallback when there is no IMU)
 int16_t tiltTouchX = 0, tiltTouchY = 0;
 uint32_t tiltFxAt = 0;        // last goal / hole event
@@ -1164,6 +1166,10 @@ void handleTouch() {
       holdFired = true;
     }
   } else if (wasPressed) {  // levanta el dedo: resolver gesto
+    if (tiltTouchOn && gameOpen && gameMode == 7 && !gameOverUntil && tiltUseImu && !tiltCal.active) {
+      tiltCalibBegin(tiltCal, TILT_CALIB_RECENTER_MS);  // tap on the plate: new zero at the current pose
+      tilt.vx = tilt.vy = tilt.fx = tilt.fy = 0;
+    }
     tiltTouchOn = false;
     lastInteract = millis();
     int dx = tXl - tX0, dy = tYl - tY0;
@@ -2454,6 +2460,10 @@ void startTiltGame() {
   tiltInit(tilt, gameSeed());
   tiltTouchOn = false;
   tiltFx = 0;
+  memset(&tiltCal, 0, sizeof(tiltCal));
+  float cx, cy;
+  tiltUseImu = imuAccel(millis(), &cx, &cy) || imuOk();
+  if (tiltUseImu) tiltCalibBegin(tiltCal, TILT_CALIB_START_MS);  // no IMU: drag fallback, no calibration
   gameTickAt = millis();
   sfxPlay(SFX_GAME_START);
 }
@@ -2969,9 +2979,23 @@ void renderTiltGame() {
   if (dt > 120) dt = 120;
   float ax, ay, tx = 0, ty = 0;
   bool useImu = imuAccel(now, &ax, &ay);
-  if (useImu) tiltAxisMap(ax, ay, &tx, &ty);
-  else if (tiltTouchOn) tiltFromDrag(tiltTouchX - TILT_CX, tiltTouchY - TILT_CY, &tx, &ty);
-  uint8_t ev = tiltStep(tilt, dt, tx, ty);
+  tiltUseImu = useImu;
+  bool calibrating = tiltCal.active;
+  uint8_t ev = 0;
+  if (calibrating) {
+    // ball frozen, round timer paused
+    if (tiltCalibFeed(tiltCal, dt, useImu, ax, ay)) {
+      calibrating = false;
+      tilt.vx = tilt.vy = tilt.fx = tilt.fy = 0;
+    }
+  } else {
+    if (useImu) {
+      float rx, ry;
+      tiltRelative(tiltCal, ax, ay, &rx, &ry);
+      tiltAxisMap(rx, ry, &tx, &ty);
+    } else if (tiltTouchOn) tiltFromDrag(tiltTouchX - TILT_CX, tiltTouchY - TILT_CY, &tx, &ty);
+    ev = tiltStep(tilt, dt, tx, ty);
+  }
   if (ev) {
     tiltFx = ev;
     tiltFxAt = now;
@@ -3005,6 +3029,21 @@ void renderTiltGame() {
     gfx->fillCircle((int)tilt.px, (int)tilt.py, TILT_BALL_R, UI_BAR_BAD);
     gfx->fillCircle((int)tilt.px - 4, (int)tilt.py - 4, 4, UI_WHITE);
   }
+  if (calibrating) {
+    uint8_t pct = tiltCalibPercent(tiltCal);
+    const int ringR = 76, dots = 24;
+    gfx->fillCircle(TILT_CX, TILT_CY, ringR + 10, night ? C565(0x2a, 0x26, 0x38) : C565(0xe8, 0xd8, 0xb0));
+    for (int i = 0; i < dots; i++) {
+      float a = (float)i * 6.2831853f / dots - 1.5707963f;
+      int dx = TILT_CX + (int)(cosf(a) * ringR), dy = TILT_CY + (int)(sinf(a) * ringR);
+      if (i * 100 < pct * dots) gfx->fillCircle(dx, dy, 5, UI_BAR_OK);
+      else gfx->drawCircle(dx, dy, 4, UI_TRACK);
+    }
+    gfx->setTextSize(2);
+    gfx->setTextColor(ink);
+    gfx->setCursor(TILT_CX - (int)strlen(T(S_TILT_HOLD)) * 6, TILT_CY - 7);
+    gfx->print(T(S_TILT_HOLD));
+  }
   if (tiltFx && now - tiltFxAt < 500) {
     gfx->setTextColor((tiltFx & TILT_EV_HOLE) ? UI_BAR_BAD : UI_BAR_OK);
     gfx->setTextSize(3);
@@ -3018,6 +3057,11 @@ void renderTiltGame() {
     gfx->setTextColor(ink);
     gfx->setCursor(CX - strlen(T(S_TILT_DRAG)) * 6, 420);
     gfx->print(T(S_TILT_DRAG));
+  } else if (!calibrating) {
+    gfx->setTextSize(2);
+    gfx->setTextColor(ink);
+    gfx->setCursor(CX - (int)strlen(T(S_TILT_RECENTER)) * 6, 420);
+    gfx->print(T(S_TILT_RECENTER));
   }
   flushStampedFrame();
 }
@@ -4404,7 +4448,7 @@ static const char *const HELP_LINES[LANG_COUNT][HELP_PAGE_COUNT][HELP_LINE_COUNT
   {
     { "Comida baja = descuido.", "Jugar sube alegria.", "Bano limpia suciedad.", "Tocar da alegria/vinc.", "Peso alto te frena.", "Dulce alegra, engorda." },
     { "Dormir recupera energia.", "Durmiendo todo baja lento.", "Luz despierta o duerme.", "PWR corto apaga pantalla.", "Ahorro usa light sleep.", "Sin borrar conserva save." },
-    { "Bola/Atrapa/Limpia: toca.", "Memo: repite secuencia.", "Tipo: elige ventaja.", "Carriles/Pesca: toca.", "Inclina: bola a la meta.", "Ritmo: toca al compas." },
+    { "Bola/Atrapa/Limpia: toca.", "Memo: repite secuencia.", "Tipo: elige ventaja.", "Carriles/Pesca: toca.", "Inclina. Toca = centrar.", "Ritmo: toca al compas." },
     { "Rapido: menos dano.", "Rival esquiva poco.", "Recibes algo menos dano.", "Fuerte: mas dano.", "Riesgo y contra mayor.", "No siempre conviene." },
     { "Esquivar evita dano.", "Si sale: Contra listo.", "Prox ataque pega mas.", "Ruhe/Descanso cura 2x.", "Tambien da Guardia.", "Tipos suben/bajan dano." },
     { "Pokedex: desliza lado.", "Criado y atrapado cuentan.", "10/25/50/100/151/160/200/251/300/386: marcos.", "Perfil: elige marco.", "Detalle conocido: chirp.", "Toca al pet: chirp." },
@@ -4414,7 +4458,7 @@ static const char *const HELP_LINES[LANG_COUNT][HELP_PAGE_COUNT][HELP_LINE_COUNT
   {
     { "Low food = slip-up.", "Play raises joy.", "Bath cleans dirt.", "Petting gives joy/bond.", "High weight slows you.", "Candy cheers but fattens." },
     { "Sleep restores energy.", "Needs decay slower asleep.", "Light toggles sleep.", "Short PWR screen off.", "Power Save light-sleeps.", "No erase keeps saves." },
-    { "Ball/Catch/Clean: tap.", "Memo: repeat sequence.", "Type: pick advantage.", "Lanes/Fish: swipe, tap.", "Tilt: roll to the goal.", "Rhythm: tap the beat." },
+    { "Ball/Catch/Clean: tap.", "Memo: repeat sequence.", "Type: pick advantage.", "Lanes/Fish: swipe, tap.", "Tilt. Tap = recenter.", "Rhythm: tap the beat." },
     { "Quick: lower damage.", "Enemy dodges less.", "You take less damage.", "Heavy: more damage.", "More risk/counterplay.", "Not always best." },
     { "Dodge avoids damage.", "Success: Counter ready.", "Next attack hits harder.", "Rest heals only 2x.", "Rest also gives Guard.", "Types change damage." },
     { "Pokedex: side swipe.", "Raised and caught count.", "10/25/50/100/151/160/200/251/300/386: frames.", "Profile: choose frame.", "Known detail: species chirp.", "Tap the pet: chirp." },
@@ -4424,7 +4468,7 @@ static const char *const HELP_LINES[LANG_COUNT][HELP_PAGE_COUNT][HELP_LINE_COUNT
   {
     { "Faim basse = erreur.", "Jouer monte la joie.", "Bain nettoie.", "Caresse donne lien/joie.", "Poids haut ralentit.", "Bonbon rend gros." },
     { "Sommeil rend energie.", "Besoins baissent moins.", "Lumiere dort/reveille.", "PWR court eteint ecran.", "Eco utilise light sleep.", "Sans erase garde save." },
-    { "Balle/Attrape/Nettoie.", "Memo: repete sequence.", "Type: choisis avantage.", "Voies/Peche: glisse.", "Incline: balle au but.", "Rythme: touche le tempo." },
+    { "Balle/Attrape/Nettoie.", "Memo: repete sequence.", "Type: choisis avantage.", "Voies/Peche: glisse.", "Incline. Tape = centre.", "Rythme: touche le tempo." },
     { "Rapide: degats bas.", "Ennemi esquive moins.", "Tu subis moins.", "Fort: degats hauts.", "Risque plus grand.", "Pas toujours meilleur." },
     { "Esquive evite degats.", "Succes: Contre pret.", "Prochaine attaque plus.", "Repos soigne 2 fois.", "Repos donne Garde.", "Types changent degats." },
     { "Pokedex: glisse cote.", "Eleve et capture comptent.", "10/25/50/100/151/160/200/251/300/386: cadres.", "Profil: choisis cadre.", "Detail connu: chirp.", "Touche le pet: cri." },
@@ -4434,7 +4478,7 @@ static const char *const HELP_LINES[LANG_COUNT][HELP_PAGE_COUNT][HELP_LINE_COUNT
   {
     { "Food 0 = Patzer.", "Spielen hebt Freude.", "Bad reinigt Hygiene.", "Streicheln gibt Bond.", "Hohes Gewicht bremst.", "Candy freut, macht dick." },
     { "Schlaf gibt Energie.", "Needs sinken langsamer.", "Licht: schlafen/wach.", "PWR kurz: Screen aus.", "Sparen nutzt Light Sleep.", "Ohne Erase bleibt Save." },
-    { "Ball/Fangen/Putzen.", "Memo: Folge merken.", "Typ: Vorteil waehlen.", "Spuren/Angeln: wischen.", "Kippen: Ball ins Ziel.", "Rhythmus: Takt tippen." },
+    { "Ball/Fangen/Putzen.", "Memo: Folge merken.", "Typ: Vorteil waehlen.", "Spuren/Angeln: wischen.", "Kippen. Tipp = Mitte.", "Rhythmus: Takt tippen." },
     { "Schnell: weniger Schaden.", "Gegner weicht selten aus.", "Du kassierst weniger.", "Stark: mehr Schaden.", "Mehr Risiko/Gegendruck.", "Nicht immer beste Wahl." },
     { "Ausweichen meidet Schaden.", "Klappt es: Konter bereit.", "Naechster Angriff staerker.", "Ruhen heilt nur 2x.", "Ruhen gibt auch Schutz.", "Typen aendern Schaden." },
     { "Pokedex: seitlich wischen.", "Aufz./gefangen zaehlen.", "10/25/50/100/151/160/200/251/300/386: Rahmen.", "Profil: Rahmen waehlen.", "Bekanntes Detail: Chirp.", "Pet tippen: Chirp." },
@@ -4444,7 +4488,7 @@ static const char *const HELP_LINES[LANG_COUNT][HELP_PAGE_COUNT][HELP_LINE_COUNT
   {
     { "Cibo 0 = errore.", "Gioca aumenta gioia.", "Bagno pulisce.", "Carezza da legame.", "Peso alto rallenta.", "Dolce rallegra, ingrassa." },
     { "Sonno da energia.", "Bisogni calano meno.", "Luce dorme/sveglia.", "PWR corto spegne schermo.", "Risparmio usa light sleep.", "Senza erase salva." },
-    { "Palla/Prendi/Pulisci.", "Memo: ripeti sequenza.", "Tipo: scegli vantaggio.", "Corsie/Pesca: scorri.", "Inclina: palla al goal.", "Ritmo: tocca a tempo." },
+    { "Palla/Prendi/Pulisci.", "Memo: ripeti sequenza.", "Tipo: scegli vantaggio.", "Corsie/Pesca: scorri.", "Inclina. Tocca = centra.", "Ritmo: tocca a tempo." },
     { "Rapido: meno danni.", "Nemico schiva meno.", "Subisci meno danni.", "Forte: piu danni.", "Piu rischio.", "Non sempre migliore." },
     { "Schiva evita danni.", "Successo: contro pronto.", "Prox attacco piu forte.", "Riposo cura solo 2x.", "Riposo da Guardia.", "Tipi cambiano danni." },
     { "Pokedex: scorri lato.", "Allevato e preso contano.", "10/25/50/100/151/160/200/251/300/386: cornici.", "Profilo: scegli cornice.", "Dettaglio noto: chirp.", "Tocca il pet: verso." },
@@ -4454,7 +4498,7 @@ static const char *const HELP_LINES[LANG_COUNT][HELP_PAGE_COUNT][HELP_LINE_COUNT
   {
     { "Comida 0 = falha.", "Jogar sobe alegria.", "Banho limpa.", "Carinho da vinculo.", "Peso alto atrasa.", "Doce alegra, engorda." },
     { "Sono da energia.", "Necessidades caem menos.", "Luz dorme/acorda.", "PWR curto apaga tela.", "Poupanca usa light sleep.", "Sem erase guarda save." },
-    { "Bola/Apanha/Limpa.", "Memo: repita sequencia.", "Tipo: escolha vantagem.", "Faixas/Pesca: deslize.", "Incline: bola na meta.", "Ritmo: toque no tempo." },
+    { "Bola/Apanha/Limpa.", "Memo: repita sequencia.", "Tipo: escolha vantagem.", "Faixas/Pesca: deslize.", "Incline. Toque = centra.", "Ritmo: toque no tempo." },
     { "Rapido: dano menor.", "Rival desvia menos.", "Voce recebe menos.", "Forte: dano maior.", "Mais risco.", "Nem sempre melhor." },
     { "Desviar evita dano.", "Sucesso: contra pronto.", "Prox ataque mais forte.", "Descanso cura so 2x.", "Descanso da Guarda.", "Tipos mudam dano." },
     { "Pokedex: deslize lado.", "Criado e apanhado contam.", "10/25/50/100/151/160/200/251/300/386: molduras.", "Perfil: escolha moldura.", "Detalhe conhecido: chirp.", "Toque no pet: som." },

@@ -355,6 +355,84 @@ static void testTiltInputClampAndDeadzone() {
   EXPECT_TRUE(fabsf(fabsf(tx) - 0.2f) < 1e-6f && fabsf(fabsf(ty) - 0.1f) < 1e-6f);
 }
 
+static void feedSteady(TiltCalib &c, float ax, float ay, int ms) {
+  for (int t = 0; t < ms && c.active; t += 25) tiltCalibFeed(c, 25, true, ax, ay);
+}
+
+static void testTiltCalibrationBaselineAndZeroAtRest() {
+  TiltCalib c = TiltCalib();
+  tiltCalibBegin(c, TILT_CALIB_START_MS);
+  EXPECT_TRUE(c.active && tiltCalibPercent(c) == 0);
+  feedSteady(c, 0.35f, -0.2f, 2000);
+  EXPECT_TRUE(!c.active);
+  EXPECT_TRUE(fabsf(c.baseX - 0.35f) < 1e-5f && fabsf(c.baseY + 0.2f) < 1e-5f);
+  float rx, ry, tx, ty;
+  tiltRelative(c, 0.35f, -0.2f, &rx, &ry);
+  tiltAxisMap(rx, ry, &tx, &ty);
+  EXPECT_TRUE(tiltClampDeadzone(tx) == 0.0f && tiltClampDeadzone(ty) == 0.0f);
+  // symmetric response around the slanted rest pose
+  float px, py, mx, my;
+  tiltRelative(c, 0.35f + 0.2f, -0.2f + 0.1f, &rx, &ry);
+  tiltAxisMap(rx, ry, &px, &py);
+  tiltRelative(c, 0.35f - 0.2f, -0.2f - 0.1f, &rx, &ry);
+  tiltAxisMap(rx, ry, &mx, &my);
+  EXPECT_TRUE(fabsf(px + mx) < 1e-5f && fabsf(py + my) < 1e-5f && fabsf(px) > 0.1f);
+}
+
+static void testTiltCalibrationNoiseIsAveraged() {
+  TiltCalib c = TiltCalib();
+  tiltCalibBegin(c, TILT_CALIB_START_MS);
+  for (int i = 0; i < 100 && c.active; i++) tiltCalibFeed(c, 25, true, 0.1f + ((i & 1) ? 0.02f : -0.02f), 0.3f);
+  EXPECT_TRUE(!c.active && fabsf(c.baseX - 0.1f) < 0.01f && fabsf(c.baseY - 0.3f) < 1e-5f);
+}
+
+static void testTiltCalibrationRestartsWhenUnsteady() {
+  TiltCalib c = TiltCalib();
+  tiltCalibBegin(c, TILT_CALIB_START_MS);
+  feedSteady(c, 0.0f, 0.0f, 600);
+  EXPECT_TRUE(c.active && tiltCalibPercent(c) > 50);
+  tiltCalibFeed(c, 25, true, 0.5f, 0.5f);  // a jolt: averaging restarts with this sample
+  EXPECT_TRUE(c.active && c.n == 1 && tiltCalibPercent(c) < 10);
+  feedSteady(c, 0.5f, 0.5f, 2000);
+  EXPECT_TRUE(!c.active && fabsf(c.baseX - 0.5f) < 1e-5f && fabsf(c.baseY - 0.5f) < 1e-5f);
+}
+
+static void testTiltCalibrationTimeoutAndInvalidSamples() {
+  TiltCalib c = TiltCalib();
+  c.baseX = 0.3f;
+  c.baseY = 0.1f;
+  tiltCalibBegin(c, TILT_CALIB_START_MS);
+  // never a valid sample: no division by zero, the previous baseline is kept
+  bool fin = false;
+  for (int t = 0; t < 4000 && !fin; t += 25) fin = tiltCalibFeed(c, 25, false, 9.0f, 9.0f);
+  EXPECT_TRUE(fin && !c.active && c.baseX == 0.3f && c.baseY == 0.1f);
+  EXPECT_TRUE(!tiltCalibFeed(c, 25, true, 1.0f, 1.0f));  // inactive: ignored
+  EXPECT_TRUE(c.baseX == 0.3f);
+  // invalid samples are not averaged in; constant jolting ends at the timeout with an average
+  tiltCalibBegin(c, TILT_CALIB_START_MS);
+  int i = 0;
+  fin = false;
+  for (int t = 0; t < 5000 && !fin; t += 25, i++) {
+    fin = tiltCalibFeed(c, 25, (i % 2) == 0, (i / 2 % 2) ? 0.4f : -0.4f, 7.0f);
+    if (!fin && (i % 2)) EXPECT_TRUE(c.n <= 2);
+  }
+  EXPECT_TRUE(fin && c.elapsedMs >= TILT_CALIB_TIMEOUT_MS && c.elapsedMs < TILT_CALIB_TIMEOUT_MS + 50);
+  EXPECT_TRUE(fabsf(c.baseY - 7.0f) < 1e-4f);
+}
+
+static void testTiltCalibratedBallStaysPutOnASlant() {
+  TiltCalib c = TiltCalib();
+  tiltCalibBegin(c, TILT_CALIB_RECENTER_MS);
+  feedSteady(c, 0.35f, -0.2f, 1000);
+  TiltState s;
+  tiltInit(s, 11);
+  float rx, ry, tx, ty;
+  tiltRelative(c, 0.35f, -0.2f, &rx, &ry);
+  tiltAxisMap(rx, ry, &tx, &ty);
+  for (int i = 0; i < 100; i++) tiltStep(s, 20, tx, ty);
+  EXPECT_TRUE(s.px == TILT_CX && s.py == TILT_CY);
+}
+
 static TiltState tiltRun(uint32_t seed, float tx, float ty, int ms) {
   TiltState s;
   tiltInit(s, seed);
@@ -537,6 +615,11 @@ int main() {
   testFishRoundEndsAfterFiveCasts();
   testTiltLayoutIsFairAndReachable();
   testTiltInputClampAndDeadzone();
+  testTiltCalibrationBaselineAndZeroAtRest();
+  testTiltCalibrationNoiseIsAveraged();
+  testTiltCalibrationRestartsWhenUnsteady();
+  testTiltCalibrationTimeoutAndInvalidSamples();
+  testTiltCalibratedBallStaysPutOnASlant();
   testTiltIsDeterministicForASeed();
   testTiltBoundsAndSpeedCap();
   testTiltFrictionStopsABallAndLevelPlateKeepsItStill();

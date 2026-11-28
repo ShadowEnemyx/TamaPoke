@@ -181,6 +181,33 @@ destination's set earns a medal and can unlock a jukebox tune. Encounters (later
 that matches the destination (the same per-biome list as the scenery residents), offered at the end as a
 catch attempt; legendary Pokemon stay uncatchable as today.
 
+#### 4b. Ultra rare treasures: the gym badges
+
+The top treasure tier can be the **Pokemon gym badges**, found as "lost badges" on adventures. Facts:
+
+- **Source.** The forks crenberries428 and Dylan use `SteGriff/pokemon-badges`: SVG recreations of the
+  league badges (Kanto, Johto, Hoenn and more), made by Stephen Griffiths in 2011 from Bulbapedia, under
+  **CC BY 3.0** (attribution required, also for a firmware binary). Kanto, Johto and Hoenn are 8 each,
+  **24 badges**, which are exactly the three regions this fork covers. They render to 32x32 sprites (the
+  crenberries428 build packs all six regions into about 170 KB of flash; our three regions would take
+  about 85 KB, and the firmware uses 25 % of its flash today).
+- **We have no gyms**, so the badges would be pure collectibles, not rewards for beating leaders.
+- **A fit with the destinations.** Each badge has a type (Boulder rock, Cascade water, Thunder electric,
+  Rainbow grass, Soul poison, Marsh psychic, Volcano fire, Earth ground and so on), which maps to the
+  destination types: the Volcano badge turns up at the volcano, the Cascade badge on the coast. A badge
+  is the ultra rare slot of a destination's treasure set. All 24 is a long-term collection goal.
+- **Where they show.** A badge case in the Journal, and on the profile card (the trainer card idea of
+  crenberries428). The first badge can unlock the "Gym and trainer battle" tune of the jukebox.
+- **The caveat.** CC BY 3.0 covers the recreation, not Nintendo's underlying designs. That is the same kind
+  of situation as the PMD sprites (CC BY-NC, non-commercial, personal use, disclaimers in `CREDITS.md`),
+  but it is a conscious choice, not a free pass. Needs: an attribution entry in `CREDITS.md`, the README
+  and the About page, and a generator script (`tools/gen_badges.py` style, needs `rsvg-convert`) so the
+  repository holds the generated data with the attribution.
+- **The safe alternative.** Original badge-style emblems drawn for each destination (our own art, no
+  third-party terms) and no Pokemon badges at all. Same collection mechanics, nothing to credit.
+
+Decision needed from the owner: the real gym badges with attribution, or our own emblems.
+
 #### 5. Steps: a small boost, never a requirement
 
 Keep exactly today's cap: reaching the trip's step goal while away adds **one** extra common supply

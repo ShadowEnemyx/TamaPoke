@@ -5813,6 +5813,51 @@ static void drawAdventureSiteGlyph(int cx, int cy, uint8_t site) {
   }
 }
 
+// Blends the dark panel colour over the framebuffer inside a convex quad (scanline spans, no
+// allocation): alpha in 32nds. Reads and writes about 6.4k pixels per frame.
+static void blendPolyDark(const AdvPoint *p, uint16_t color, uint8_t alpha32) {
+  uint16_t *fb = gfx->getFramebuffer();
+  if (!fb) return;
+  int y0 = p[0].y, y1 = p[0].y;
+  for (int i = 1; i < 4; i++) { if (p[i].y < y0) y0 = p[i].y; if (p[i].y > y1) y1 = p[i].y; }
+  uint32_t c = (uint32_t)color;
+  c = (c | (c << 16)) & 0x07E0F81FUL;
+  for (int y = y0; y <= y1; y++) {
+    int xl = 466, xr = -1;
+    for (int i = 0; i < 4; i++) {  // crossings of this scanline with the edges
+      const AdvPoint &a = p[i], &b = p[(i + 1) % 4];
+      if ((y < a.y && y < b.y) || (y > a.y && y > b.y) || a.y == b.y) continue;
+      int x = a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y);
+      if (x < xl) xl = x;
+      if (x > xr) xr = x;
+    }
+    if (xl < 0) xl = 0;
+    if (xr > 465) xr = 465;
+    uint16_t *row = fb + (size_t)y * 466;
+    for (int x = xl; x <= xr; x++) {
+      uint32_t d = row[x];
+      d = (d | (d << 16)) & 0x07E0F81FUL;
+      uint32_t m = (c * alpha32 + d * (32 - alpha32)) >> 5;
+      m &= 0x07E0F81FUL;
+      row[x] = (uint16_t)(m | (m >> 16));
+    }
+  }
+}
+
+// Upright text with a dark one-pixel shadow so it stays readable on bright scenery.
+static void printBadgeText(const char *t, int cx, int midY, uint8_t size) {
+  int w = (int)strlen(t) * 6 * size, x = cx - w / 2, y = midY - 7 * size / 2;
+  uint16_t shadow = C565(0x0a, 0x10, 0x20);
+  gfx->setTextSize(size);
+  for (int pass = 0; pass < 2; pass++) {
+    gfx->setTextColor(pass == 0 ? shadow : UI_WHITE);
+    int o = pass == 0 ? 1 : 0;
+    gfx->setCursor(x + o, y + o);
+    gfx->print(t);
+    if (size == 1) { gfx->setCursor(x + 1 + o, y + o); gfx->print(t); }  // faux bold for the thin size-1 font
+  }
+}
+
 void drawAdventureBadge() {
   uint32_t nowEpoch = expeditionNowEpoch();
   uint8_t state = adventureBadgeState(pet, nowEpoch, adventureOverlayUp());
@@ -5820,38 +5865,27 @@ void drawAdventureBadge() {
 
   const AdvPoint *p = ADV_BADGE_POLY;
   uint16_t accent = state == ADV_BADGE_READY ? UI_BAR_OK : state == ADV_BADGE_AWAY ? 0x4C98 : UI_BAR_WARN;
-  uint16_t fill = C565(0x14, 0x1c, 0x32), rim = C565(0xd8, 0xde, 0xea);
-  gfx->fillTriangle(p[0].x, p[0].y, p[1].x, p[1].y, p[2].x, p[2].y, fill);
-  gfx->fillTriangle(p[0].x, p[0].y, p[2].x, p[2].y, p[3].x, p[3].y, fill);
-  for (int i = 0; i < 4; i++) {  // thin light border, accent line along the top and bottom edges
-    const AdvPoint &a = p[i], &b = p[(i + 1) % 4];
-    gfx->drawLine(a.x, a.y, b.x, b.y, (i & 1) ? rim : accent);
-  }
-  gfx->drawLine(p[0].x, p[0].y + 1, p[1].x, p[1].y + 1, accent);
+  blendPolyDark(p, C565(0x10, 0x18, 0x30), 19);  // about 60 % panel colour, 40 % scenery
+  uint16_t rim = C565(0xe4, 0xe8, 0xf2);
+  for (int i = 0; i < 4; i++) gfx->drawLine(p[i].x, p[i].y, p[(i + 1) % 4].x, p[(i + 1) % 4].y, rim);
+  // accent: a short line just inside the top edge, inset from both corners
+  gfx->drawLine(p[0].x + 8, p[0].y + 3 + 1, p[1].x - 8, p[1].y + 3 - 1, accent);
+  gfx->drawLine(p[0].x + 8, p[0].y + 4 + 1, p[1].x - 8, p[1].y + 4 - 1, accent);
 
-  const int ix = ADV_BADGE_ICON_X, iy = ADV_BADGE_ICON_Y;
+  const int iy = ADV_BADGE_ICON_Y, ix = advBadgeCenterX(iy);
   char label[12];
   if (state == ADV_BADGE_AWAY) {
     drawAdventureRing(ix, iy, 19, adventureProgressPermille(pet, nowEpoch), accent);
     drawAdventureSiteGlyph(ix, iy, pet.expeditionSite);
     adventureTimeLeftText(label, sizeof(label), adventureSecondsLeft(pet, nowEpoch));
   } else if (state == ADV_BADGE_READY) {
-    drawAdventureChest(ix - 20, iy - 12 - adventureBounce(millis()), 3, 0);
+    drawAdventureChest(ix - 20, iy - 12 - adventureBounce(millis()) / 2, 3, 0);  // 42x36 chest, hops 1 px
     snprintf(label, sizeof(label), "%s", T(S_EXP_READY));
   } else {
     drawAdventureCompass(ix, iy, 17);
     snprintf(label, sizeof(label), "%s", T(S_ADV_BADGE));
   }
-  uint8_t size = advBadgeTextSize((int)strlen(label));
-  int w = (int)strlen(label) * 6 * size, x = ADV_BADGE_TEXT_CX - w / 2;
-  gfx->setTextColor(UI_WHITE);
-  gfx->setTextSize(size);
-  gfx->setCursor(x, ADV_BADGE_TEXT_Y);
-  gfx->print(label);
-  if (size == 1) {  // faux bold: the size-1 font is thin on the dark panel
-    gfx->setCursor(x + 1, ADV_BADGE_TEXT_Y);
-    gfx->print(label);
-  }
+  printBadgeText(label, advBadgeCenterX(ADV_BADGE_TEXT_MID_Y), ADV_BADGE_TEXT_MID_Y, advBadgeTextSize((int)strlen(label)));
 }
 
 // Icons of the guide's icon list pages, from the same helpers as the buttons, the BAG page and

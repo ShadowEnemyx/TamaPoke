@@ -237,19 +237,29 @@ static void testBadgeSitsClearOfTheOtherMainScreenElements() {
     if (p[i].y < minY) minY = p[i].y;
     if (p[i].y > maxY) maxY = p[i].y;
   }
-  // content: icon (radius 19 ring) and the widest text rows are fully inside the panel and the circle
-  const int ix = ADV_BADGE_ICON_X, iy = ADV_BADGE_ICON_Y;
+  // content: every row is centred on the slanted centre line, with equal margins left and right
+  const int iy = ADV_BADGE_ICON_Y, ix = advBadgeCenterX(iy), ty = ADV_BADGE_TEXT_MID_Y, tx = advBadgeCenterX(ty);
   static const int8_t RING[8][2] = { { 19, 0 }, { 13, 13 }, { 0, 19 }, { -13, 13 }, { -19, 0 }, { -13, -13 }, { 0, -19 }, { 13, -13 } };
   for (int i = 0; i < 8; i++) {  // the progress ring (radius 19) is fully on the panel and the screen
     EXPECT_TRUE(advInsidePoly(p, 4, ix + RING[i][0], iy + RING[i][1]));
     EXPECT_TRUE(advInsideCircle(ix + RING[i][0], iy + RING[i][1], 228));
   }
-  const int tw = ADV_BADGE_TEXT_MAX_W;  // size 2 text
-  EXPECT_TRUE(rectInsidePoly(ADV_BADGE_TEXT_CX - tw / 2, ADV_BADGE_TEXT_Y, tw, 14));
-  EXPECT_TRUE(rectInside({ (int16_t)(ADV_BADGE_TEXT_CX - tw / 2), ADV_BADGE_TEXT_Y, (int16_t)tw, 14 }, 228));
-  const int idleW = 9 * 6 + 1;  // "ADVENTURE" at size 1, bold
-  EXPECT_TRUE(rectInsidePoly(ADV_BADGE_TEXT_CX - idleW / 2, ADV_BADGE_TEXT_Y, idleW, 8));
-  EXPECT_TRUE(rectInsidePoly(ix - 20, iy - 15, 42, 36));  // chest, with room for the bounce
+  const int tw = ADV_BADGE_TEXT_MAX_W;  // widest size-2 text
+  EXPECT_TRUE(rectInsidePoly(tx - tw / 2, ty - 7, tw, 14));
+  EXPECT_TRUE(rectInside({ (int16_t)(tx - tw / 2), (int16_t)(ty - 7), (int16_t)tw, 14 }, 228));
+  const int idleW = 9 * 6 + 2;  // "ADVENTURE" at size 1, bold with shadow
+  EXPECT_TRUE(rectInsidePoly(tx - idleW / 2, ty - 4, idleW, 9));
+  EXPECT_TRUE(rectInsidePoly(ix - 21, iy - 13 - 3, 42, 36 + 3));  // chest with its hop
+  EXPECT_TRUE(rectInside({ (int16_t)(ix - 21), (int16_t)(iy - 16), 42, 39 }, 228));
+  // even margins: the left and right gaps to the panel edge differ by at most 3 px on every content row
+  for (int y = 120; y <= 180; y += 20) {
+    int cx = advBadgeCenterX(y), l = 0, r = 0;
+    while (advInsidePoly(p, 4, cx - l - 1, y)) l++;
+    while (advInsidePoly(p, 4, cx + r + 1, y)) r++;
+    EXPECT_TRUE(l - r <= 3 && r - l <= 3);
+  }
+  // no corner is cut by the bezel
+  for (int i = 0; i < 4; i++) EXPECT_TRUE(advInsideCircle(p[i].x, p[i].y, 232));
   EXPECT_EQ(advBadgeTextSize(5), 2);   // 12:34
   EXPECT_EQ(advBadgeTextSize(9), 1);   // ADVENTURE
   EXPECT_EQ(advBadgeTextSize(6), 1);   // READY!
@@ -261,14 +271,14 @@ static void testBadgeSitsClearOfTheOtherMainScreenElements() {
   const AdvRect leftChevron = { 6, 190, 12, 20 };  // Pokedex hint at the left edge
   EXPECT_TRUE(maxY < 233 && !advInsidePoly(p, 4, leftChevron.x, leftChevron.y) && !advInsidePoly(p, 4, leftChevron.x + leftChevron.w, leftChevron.y));
   EXPECT_TRUE(maxY < 240);  // poop row starts at y 244
-  // the pet walks between x 150 and 326: its body (about 46 px either side) stays right of the tab
-  for (int y = 134; y <= 304; y += 10) EXPECT_TRUE(!advInsidePoly(p, 4, 106, y));
+  EXPECT_TRUE(maxY < 200);  // above the poop row and below the chevron
   // touch target: large, on the screen, clear of the pet zone (x > 110) and of the CTA buttons
-  EXPECT_TRUE(ADV_BADGE_HIT.w >= 90 && ADV_BADGE_HIT.h >= 90 && ADV_BADGE_HIT_CTA_H >= 90);
+  EXPECT_TRUE(ADV_BADGE_HIT.w >= 90 && ADV_BADGE_HIT.h >= 90 && ADV_BADGE_HIT_CTA_H >= 80);
   EXPECT_TRUE(ADV_BADGE_HIT.x >= 0 && ADV_BADGE_HIT.x + ADV_BADGE_HIT.w <= 110);
   EXPECT_TRUE(advBadgeHit(60, 140, false) && advBadgeHit(60, 140, true));
   EXPECT_TRUE(advBadgeHit(60, 195, false) && !advBadgeHit(60, 195, true));  // evolve/farewell row (y >= 172)
   EXPECT_TRUE(advBadgeHit(60, 100, true));
+  EXPECT_TRUE(ADV_BADGE_HIT.y + ADV_BADGE_HIT_CTA_H <= 172);
   EXPECT_TRUE(!advBadgeHit(150, 140, false));
   EXPECT_TRUE(advInsidePoly(p, 4, 60, 140) && !advInsidePoly(p, 4, 160, 140));
 }

@@ -19,7 +19,7 @@ Every push to `johan` runs `.github/workflows/pages.yml`: `make test`, then
 `tools/build_pages.sh` (public `TAMAPOKE_GEN3_RELEASE` build), then a Pages
 deploy. The site always carries the latest `johan` commit (shown on the page and
 in `build-info.json`); firmware files are named
-`tamapoke-<version>-<branch>-<shortsha>-*.bin` (for example `0.1.0-johan-<shortsha>`, where `0.1.0` is the fork's `FW_VERSION`). `dev.html`,
+`tamapoke-<version>-<branch>-<shortsha>-*.bin` (for example `1.0.0-johan-<shortsha>`, where `1.0.0` is the fork's `FW_VERSION`). `dev.html`,
 `manifest-local.json` and historical firmware are never published. The page is
 branded as the johan fork build (title, fork firmware version, upstream base version, commit) with links
 to the repository, changelog and upstream; `tools/build_pages.sh` does this, not
@@ -39,7 +39,7 @@ Build locally with `make pages-check` or `bash tools/build_pages.sh`.
 
 ## Gen‑3 pages
 
-- `dev.html` + `manifest-local.json`: fork local build `0.1.0-local` (the `FW_VERSION` of the local profile), compiled with
+- `dev.html` + `manifest-local.json`: fork local build `1.0.0-local` (the `FW_VERSION` of the local profile), compiled with
   `TAMAPOKE_LOCAL_TEST`. It includes click-driven Pokémon, evolution, battle,
   IMU and step diagnostics.
 - `release-gen3.html` + `manifest-gen3.json`: local reference copy of the same
@@ -72,7 +72,7 @@ bash tools/build_web_gen2_legacy.sh --check # pinned historical Gen 2
 
 `make web-check` runs the first two. `build_web_local.sh` reads its version from
 `FW_VERSION` of the `TAMAPOKE_LOCAL_TEST` profile in `TamaPoke.ino` (for example
-`0.1.0-local`) and refuses to run when `manifest-local.json` disagrees. On a
+`1.0.0-local`) and refuses to run when `manifest-local.json` disagrees. On a
 version bump re-point `manifest-local.json` (version, part paths) and `dev.html`
 (`?v=` and the label) to the new `-local` version. Omit `--check` to refresh the
 local firmware parts (`web/firmware/tamapoke-<version>-*.bin`, gitignored) and

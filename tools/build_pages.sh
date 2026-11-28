@@ -116,6 +116,7 @@ subst '<title>TamaPoke · Installer</title>' '<title>TamaPoke (johan fork) · In
 subst 'Firmware: <b>'"$PAGE_SRC_VERSION"'</b> · Gen 1–3</p>' 'Firmware: <b>'"$FW_VERSION"'</b> · Gen 1–3<br>johan fork build · based on upstream firmware '"$FW_BASE_UPSTREAM"' · commit <code>'"$SHORT"'</code></p>'
 subst 'Flash firmware '"$PAGE_SRC_VERSION"'</h2>' 'Flash firmware '"$FW_VERSION"'</h2>'
 subst 'Install TamaPoke '"$PAGE_SRC_VERSION"'</button>' 'Install TamaPoke '"$FW_VERSION"'</button>'
+subst '<p class="note"><b>Updating?</b> Leave <b>Erase device</b> unchecked to keep' '<p class="note"><b>First install of fork 1.0.0</b> (coming from upstream or fork 0.x)? Check <b>Erase device</b> once: 1.0.0 does not load older saves and starts a new pet. Later 1.x updates keep the save.</p>\n    <p class="note"><b>Updating?</b> Leave <b>Erase device</b> unchecked to keep'
 subst '<p class="note">Sprites: <a' '<p class="note">About this build: built automatically from the johan branch of <a href="'"$REPO_URL"'">'"$REPO_SLUG"'</a>.\n    See the <a href="'"$REPO_URL"'/blob/johan/CHANGELOG.md">changelog</a> for what differs from\n    <a href="'"$UPSTREAM_URL"'">upstream</a>.</p>\n\n  <p class="note">Sprites: <a'
 
 cat > "$OUT/manifest.json" <<EOF

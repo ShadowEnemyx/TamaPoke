@@ -47,7 +47,7 @@ The `<...>` values are the pins in the `env:` block at the top of `.github/workf
 
 ## Save safety
 
-The pet lives in ESP32 NVS (the emulator keeps it in a `.nvs` file). Never ask the developer to erase the device for a firmware update, except when a `0.x` version breaks saves on purpose: then the changelog (Compatibility) and the README say so and the owner flashes with Erase device on. Never break a save by accident. Test save-affecting changes by running an old save through the new build in the emulator (`--save` pointing at a copy) and adding a native test; for a deliberate break, test that the new version starts cleanly from an empty save.
+The pet lives in ESP32 NVS (the emulator keeps it in a `.nvs` file). Never ask the developer to erase the device for a firmware update, except for a MAJOR version that breaks saves on purpose (`1.0.0` did): then the changelog (Compatibility) and the README say so and the owner flashes with Erase device on. Within a major version saves stay compatible: NVS changes are additive (new keys with safe defaults). `Pet::SAVE_FORMAT` (NVS key `savever`) is bumped only together with a MAJOR bump; a save whose `savever` is missing or different is cleared (the whole `tamapoke` namespace, settings included) and a fresh pet starts, with the serial line `save format mismatch: starting fresh`. Never break a save by accident. Test save-affecting changes by running an old save through the new build in the emulator (`--save` pointing at a copy) and adding a native test (`tests/pet_tests.cpp` covers the version gate and the strict backup restore).
 
 ## Serial console
 

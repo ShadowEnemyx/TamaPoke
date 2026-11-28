@@ -28,18 +28,7 @@ plain version.
 
 ## [Unreleased]
 
-### Removed
-
-- Save compatibility code for older firmware: the Pokedex reward key kept for downgrades, the flash-index species migration, old browser backup versions (a backup is only accepted in the current format), the legacy muted-save handling and the unused sound-mode levels (the master and per-group volume sliders are the only sound controls; loudness and which sounds play are unchanged).
-
-### Changed
-
-- The save now carries a format version (`savever`). A save with a missing or different version is cleared and a fresh pet starts (serial line `save format mismatch: starting fresh`).
-- Dev tooling: `make build && make server` builds the GitHub Pages site locally and serves it
-  for flashing (local builds with uncommitted changes are tagged `-dirty`);
-  `make build-dev && make server-dev` keep the debug `dev.html` flow.
-
-## [0.2.0] - 2026-11-26
+## [1.0.0] - 2026-11-27
 
 ### Added
 
@@ -65,16 +54,21 @@ plain version.
   Brightness (1-100 %) and volume (0-100 %) are sliders and are remembered; a
   second volume page has a slider per sound group (pet voice, interface, game and
   battle, events). The first volume page has the master slider and a
-  test button; the old few / some / all sound mode selector is gone, and saves that
-  had it set are migrated to "everything on" (a muted save stays muted).
+  test button; the old few / some / all sound mode selector is gone (everything is on;
+  volume 0 mutes).
 
 ### Removed
 
+- Save compatibility code for older firmware (details under Compatibility below): the Pokedex reward key kept for downgrades, the flash-index species migration, old browser backup versions (a backup is only accepted in the current format), the legacy muted-save handling and the unused sound-mode levels (the master and per-group volume sliders are the only sound controls; loudness and which sounds play are unchanged).
 - The moving `@SE` attribution watermark on the screen. The copyright notice in
   `LICENSE` and the credits in `README.md` / `CREDITS.md` stay.
 
 ### Changed
 
+- The save now carries a format version (`savever`). A save with a missing or different version is cleared and a fresh pet starts (serial line `save format mismatch: starting fresh`).
+- Dev tooling: `make build && make server` builds the GitHub Pages site locally and serves it
+  for flashing (local builds with uncommitted changes are tagged `-dirty`);
+  `make build-dev && make server-dev` keep the debug `dev.html` flow.
 - The pet-tap reaction is the new happy sound instead of the heart sound.
 - Wild battle result screen: the WIN / LOSS title moved up under the health bars and the other lines sit above the ground line, so the reward and catch lines are readable.
 - Wild battle result screen: the training reward line and the catch result (caught or escaped) no longer overlap.
@@ -91,15 +85,20 @@ plain version.
 
 ### Compatibility
 
-- Saves: **flash `0.2.0` with Erase device on the first time** (coming from fork
-  `0.1.0` or from upstream). Saves from other versions are no longer guaranteed
-  to load: while the fork is `0.x`, a minor version may break saves on purpose,
-  and this section says so when it does. This version adds new NVS keys in the
-  existing `tamapoke` namespace: `bright`
-  (brightness percent), `vol` (master volume percent) and `vol_pet`, `vol_ui`,
-  `vol_game`, `vol_evt` (per-group volume percent), `lnhi`, `fshi`, `tlhi` and `rthi`
-  (best scores of the four new minigames). Missing keys fall back to the
-  old behaviour (automatic brightness, full loudness). A save with sound off still loads muted.
+- Saves: **1.0.0 breaks saves. Flash it with Erase device on the first time** (coming from
+  fork `0.1.0`, `0.2.0` or from upstream). The save now carries a format version (NVS key
+  `savever`); a save with a missing or different version is cleared and a fresh pet starts,
+  so a board that is flashed without erasing also starts clean. From 1.0.0 on, minor and patch
+  versions keep saves compatible; a save-breaking release needs a new major version.
+- Removed legacy compatibility code: the Pokedex reward key kept for downgrades, the
+  flash-index species migration, restore of browser backups from older versions (only the
+  current format is accepted), the old-save gene and Pokedex seeding, tolerant Pokedex bitmap
+  sizes, the legacy muted-save handling and the sound-mode levels (loudness and the sounds that
+  play are unchanged; volume 0 mutes).
+- NVS keys added since 0.1.0 in the `tamapoke` namespace: `savever` (save format),
+  `bright` (brightness percent), `vol` (master volume percent), `vol_pet`, `vol_ui`, `vol_game`,
+  `vol_evt` (per-group volume percent), `lnhi`, `fshi`, `tlhi` and `rthi` (best scores of the four
+  new minigames); the Pokedex reward mask is stored as `dxrw`.
 
 ## [0.1.0] - 2026-11-24
 

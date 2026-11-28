@@ -3,7 +3,7 @@
 [![Flash in browser](https://img.shields.io/badge/flash-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://shadowenemyx.github.io/TamaPoke/web/)
 [![MakerWorld](https://img.shields.io/badge/MakerWorld-3D%20case-00AE42?logo=bambulab&logoColor=white)](https://makerworld.com/es/models/2937822-tamapoke-a-pokemon-pokeball-tamagotchi)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v0.2.0-4F93C4)
+![Firmware](https://img.shields.io/badge/firmware-v1.0.0-4F93C4)
 ![Pokédex](https://img.shields.io/badge/Pok%C3%A9mon-386-E8503A)
 ![Languages](https://img.shields.io/badge/languages-6-FFCB05)
 
@@ -20,7 +20,7 @@ firmware changes. This fork adds:
 
 - **Installer from this fork:** <https://johanvanhelden.github.io/TamaPoke/>.
   GitHub Actions publishes it from every push to `johan` (native tests, then the
-  public Gen‑3 release build). It serves this fork's firmware `0.2.0` (the fork has
+  public Gen‑3 release build). It serves this fork's firmware `1.0.0` (the fork has
   its own version, based on upstream `1.36.2`). Builds are tagged
   `<version>-johan-<shortsha>` and the commit is shown on the page. Install steps are the same as below.
 - **Desktop emulator:** `make emu` / `make emu-fast` runs the real firmware in an
@@ -37,15 +37,16 @@ installer, which is a separate build.
 ### [Open the ShadowEnemyx web installer](https://shadowenemyx.github.io/TamaPoke/web/) or [this fork's installer](https://johanvanhelden.github.io/TamaPoke/)
 
 The ShadowEnemyx installer serves upstream firmware `1.36.2` and this fork's
-installer serves fork firmware `0.2.0` (based on upstream `1.36.2`), both with
+installer serves fork firmware `1.0.0` (based on upstream `1.36.2`), both with
 all 386 Pokémon from Generations 1–3. Use desktop **Chrome or Edge**:
 
 1. Connect the Waveshare board by USB and install the firmware.
 2. When updating, leave **Erase device unchecked** to preserve the save. **Exception: the first
-   time you install fork `0.2.0` (coming from upstream or from fork `0.1.0`), check Erase device.**
-   While the fork is `0.x`, saves can break between minor versions on purpose; the changelog says so
-   under "Compatibility" whenever it happens. Erasing only wipes the pet and settings on the board, not
-   the sprites on the microSD.
+   time you install fork `1.0.0` (coming from upstream or from fork `0.x`), check Erase device.**
+   Fork `1.0.0` does not load older saves (a board that still holds one starts a fresh pet by itself, but
+   erasing is the clean way). From `1.0.0` on, minor and patch updates keep the save; a save-breaking
+   release needs a major version and the changelog says so under "Compatibility". Erasing only wipes the
+   pet and settings on the board, not the sprites on the microSD.
 3. Reconnect the board in step 2 and load the sprites onto the microSD.
 
 No ZIP, Arduino project or manual `.bin` download is required.
@@ -53,7 +54,7 @@ No ZIP, Arduino project or manual `.bin` download is required.
 ## Gen 3
 
 Gen 3 is now public. The hosted installers use the tested, debug-free release
-build (upstream `1.36.2`, fork `0.2.0`). The local `dev.html` page remains available only for development and
+build (upstream `1.36.2`, fork `1.0.0`). The local `dev.html` page remains available only for development and
 hardware diagnostics.
 
 > [!WARNING]
@@ -127,9 +128,9 @@ the separate `1.75C` is a different board.
 
 ## Developer builds
 
-Public release (upstream `1.36.2`, fork `0.2.0`) includes the Hoenn expedition
+Public release (upstream `1.36.2`, fork `1.0.0`) includes the Hoenn expedition
 sites and the optional 250/500/1,000-step tour goals. The local debug build is
-`0.2.0-local` in this fork (`1.36.2-hoenn-walk-local` upstream); see [local test notes](HOENN_WALK_LOCAL.md).
+`1.0.0-local` in this fork (`1.36.2-hoenn-walk-local` upstream); see [local test notes](HOENN_WALK_LOCAL.md).
 
 Board profile:
 
@@ -187,7 +188,7 @@ Every time after that:
    built; it warns when the sources are newer). A build with uncommitted changes is tagged `-dirty`.
 2. Open `http://127.0.0.1:8000/` in desktop **Chrome or Edge** with the board connected by USB.
 3. Install the firmware with **Erase device off**, or the pet's save is lost. The first install of
-   fork `0.2.0` is the exception: turn it **on**. A first install also needs
+   fork `1.0.0` is the exception: turn it **on**. A first install also needs
    both sprite packs on the microSD (see Gen 3 above).
 
 The sprite packs in `_site` are copied from `web/*.pak` and never repacked; the microSD keeps its
@@ -204,7 +205,7 @@ unless `SPRITES=1` (first SD card or changed sprite data). More detail in
 - `http://127.0.0.1:8000/release-gen3.html` — local release reference page
 
 Never enable **Erase device** for an update whose save should be retained, except when the changelog
-says that version breaks saves (the first install of fork `0.2.0` does: erase then).
+says that version breaks saves (the first install of fork `1.0.0` does: erase then).
 
 ### Sprite pipeline
 

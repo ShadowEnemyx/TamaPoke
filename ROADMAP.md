@@ -14,9 +14,9 @@ explicit licence check; ideas are re-implemented.
   check* are only proven on the real board.
 - **No required walking.** Steps may give bonuses; they never gate a feature.
 - **Synthetic audio only.** No recorded, ROM-derived or game audio (see `AGENTS.md`).
-- **Saves stay compatible.** New persistence is additive (new NVS keys with safe defaults).
+- **Saves stay compatible within a major version.** Fork 1.0.0 was the one deliberate break (saves were free to be redesigned then); from here on persistence is additive (new NVS keys with safe defaults) and a break needs a MAJOR bump, `SAVE_FORMAT` and a changelog note.
 
-## Shipped in 0.2.0
+## Shipped in 1.0.0
 
 - Richer synthetic species chirps and mood sounds.
 - Animated scenery, graveyard biome and a wild resident per biome and time of day.
@@ -24,7 +24,7 @@ explicit licence check; ideas are re-implemented.
 - Separate settings pages with sliders for brightness, volume and per-group volume.
 - The `@SE` watermark is removed.
 
-*Hardware checks still open for 0.2.0:* fps and tearing with the extra scenery draws, heap and PSRAM
+*Hardware checks still open for 1.0.0:* fps and tearing with the extra scenery draws, heap and PSRAM
 use (`HEALTH`) around biome changes, SD read time on a biome change, sound quality and loudness, slider
 feel, `sit` and `hop` animations, brightness level 1, bezel clipping of the bottom settings buttons.
 
@@ -33,7 +33,7 @@ feel, `sit` and `hop` animations, brightness level 1, bezel clipping of the bott
 ### More and more varied minigames
 
 The original five (ball keep-up, catch, memo, clean, type quiz) had three "tap things" that feel alike.
-Four games with a different kind of input were added (shipped in 0.2.0, hardware check open); pruning
+Four games with a different kind of input were added (shipped in 1.0.0, hardware check open); pruning
 the older ones is still to decide.
 
 | Game | Input | Idea from |
@@ -55,7 +55,7 @@ latency (Rhythm, Lanes, Fishing), swipe recognition, frame rate.
 Navigation is inconsistent: sometimes you swipe, sometimes you tap buttons, and it is not visible where
 swiping works. The Pokedex can be swiped through but closing it means swiping all the way back.
 
-Shipped (0.2.0): the audit, subtle swipe chevrons (main screen, cards, Pokedex grid, settings and help),
+Shipped (1.0.0): the audit, subtle swipe chevrons (main screen, cards, Pokedex grid, settings and help),
 a visible back button and a windowed page indicator in the Pokedex (a vertical swipe also goes one level
 back; a detail opened from the Box returns to the Box), the evolution-chooser hit-test fix, a keyboard
 cancel, the starter back button, swipes and the hold-to-release blocked under prompts, the Time page cancel
@@ -73,7 +73,7 @@ Open:
 
 ### In-game help and guide
 
-**Shipped (0.2.0):** the Help page under Settings > About is a table-driven guide (`help_guide.h`, one row per
+**Shipped (1.0.0):** the Help page under Settings > About is a table-driven guide (`help_guide.h`, one row per
 topic, strings in `i18n.cpp`) with 17 pages (basics, care, growth, battles and catching, collection, goals, minigames, steps,
 expeditions and items, settings, buttons). Still open: a main-menu entry once the navigation sweep is
 done, a sounds page, and pages for the battle details (types, counter) and the Hoenn seals.
@@ -241,10 +241,11 @@ field) suits the night; start it before bed and open the chest in the morning.
 
 - A pure `adventure.h`: destination table, unlock rules, type fit, loot and event generation from a
   seed, treasure sets. Native tests (determinism, caps, no overpowered result, every event line fits).
-- Saves stay compatible: the current expedition fields keep their meaning. Additive keys only: the trip
-  seed (1 byte), treasures found (a bitmask of about 4 bytes) and provisions (1 byte). The seal mask
-  grows from 3 bits to more bits (the restore code currently masks it with 7; widen that carefully and
-  keep older backups loading).
+- Saves: since 1.0.0 dropped save compatibility, the expedition fields can be restructured freely now
+  (no migration needed, but the backup layout and `SAVE_FORMAT` must change together with a MAJOR bump
+  if this ships as 2.0.0). Within 1.x it stays additive: the trip seed (1 byte), treasures found (a
+  bitmask of about 4 bytes) and provisions (1 byte). The seal mask grows from 3 bits to more bits (the
+  restore code currently masks it with 7; widen that carefully).
 - UI: the badge, the pager with the existing nav helpers, a chest reveal drawn with primitives,
   scenery reused from `drawScene`. The guide gets an Expeditions page update.
 - Hardware checks: fps with the extra drawing in the hub, readability of the badge near the bezel and

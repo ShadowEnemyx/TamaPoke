@@ -9,7 +9,7 @@ enum Lang : uint8_t { LANG_ES = 0, LANG_EN, LANG_FR, LANG_DE, LANG_IT, LANG_PT, 
 extern Lang gLang;  // idioma activo (definido en i18n.cpp)
 
 // IDs de cadena. El orden debe coincidir con la tabla STRINGS de i18n.cpp.
-enum StrId : uint8_t {
+enum StrId : uint16_t {
   // estado del bicho (statusMsg)
   S_EVOLVING, S_EATING, S_LIKES, S_HUNGRY, S_NEEDS_BATH,
   S_EXHAUSTED, S_SAD, S_CHUBBY, S_IS_SHINY, S_HAPPY,
@@ -95,6 +95,13 @@ enum StrId : uint8_t {
   S_EXP_WALK_PROGRESS, S_EXP_WALK_EARNED,
   S_EVO_NEED_BOND,
   S_SET_VOLUME, S_SET_BRIGHT, S_SET_LANG, S_SET_ABOUT, S_TEST, S_VOL_PET, S_VOL_UI, S_VOL_GAME, S_VOL_EVENT,  // settings pages
+  // minigame picker texts and the lanes / fishing games
+  S_GAME_LANES, S_GAME_FISH,
+  S_GI_BALL_1, S_GI_BALL_2, S_GI_BALL_R, S_GI_CATCH_1, S_GI_CATCH_2, S_GI_CATCH_R, S_GI_MEMO_1, S_GI_MEMO_2, S_GI_MEMO_R,
+  S_GI_CLEAN_1, S_GI_CLEAN_2, S_GI_CLEAN_R, S_GI_TYPE_1, S_GI_TYPE_2, S_GI_TYPE_R, S_GI_LANES_1, S_GI_LANES_2, S_GI_LANES_R,
+  S_GI_FISH_1, S_GI_FISH_2, S_GI_FISH_R,
+  S_LANE_PARRY, S_LANE_SHIELD, S_LANE_OUCH,
+  S_FISH_CAST, S_FISH_WAIT, S_FISH_BITE, S_FISH_EARLY, S_FISH_AWAY, S_FISH_SMALL, S_FISH_MEDIUM, S_FISH_RARE, S_FISH_CAST_FMT,
   STR_COUNT
 };
 

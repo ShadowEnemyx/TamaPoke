@@ -152,6 +152,8 @@ public:
   uint16_t memoHi = 0;     // record de rondas del minijuego memo
   uint16_t cleanHi = 0;    // record del minijuego clean
   uint16_t typeHi = 0;     // record del minijuego type match
+  uint16_t laneHi = 0;     // best score of the lanes minigame (NVS "lnhi")
+  uint16_t fishHi = 0;     // best score of the fishing minigame (NVS "fshi")
   uint16_t battleWins = 0, battleLosses = 0;
   uint16_t battleStreak = 0, bestBattleStreak = 0;
   uint8_t collectionFrame = 0;  // 0=Basis, weitere Rahmen ueber Dex-Meilensteine
@@ -196,6 +198,8 @@ public:
   uint8_t applyMemoResult(uint8_t rounds);
   uint8_t applyCleanResult(uint8_t score);
   uint8_t applyTypeResult(uint8_t score);
+  uint8_t applyLaneResult(uint8_t score);  // lanes: trains speed, returns the speed gain
+  uint8_t applyFishResult(uint8_t score);  // fishing: trains defense and feeds, returns the defense gain
   bool applyPetEvent(uint8_t eventType);
   uint8_t interactPet(bool eveningBonus);
   bool applyShake();

@@ -1,0 +1,281 @@
+#include <iostream>
+#include <string.h>
+
+#include "fishing.h"
+#include "games_ui.h"
+#include "lanes.h"
+
+static int failures = 0;
+
+#define EXPECT_TRUE(expr) do { \
+  if (!(expr)) { \
+    std::cerr << "FAIL: " << __FILE__ << ":" << __LINE__ << ": " << #expr << "\n"; \
+    failures++; \
+  } \
+} while (0)
+
+// ---- picker table ----
+
+static bool tableModesAreUniqueAndIconsValid() {
+  for (uint8_t i = 0; i < GAME_COUNT; i++) {
+    if (GAME_INFO[i].icon >= GAMEICON_COUNT) return false;
+    for (uint8_t j = i + 1; j < GAME_COUNT; j++)
+      if (GAME_INFO[i].mode == GAME_INFO[j].mode || GAME_INFO[i].icon == GAME_INFO[j].icon) return false;
+  }
+  return true;
+}
+
+static bool textFits(StrId id, size_t maxLen) {
+  const char *t = T(id);
+  if (!t || !t[0] || strlen(t) > maxLen) return false;
+  for (const char *p = t; *p; p++)
+    if ((unsigned char)*p < 32 || (unsigned char)*p > 126) return false;
+  return true;
+}
+
+static bool allLanguagesHaveShortAsciiText() {
+  for (uint8_t l = 0; l < LANG_COUNT; l++) {
+    setLang((Lang)l);
+    for (uint8_t i = 0; i < GAME_COUNT; i++) {
+      const GameInfo &g = GAME_INFO[i];
+      if (!textFits(g.title, 10) || !textFits(g.line1, 24) || !textFits(g.line2, 24) || !textFits(g.reward, 22)) return false;
+    }
+  }
+  return true;
+}
+
+static void testPickerTable() {
+  EXPECT_TRUE(GAME_COUNT >= 7);
+  EXPECT_TRUE(tableModesAreUniqueAndIconsValid());
+  EXPECT_TRUE(allLanguagesHaveShortAsciiText());
+}
+
+static void testPagerClampsAtBothEnds() {
+  EXPECT_TRUE(pagerStep(0, -1, GAME_COUNT) == 0);
+  EXPECT_TRUE(pagerStep(GAME_COUNT - 1, 1, GAME_COUNT) == GAME_COUNT - 1);
+  EXPECT_TRUE(pagerStep(2, 1, GAME_COUNT) == 3);
+  EXPECT_TRUE(pagerStep(2, -1, GAME_COUNT) == 1);
+}
+
+// ---- lanes ----
+
+static LanesState runBot(uint32_t seed, uint32_t *crashes, uint16_t *score) {
+  LanesState s;
+  lanesInit(s, seed);
+  while (!s.done) {
+    // the bot stands in the free lane of the row that arrives next
+    int best = -1;
+    for (int i = 0; i < LANES_MAX_ROWS; i++)
+      if (s.rows[i].active && (best < 0 || s.rows[i].yq > s.rows[best].yq) && s.rows[i].yq < ((int32_t)LANES_HIT_Y << 8)) best = i;
+    if (best >= 0) lanesMoveTo(s, s.rows[best].safe);
+    lanesStep(s, 16);
+  }
+  *crashes = s.crashes;
+  *score = s.score;
+  return s;
+}
+
+static bool rowsAlwaysDodgeable(uint32_t seed) {
+  LanesState s;
+  lanesInit(s, seed);
+  uint8_t prevSafe = 1;
+  for (int n = 0; n < 200; n++) {
+    lanesSpawnRow(s);
+    const LaneRow *row = nullptr;
+    for (int i = 0; i < LANES_MAX_ROWS; i++)
+      if (s.rows[i].active) { row = &s.rows[i]; break; }
+    if (!row) return false;
+    bool ok = row->mask != 0 && row->mask != 7 && !(row->mask & (1u << row->safe)) &&
+              (row->safe == prevSafe || row->safe == prevSafe + 1 || row->safe + 1 == prevSafe);
+    prevSafe = row->safe;
+    s.rows[0].active = false;
+    s.rows[1].active = false;
+    s.rows[2].active = false;
+    s.rows[3].active = false;
+    s.rows[4].active = false;
+    s.rows[5].active = false;
+    if (!ok) return false;
+  }
+  return true;
+}
+
+static void testLanesPatternAlwaysHasAFreeLane() {
+  EXPECT_TRUE(rowsAlwaysDodgeable(1));
+  EXPECT_TRUE(rowsAlwaysDodgeable(99));
+  EXPECT_TRUE(rowsAlwaysDodgeable(123456789));
+}
+
+static void testLanesBotNeverCrashes() {
+  uint32_t crashes = 0;
+  uint16_t score = 0;
+  runBot(7, &crashes, &score);
+  EXPECT_TRUE(crashes == 0);
+  EXPECT_TRUE(score >= 15);
+}
+
+static void testLanesAreDeterministicForASeed() {
+  uint32_t c1 = 0, c2 = 0;
+  uint16_t s1 = 0, s2 = 0;
+  LanesState a = runBot(42, &c1, &s1);
+  LanesState b = runBot(42, &c2, &s2);
+  EXPECT_TRUE(s1 == s2 && c1 == c2 && a.rng == b.rng);
+  LanesState c = runBot(43, &c2, &s2);
+  EXPECT_TRUE(c.rng != a.rng);
+}
+
+static LanesState oneRowAtHit(uint8_t mask, uint8_t lane) {
+  LanesState s;
+  lanesInit(s, 5);
+  s.spawnInMs = 20000;  // no spawns during the test
+  s.lane = lane;
+  s.rows[0].active = true;
+  s.rows[0].mask = mask;
+  s.rows[0].yq = ((int32_t)LANES_HIT_Y - 2) << 8;  // arrives in the first step
+  return s;
+}
+
+static void testLanesDodgeCrashAndStun() {
+  LanesState dodge = oneRowAtHit(0b001, 2);
+  EXPECT_TRUE(lanesStep(dodge, 16) == LANE_EV_DODGE);
+  EXPECT_TRUE(dodge.score == 1);
+
+  LanesState crash = oneRowAtHit(0b100, 2);
+  EXPECT_TRUE(lanesStep(crash, 16) == LANE_EV_CRASH);
+  EXPECT_TRUE(crash.score == 0 && lanesStunned(crash));
+  EXPECT_TRUE(!lanesMove(crash, -1));
+  EXPECT_TRUE(!lanesShield(crash));
+  lanesStep(crash, LANES_STUN_MS + 16);
+  EXPECT_TRUE(!lanesStunned(crash) && lanesMove(crash, -1));
+}
+
+static void testLanesParryWindowEdges() {
+  // shield raised, then the obstacle arrives after `delayMs`
+  struct Case { uint16_t delayMs; uint8_t expected; };
+  const Case cases[] = {
+    { 0, LANE_EV_PARRY }, { LANES_PARRY_MS - 16, LANE_EV_PARRY }, { LANES_PARRY_MS + 32, LANE_EV_BLOCK },
+    { LANES_SHIELD_MS - 32, LANE_EV_BLOCK }, { LANES_SHIELD_MS + 32, LANE_EV_CRASH },
+  };
+  for (const Case &c : cases) {
+    LanesState s = oneRowAtHit(0b100, 2);
+    s.rows[0].yq = ((int32_t)LANES_HIT_Y << 8) - (lanesSpeed(0) * (int32_t)c.delayMs * 256 / 1000) - 256;
+    lanesShield(s);
+    uint8_t ev = lanesStep(s, c.delayMs + 16);
+    EXPECT_TRUE(ev == c.expected);
+  }
+}
+
+static void testLanesShieldCooldownAndSpeedRamp() {
+  LanesState s;
+  lanesInit(s, 3);
+  EXPECT_TRUE(lanesShield(s));
+  EXPECT_TRUE(!lanesShield(s));
+  lanesStep(s, LANES_COOLDOWN_MS + 16);
+  EXPECT_TRUE(lanesShield(s));
+  EXPECT_TRUE(lanesSpeed(LANES_ROUND_MS) > lanesSpeed(0));
+  EXPECT_TRUE(lanesSpawnInterval(LANES_ROUND_MS) < lanesSpawnInterval(0));
+}
+
+static void testLanesRoundEnds() {
+  LanesState s;
+  lanesInit(s, 9);
+  lanesStep(s, LANES_ROUND_MS + 100);
+  EXPECT_TRUE(s.done);
+}
+
+// ---- fishing ----
+
+static void testFishWaitIsWithinRangeAndSeeded() {
+  FishState a, b;
+  fishInit(a, 11);
+  fishInit(b, 11);
+  fishCast(a);
+  fishCast(b);
+  EXPECT_TRUE(a.waitMs == b.waitMs);
+  bool inRange = true;
+  for (uint32_t seed = 1; seed < 400; seed++) {
+    FishState s;
+    fishInit(s, seed);
+    fishCast(s);
+    if (s.waitMs < FISH_WAIT_MIN_MS || s.waitMs > FISH_WAIT_MAX_MS) inRange = false;
+  }
+  EXPECT_TRUE(inRange);
+}
+
+static void testFishReactionSizes() {
+  EXPECT_TRUE(fishResultForReaction(0) == FISHRES_RARE);
+  EXPECT_TRUE(fishResultForReaction(FISH_RARE_MS) == FISHRES_RARE);
+  EXPECT_TRUE(fishResultForReaction(FISH_RARE_MS + 1) == FISHRES_MEDIUM);
+  EXPECT_TRUE(fishResultForReaction(FISH_MEDIUM_MS) == FISHRES_MEDIUM);
+  EXPECT_TRUE(fishResultForReaction(FISH_MEDIUM_MS + 1) == FISHRES_SMALL);
+  EXPECT_TRUE(fishPoints(FISHRES_RARE) > fishPoints(FISHRES_MEDIUM));
+  EXPECT_TRUE(fishPoints(FISHRES_MEDIUM) > fishPoints(FISHRES_SMALL));
+  EXPECT_TRUE(fishPoints(FISHRES_AWAY) == 0 && fishPoints(FISHRES_EARLY) == 0);
+}
+
+static FishState biteAfter(uint32_t extraMs) {
+  FishState s;
+  fishInit(s, 21);
+  fishTap(s);                       // cast
+  fishStep(s, s.waitMs + extraMs);  // bite starts extraMs ago
+  return s;
+}
+
+static void testFishHookTimingUsesExactReaction() {
+  FishState s = biteAfter(100);
+  EXPECT_TRUE(s.phase == FISH_BITE && s.phaseMs == 100);
+  fishStep(s, 200);
+  fishTap(s);
+  EXPECT_TRUE(s.phase == FISH_RESULT && s.reactMs == 300 && s.result == FISHRES_RARE);
+  EXPECT_TRUE(s.score == 4);
+}
+
+static void testFishWindowEdges() {
+  FishState late = biteAfter(FISH_REACT_WINDOW_MS - 1);
+  fishTap(late);
+  EXPECT_TRUE(late.result == FISHRES_SMALL);
+  FishState gone = biteAfter(FISH_REACT_WINDOW_MS);
+  EXPECT_TRUE(gone.phase == FISH_RESULT && gone.result == FISHRES_AWAY && gone.score == 0);
+}
+
+static void testFishEarlyTapWastesTheCast() {
+  FishState s;
+  fishInit(s, 5);
+  fishTap(s);
+  fishStep(s, 100);
+  fishTap(s);
+  EXPECT_TRUE(s.result == FISHRES_EARLY && s.score == 0 && s.casts == 1);
+}
+
+static void testFishRoundEndsAfterFiveCasts() {
+  FishState s;
+  fishInit(s, 8);
+  for (int i = 0; i < FISH_CASTS; i++) {
+    fishTap(s);
+    fishStep(s, s.waitMs);
+    fishTap(s);
+    fishStep(s, FISH_RESULT_MS);
+  }
+  EXPECT_TRUE(s.phase == FISH_DONE && s.casts == FISH_CASTS);
+  EXPECT_TRUE(!fishCast(s));
+}
+
+int main() {
+  testPickerTable();
+  testPagerClampsAtBothEnds();
+  testLanesPatternAlwaysHasAFreeLane();
+  testLanesBotNeverCrashes();
+  testLanesAreDeterministicForASeed();
+  testLanesDodgeCrashAndStun();
+  testLanesParryWindowEdges();
+  testLanesShieldCooldownAndSpeedRamp();
+  testLanesRoundEnds();
+  testFishWaitIsWithinRangeAndSeeded();
+  testFishReactionSizes();
+  testFishHookTimingUsesExactReaction();
+  testFishWindowEdges();
+  testFishEarlyTapWastesTheCast();
+  testFishRoundEndsAfterFiveCasts();
+  if (failures) return 1;
+  std::cout << "minigame tests passed\n";
+  return 0;
+}

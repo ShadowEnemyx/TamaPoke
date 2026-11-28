@@ -1011,6 +1011,44 @@ uint8_t Pet::applyTypeResult(uint8_t score) {
   return gain;
 }
 
+uint8_t Pet::applyLaneResult(uint8_t score) {
+  if (ceremony != CER_NONE || isEgg()) return 0;
+  uint8_t gain = score / 6;
+  if (gain > 12) gain = 12;
+  uint8_t v = trSpe + gain;
+  trSpe = v > 100 ? 100 : v;
+  joy = clamp100((int)joy + 4 + (score > 16 ? 20 : score));
+  energy = dropTo(energy, 8 + score / 4, 5);
+  fullness = dropTo(fullness, 4, 5);
+  int burn = (int)weight - score / 2;
+  weight = burn > 0 ? burn : 0;
+  if (score >= 8) heartUntil = millis() + HEART_MS;
+  if (score > laneHi) laneHi = score;
+  addBond(1);
+  registerCare();
+  noteDailyGoal(DAILY_GOAL_PLAY, 1);
+  save();
+  return gain;
+}
+
+uint8_t Pet::applyFishResult(uint8_t score) {
+  if (ceremony != CER_NONE || isEgg()) return 0;
+  uint8_t gain = score / 4;
+  if (gain > 6) gain = 6;
+  uint8_t v = trDef + gain;
+  trDef = v > 100 ? 100 : v;
+  joy = clamp100((int)joy + 4 + (score > 10 ? 14 : score));
+  fullness = clamp100((int)fullness + (score > 12 ? 24 : score * 2));
+  energy = dropTo(energy, 3, 8);
+  if (score >= 4) heartUntil = millis() + HEART_MS;
+  if (score > fishHi) fishHi = score;
+  addBond(1);
+  registerCare();
+  noteDailyGoal(DAILY_GOAL_PLAY, 1);
+  save();
+  return gain;
+}
+
 bool Pet::applyPetEvent(uint8_t eventType) {
   if (ceremony != CER_NONE || isEgg()) return false;
   if (eventType == PET_EVENT_BERRY) {
@@ -1603,6 +1641,8 @@ void Pet::save() {
   prefs.putUShort("mhi", memoHi);
   prefs.putUShort("clhi", cleanHi);
   prefs.putUShort("tyhi", typeHi);
+  prefs.putUShort("lnhi", laneHi);
+  prefs.putUShort("fshi", fishHi);
   prefs.putUShort("bwin", battleWins);
   prefs.putUShort("bloss", battleLosses);
   prefs.putUShort("bstk", battleStreak);
@@ -1699,6 +1739,8 @@ void Pet::load() {
   memoHi = prefs.getUShort("mhi", 0);
   cleanHi = prefs.getUShort("clhi", 0);
   typeHi = prefs.getUShort("tyhi", 0);
+  laneHi = prefs.getUShort("lnhi", 0);
+  fishHi = prefs.getUShort("fshi", 0);
   battleWins = prefs.getUShort("bwin", 0);
   battleLosses = prefs.getUShort("bloss", 0);
   battleStreak = prefs.getUShort("bstk", 0);

@@ -11,6 +11,7 @@ test: build/pet_tests build/battle_tests build/idle_tests build/settings_tests b
 	./build/battle_tests
 	./build/idle_tests
 	./build/settings_tests
+	./build/minigame_tests
 	./build/scene_tests
 
 web-test:
@@ -63,6 +64,15 @@ build/scene_tests: build/scene_tests.o
 
 build/scene_tests.o: scene_tests.cpp ../scene_residents.h ../dex.h ../pet.h | build
 	$(CXX) $(CXXFLAGS) -c scene_tests.cpp -o $@
+
+build/minigame_tests: build/minigame_tests.o build/i18n.o
+	$(CXX) $(CXXFLAGS) build/minigame_tests.o build/i18n.o -o $@
+
+build/minigame_tests.o: minigame_tests.cpp ../lanes.h ../fishing.h ../games_ui.h ../settings_ui.h ../i18n.h | build
+	$(CXX) $(CXXFLAGS) -c minigame_tests.cpp -o $@
+
+build/i18n.o: ../i18n.cpp ../i18n.h ../dex.h ../pet.h | build
+	$(CXX) $(CXXFLAGS) -Wno-error=extra -c ../i18n.cpp -o $@
 
 clean:
 	rm -rf build

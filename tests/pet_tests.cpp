@@ -240,6 +240,32 @@ static void testTypeRewardTrainsAttackAndRecord() {
   EXPECT_TRUE(pet.fullness >= 5);
 }
 
+static void testLaneRewardTrainsSpeedAndRecord() {
+  Pet pet = hatchedPet(4);
+  pet.trSpe = 99;
+  pet.laneHi = 4;
+
+  uint8_t gain = pet.applyLaneResult(18);
+
+  EXPECT_EQ(gain, 3);
+  EXPECT_EQ(pet.trSpe, 100);
+  EXPECT_EQ(pet.laneHi, 18);
+}
+
+static void testFishRewardFeedsAndTrainsDefense() {
+  Pet pet = hatchedPet(4);
+  pet.fullness = 50;
+  pet.trDef = 10;
+  pet.fishHi = 2;
+
+  uint8_t gain = pet.applyFishResult(9);
+
+  EXPECT_EQ(gain, 2);
+  EXPECT_EQ(pet.trDef, 12);
+  EXPECT_EQ(pet.fullness, 68);
+  EXPECT_EQ(pet.fishHi, 9);
+}
+
 static void testPetEventsRewardAndClamp() {
   Pet pet = hatchedPet(4);
   pet.fullness = 95;
@@ -1298,6 +1324,8 @@ int main() {
   testMemoRewardTrainsDefenseAndRecord();
   testCleanRewardImprovesHygieneAndRecord();
   testTypeRewardTrainsAttackAndRecord();
+  testLaneRewardTrainsSpeedAndRecord();
+  testFishRewardFeedsAndTrainsDefense();
   testPetEventsRewardAndClamp();
   testPetEventsBlockedForEggAndCeremony();
   testPersonalityIsDerivedWithoutMutating();

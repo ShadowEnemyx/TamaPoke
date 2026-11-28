@@ -9,12 +9,17 @@ enum : uint8_t {
   SETPAGE_TIME = 0, SETPAGE_VOLUME, SETPAGE_VOLUME_CATS, SETPAGE_BRIGHT, SETPAGE_LANG, SETPAGE_ABOUT, SETPAGE_COUNT
 };
 
-// Next page for a step of dir (+1 = next, -1 = previous); clamps at both ends.
-inline uint8_t settingsPageStep(uint8_t page, int dir) {
+// Next page of a pager with `count` pages for a step of dir (+1 = next, -1 = previous);
+// clamps at both ends. Shared by the settings pages and the minigame picker.
+inline uint8_t pagerStep(uint8_t page, int dir, uint8_t count) {
   int p = (int)page + (dir > 0 ? 1 : (dir < 0 ? -1 : 0));
   if (p < 0) p = 0;
-  if (p >= SETPAGE_COUNT) p = SETPAGE_COUNT - 1;
+  if (count && p >= count) p = count - 1;
   return (uint8_t)p;
+}
+
+inline uint8_t settingsPageStep(uint8_t page, int dir) {
+  return pagerStep(page, dir, SETPAGE_COUNT);
 }
 
 // Maps a touch x on a horizontal track to minV..maxV (clamped at both ends, rounded).

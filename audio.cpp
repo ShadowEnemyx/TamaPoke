@@ -93,14 +93,17 @@ struct Note {
   int16_t slide;
   uint8_t vol;
   uint8_t wave;
+  uint16_t vibDepth;
+  uint8_t vibRate;
 };
 
-#define SQ(f, ms, vol)       {f, ms, 0, vol, W_SQUARE}
-#define TRI(f, ms, vol)      {f, ms, 0, vol, W_TRI}
-#define SOFT(f, ms, vol)     {f, ms, 0, vol, W_SOFT}
-#define NS(ms, vol)          {0, ms, 0, vol, W_NOISE}
-#define SL(f, ms, to, vol, w) {f, ms, (int16_t)((to) - (f)), vol, w}
-#define SIL(ms)              {0, ms, 0, 0, W_SQUARE}
+#define SQ(f, ms, vol)       {f, ms, 0, vol, W_SQUARE, 0, 0}
+#define TRI(f, ms, vol)      {f, ms, 0, vol, W_TRI, 0, 0}
+#define SOFT(f, ms, vol)     {f, ms, 0, vol, W_SOFT, 0, 0}
+#define NS(ms, vol)          {0, ms, 0, vol, W_NOISE, 0, 0}
+#define SL(f, ms, to, vol, w) {f, ms, (int16_t)((to) - (f)), vol, w, 0, 0}
+#define SIL(ms)              {0, ms, 0, 0, W_SQUARE, 0, 0}
+#define VB(f, ms, to, vol, w, depth, rate) {f, ms, (int16_t)((to) - (f)), vol, w, depth, rate}
 
 static const Note N_TAP[]    = {SQ(1175, 52, 88)};
 static const Note N_EAT[]    = {SOFT(523, 42, 64), SIL(12), SOFT(659, 50, 70)};
@@ -142,6 +145,13 @@ static const Note N_EXPEDITION_FOUND[] = {TRI(784, 55, 70), TRI(1047, 58, 76), T
 static const Note N_EXPEDITION_CLAIM[] = {SOFT(988, 55, 66), TRI(1319, 70, 74), SL(1568, 115, 1976, 76, W_TRI)};
 static const Note N_ITEM_USE[] = {SOFT(659, 48, 62), SL(784, 95, 1175, 70, W_TRI)};
 
+// Pet mood sounds: own synthesis, not a species call.
+static const Note N_PET_HAPPY[]  = {SL(880, 48, 1175, 62, W_TRI), SL(1047, 56, 1397, 66, W_TRI), SIL(14), VB(1175, 110, 1480, 64, W_SOFT, 30, 14)};
+static const Note N_PET_HUNGRY[] = {VB(440, 150, 330, 58, W_SOFT, 26, 7), SIL(50), VB(392, 190, 280, 58, W_SOFT, 30, 7)};
+static const Note N_PET_YAWN[]   = {SL(330, 150, 520, 52, W_SOFT), VB(520, 280, 190, 54, W_SOFT, 14, 6)};
+static const Note N_PET_SAD[]    = {VB(520, 140, 430, 52, W_SOFT, 10, 8), SIL(30), VB(430, 240, 290, 50, W_SOFT, 14, 8)};
+static const Note N_PET_PURR[]   = {VB(190, 170, 200, 48, W_SOFT, 22, 24), VB(210, 190, 170, 46, W_SOFT, 22, 24)};
+
 struct SfxDef { const Note *n; uint8_t len; };
 static const SfxDef SFX[SFX_COUNT] = {
   {N_TAP, 1}, {N_EAT, 3}, {N_PLAY, 2}, {N_HEART, 2}, {N_HATCH, 4},
@@ -153,6 +163,7 @@ static const SfxDef SFX[SFX_COUNT] = {
   {N_ATTACK_QUICK, 2}, {N_ATTACK_HEAVY, 3}, {N_ENEMY_HIT, 2}, {N_EFFECTIVE, 3},
   {N_WEAK_HIT, 2}, {N_MINIGAME_OK, 2}, {N_MINIGAME_BAD, 2}, {N_LOW_HP, 3},
   {N_EXPEDITION_START, 3}, {N_EXPEDITION_FOUND, 4}, {N_EXPEDITION_CLAIM, 3}, {N_ITEM_USE, 2},
+  {N_PET_HAPPY, 4}, {N_PET_HUNGRY, 3}, {N_PET_YAWN, 2}, {N_PET_SAD, 3}, {N_PET_PURR, 2},
 };
 
 static const uint8_t SFX_MIN_MODE[SFX_COUNT] = {
@@ -195,6 +206,11 @@ static const uint8_t SFX_MIN_MODE[SFX_COUNT] = {
   SOUND_LOW,  // EXPEDITION_FOUND
   SOUND_MED,  // EXPEDITION_CLAIM
   SOUND_MED,  // ITEM_USE
+  SOUND_MED,  // PET_HAPPY
+  SOUND_MED,  // PET_HUNGRY
+  SOUND_MED,  // PET_YAWN
+  SOUND_MED,  // PET_SAD
+  SOUND_MED,  // PET_PURR
 };
 
 static int16_t buf[256 * 2];  // estéreo intercalado (L=R)
@@ -243,7 +259,7 @@ static void playTone(const Note &note) {
   int total = SAMPLE_RATE * ms / 1000;
   int done = 0;
   int phase = 0;
-  const int16_t maxAmp = (int16_t)(9200L * note.vol * modeGainPct() / 10000);
+  const int16_t maxAmp = (int16_t)9200L * note.vol * modeGainPct() / 10000;
   while (done < total) {
     int n = total - done; if (n > 256) n = 256;
     for (int i = 0; i < n; i++) {
@@ -253,6 +269,14 @@ static void playTone(const Note &note) {
         uint16_t curF = f;
         if (note.slide && total > 1) {
           int32_t v = (int32_t)note.f + ((int32_t)note.slide * idx) / total;
+          curF = (v < 20) ? 20 : (uint16_t)v;
+        }
+        if (note.vibDepth && note.vibRate && curF) {
+          int cycle = SAMPLE_RATE / note.vibRate;
+          int half = cycle / 2;
+          int ph = idx % cycle;
+          int tri = (ph < half) ? (ph * 512 / half - 256) : (256 - (ph - half) * 512 / half);
+          int32_t v = (int32_t)curF + ((int32_t)note.vibDepth * tri) / 256;
           curF = (v < 20) ? 20 : (uint16_t)v;
         }
         int period = curF ? (SAMPLE_RATE / curF) : 0;
@@ -278,7 +302,7 @@ static void playSpeciesChirp(uint16_t dex) {
     const SpeciesChirpNote &src = profile.notes[i];
     uint8_t volume = src.volume;
     if (gMode == SOUND_FULL && volume < 90) volume = (uint8_t)(volume + 10);
-    Note note = { src.frequency, src.durationMs, src.slide, volume, src.wave };
+    Note note = { src.frequency, src.durationMs, src.slide, volume, src.wave, src.vibratoDepth, src.vibratoRate };
     playTone(note);
   }
 }

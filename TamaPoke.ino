@@ -26,6 +26,8 @@
 #include "battle.h"
 #include "time_utils.h"
 #include "dayphase.h"
+#include "idlepick.h"
+#include "scene_residents.h"
 #include "imu.h"
 
 // Fork SemVer (see AGENTS.md, Versioning). The settings screen shows FW_VERSION
@@ -72,8 +74,27 @@ struct {
   uint32_t t0 = 0;      // inicio de la animacion en curso
   uint32_t until = 0;   // fin del estado actual
   float x = 233, targetX = 233;
+  float speed = 3;      // px per frame while walking
 } beh;
 #define PET_GROUND 304  // linea de suelo de la mascota
+static_assert(IDLEACT_POSE == PMD_POSE && IDLEACT_HOP == PMD_HOP && IDLEACT_NOD == PMD_NOD &&
+              IDLEACT_BREATH == PMD_BREATH && IDLEACT_SIT == PMD_SIT, "idlepick.h ids");
+
+#if SCENE_RESIDENTS
+PmdMon resPmd;          // background resident (one species, loaded only while its biome is shown)
+static int32_t resKey = -1;  // biome/day-night/pet slot the resident was picked for
+static bool resFly = false;
+#endif
+
+// mood bubble above the pet (the kind equals the PetVoice value)
+static uint8_t emoteKind = VOICE_NONE;
+static uint32_t emoteUntil = 0, nextEmoteAt = 0;
+void triggerEmote(PetVoice v) {
+  if (v == VOICE_NONE) return;
+  emoteKind = v;
+  emoteUntil = millis() + 2600;
+  nextEmoteAt = millis() + 20000 + random(20000);
+}
 PmdMon galleryPmd;  // sprite grande de la vista detalle de la galeria (PMD/TPK2, legal)
 
 // galeria pokedex
@@ -117,6 +138,9 @@ bool bathPending = false;
 struct { int16_t x, y; uint8_t r, ph; } bubbles[14];
 uint32_t feedMenuUntil = 0;   // selector de comida abierto hasta este millis
 uint32_t nextAmbientSoundAt = 0;
+uint32_t nextMoodCueAt = 0;       // spacing between spontaneous mood sounds
+uint32_t pendingCueAt = 0;        // delayed sound (e.g. purr after feeding)
+uint8_t pendingCueSfx = 0xFF;
 
 // minijuego "toques": mantener la pokeball en el aire
 bool gameOpen = false;
@@ -423,6 +447,9 @@ void setup() {
 void ensureMon() {
   if (pet.speciesId == monFor && monShinyFor == pet.shiny && !sdDirty) return;
   sdDirty = false;
+#if SCENE_RESIDENTS
+  resKey = -1;  // new files may have arrived: re-pick the resident
+#endif
   monFor = pet.speciesId;
   monShinyFor = pet.shiny;
   mon.unload();
@@ -437,7 +464,7 @@ void ensureMon() {
 }
 
 bool mainScreenReadyForAmbientSound() {
-  if (audioMode() != SOUND_FULL || screenOff || dimStage > 0) return false;
+  if (audioMode() < SOUND_MED || screenOff || dimStage > 0) return false;
   if (pet.awaitingStarter() || pet.isEgg() || pet.sleeping || pet.ceremony) return false;
   if (battleOpen || gameOpen || gameMenuOpen || sackOpen || cardOpen || galleryOpen || kbOpen || clockOpen || helpOpen) return false;
   if (feedMenuUntil || confirmUntil || choiceKind || bathUntil || wildPromptUntil || petEventUntil) return false;
@@ -445,16 +472,45 @@ bool mainScreenReadyForAmbientSound() {
   return true;
 }
 
+uint8_t voiceSfx(PetVoice v) {
+  switch (v) {
+    case VOICE_HAPPY: return SFX_PET_HAPPY;
+    case VOICE_HUNGRY: return SFX_PET_HUNGRY;
+    case VOICE_SLEEPY: return SFX_PET_YAWN;
+    case VOICE_SAD: return SFX_PET_SAD;
+    default: return 0xFF;
+  }
+}
+
+void scheduleMoodCue(uint8_t sfx, uint32_t delayMs) {
+  if (pendingCueSfx != 0xFF) return;
+  pendingCueSfx = sfx;
+  pendingCueAt = millis() + delayMs;
+}
+
 void maybePlayAmbientSound(uint32_t now) {
+  if (pendingCueSfx != 0xFF && !deadlineActive(now, pendingCueAt)) {
+    if (mainScreenReadyForAmbientSound()) sfxPlay(pendingCueSfx);
+    pendingCueSfx = 0xFF;
+  }
   if (!mainScreenReadyForAmbientSound()) {
     nextAmbientSoundAt = now + 9000;
     return;
   }
   if (nextAmbientSoundAt == 0) nextAmbientSoundAt = now + 8000 + random(8000);
   if (deadlineActive(now, nextAmbientSoundAt)) return;
+  nextAmbientSoundAt = now + 8000 + random(8000);
+  if (nextMoodCueAt == 0) nextMoodCueAt = now + 20000;
+  uint8_t cue = voiceSfx(pet.voiceCue());
+  if (cue != 0xFF && !deadlineActive(now, nextMoodCueAt)) {
+    sfxPlay(cue);
+    triggerEmote(pet.voiceCue());
+    nextMoodCueAt = now + 40000 + random(30000);
+    return;
+  }
+  if (audioMode() != SOUND_FULL) return;
   uint8_t r = (uint8_t)random(3);
   sfxPlay(r == 0 ? SFX_HEART : (r == 1 ? SFX_EVENT_SPARKLE : SFX_MENU));
-  nextAmbientSoundAt = now + 8000 + random(8000);
 }
 
 uint16_t renderIntervalMs() {
@@ -527,10 +583,19 @@ void loop() {
   bool runReady = pet.canRunawayNow();
   if (runReady && !wasRunReady) sfxPlay(SFX_DENY);
   wasRunReady = runReady;
+  // yawn when falling asleep (main screen only, not in menus/games)
+  static bool wasSleeping = pet.sleeping;
+  if (pet.sleeping && !wasSleeping && !pet.isEgg() && audioMode() >= SOUND_MED && !screenOff &&
+      !battleOpen && !gameOpen && !gameMenuOpen && !kbOpen && !clockOpen)
+    sfxPlay(SFX_PET_YAWN);
+  wasSleeping = pet.sleeping;
 
   handleTouch();
   handleSerial();
   ensureMon();
+#if SCENE_RESIDENTS
+  residentsTick();
+#endif
   setPowerCacheInterval(powerSave ? 10000UL : 2000UL);
   pet.ensureDailyGoals();
   maybeOfferWildEncounter(now);
@@ -1397,6 +1462,7 @@ void onTap(int16_t x, int16_t y) {
       if (item == 3) pet.feedCandy();
       else pet.feedBerry(item);
       sfxPlay(SFX_EAT);
+      if (pet.eating()) scheduleMoodCue(SFX_PET_PURR, 450);
     }
     feedMenuUntil = 0;
     return;
@@ -1453,18 +1519,29 @@ void onTap(int16_t x, int16_t y) {
   // tocar al bicho = caricia
   if (inPetZone(x, y)) {
     Serial.println("PET");
+    if (pet.mood() == MOOD_HAPPY && !pet.isEgg() && beh.mode != 2) {
+      uint8_t ra = (pet.joy >= 70 && pmd.has(PMD_HOP)) ? PMD_HOP : PMD_NOD;
+      if (!pmd.has(ra)) ra = (ra == PMD_HOP) ? PMD_NOD : PMD_HOP;
+      if (pmd.has(ra)) {
+        beh.mode = 2;
+        beh.act = ra;
+        beh.t0 = millis();
+        beh.until = beh.t0 + pmdActTotalMs(pmd.acts[ra]);
+      }
+    }
     uint8_t r = pet.interactPet(currentDayPhase() == 2);
     // Der Spezies-Chirp ist direkte Rueckmeldung fuer jeden Pet-Tap. Er darf
     // nicht von der zehnminuetigen Pflege-Belohnung abhaengen.
     if (!pet.sleeping && audioMode() == SOUND_FULL) speciesChirpPlay(pet.speciesId, true);
     if (r == PET_INTERACT_NONE) return;
+    if (!pet.sleeping && (r & PET_INTERACT_BOND) && audioMode() == SOUND_FULL) sfxPlay(SFX_PET_HAPPY);
     StrId msg = S_WAIT;
     if (r & PET_INTERACT_BOND) msg = S_BOND_GAIN;
     else if (r & PET_INTERACT_JOY) msg = S_HAPPY_FB;
     snprintf(petEventMsg, sizeof(petEventMsg), "%s", T(msg));
     petEventFeedbackUntil = millis() + 1600;
     if (!pet.sleeping && audioMode() != SOUND_FULL)
-      sfxPlay((r & PET_INTERACT_BOND) ? SFX_HEART : SFX_TAP);
+      sfxPlay((r & PET_INTERACT_BOND) ? SFX_PET_HAPPY : SFX_TAP);
   }
 }
 
@@ -1555,24 +1632,204 @@ StrId dayPhaseTextId(uint8_t phase) {
 }
 
 // suelo de cada bioma de dia (de noche se mezcla hacia el azul nocturno)
-static const uint16_t BIOME_SOIL[6] = {
+static const uint16_t BIOME_SOIL[7] = {
   C565(0x7e, 0xc0, 0x7f),  // 0 pradera
   C565(0xdc, 0xca, 0x94),  // 1 playa (arena)
   C565(0x4f, 0x8a, 0x55),  // 2 bosque
   C565(0x8a, 0x55, 0x44),  // 3 volcan
   C565(0xa8, 0x90, 0x6a),  // 4 montana
   C565(0xe6, 0xee, 0xf5),  // 5 nieve
+  C565(0x4c, 0x56, 0x52),  // 6 graveyard
 };
 
+// integer sine: period in ms, amplitude in px (stateless, depends on now only)
+static int sway(uint32_t now, uint32_t period, int amp, uint32_t off = 0) {
+  return (int)(sinf((float)((now + off) % period) * (6.2831853f / (float)period)) * (float)amp);
+}
+
+// three layers: far clouds are smaller, paler and slower (ms per pixel)
 void drawClouds(uint32_t now, uint16_t col) {
-  for (int k = 0; k < 2; k++) {
-    int cx = (int)((now / 50 + k * 250) % 560) - 40;
-    int cy = 70 + k * 34;
-    gfx->fillCircle(cx, cy, 16, col);
-    gfx->fillCircle(cx + 18, cy + 3, 13, col);
-    gfx->fillCircle(cx - 15, cy + 4, 12, col);
+  static const int16_t CL[6][4] = {  // y, radius, ms/px, offset
+    { 48, 9, 130, 130 }, { 118, 10, 100, 380 }, { 86, 13, 70, 200 },
+    { 70, 16, 50, 0 }, { 104, 16, 38, 250 }, { 60, 12, 85, 420 },
+  };
+  uint16_t pale = lerp565(col, C565(0xb4, 0xd6, 0xec), 1, 4);
+  for (int k = 0; k < 6; k++) {
+    int r = CL[k][1];
+    int cx = (int)((now / CL[k][2] + CL[k][3]) % 560) - 40, cy = CL[k][0];
+    uint16_t c = r < 12 ? pale : col;
+    gfx->fillCircle(cx, cy, r, c);
+    gfx->fillCircle(cx + r * 9 / 8, cy + r / 5, r * 4 / 5, c);
+    gfx->fillCircle(cx - r * 9 / 10, cy + r / 4, r * 3 / 4, c);
   }
 }
+
+// stars twinkle one by one; a few get a cross sparkle
+static const uint16_t STARS2[][2] = { {40,160},{72,196},{204,128},{252,186},{432,168},{444,122} };
+void drawStars(uint32_t now) {
+  for (int i = 0; i < 6; i++) {
+    int ph = (int)((now + i * 523) % 2600);
+    int tri = ph < 1300 ? ph : 2600 - ph;  // 0..1300
+    uint16_t c = lerp565(C565(0x6c, 0x78, 0xa0), UI_WHITE, tri, 1300);
+    gfx->fillRect(STARS[i][0], STARS[i][1], 4, 4, c);
+    if (i % 3 == 0 && tri > 1000) {
+      gfx->fillRect(STARS[i][0] - 4, STARS[i][1] + 1, 12, 2, c);
+      gfx->fillRect(STARS[i][0] + 1, STARS[i][1] - 4, 2, 12, c);
+    }
+  }
+  for (int i = 0; i < 6; i++) {
+    int ph = (int)((now + i * 811) % 3100);
+    if (ph < 1500)
+      gfx->fillRect(STARS2[i][0], STARS2[i][1], 2, 2, lerp565(C565(0x6c, 0x78, 0xa0), UI_WHITE, ph < 750 ? ph : 1500 - ph, 750));
+  }
+}
+
+// slowly turning rays and a breathing halo around the sun
+void drawSunRays(int cx, int cy, uint32_t now, uint16_t sky, uint16_t sun) {
+  int pulse = sway(now, 3600, 3);
+  gfx->fillCircle(cx, cy, 38 + pulse, lerp565(sky, sun, 1, 4));
+  float a0 = (float)(now % 24000) * (6.2831853f / 24000.0f);
+  uint16_t rc = lerp565(sky, sun, 5, 8);
+  for (int i = 0; i < 8; i++) {
+    float a = a0 + i * 0.7854f, c = cosf(a), sn = sinf(a);
+    float tip = (float)(48 + pulse);
+    gfx->fillTriangle(cx + (int)(c * 30 - sn * 5), cy + (int)(sn * 30 + c * 5),
+                      cx + (int)(c * 30 + sn * 5), cy + (int)(sn * 30 - c * 5),
+                      cx + (int)(c * tip), cy + (int)(sn * tip), rc);
+  }
+}
+
+// specks falling diagonally (petals, leaves) over x 200..440, away from the poop corner
+static void drawDrifters(uint32_t now, int n, uint16_t c1, uint16_t c2) {
+  for (int i = 0; i < n; i++) {
+    int p = (int)((now / 30 + i * 300 / n) % 300);
+    int x = 200 + p * 3 / 4 + sway(now, 1600, 6, i * 400);
+    int y = 100 + p / 2;
+    gfx->fillRect(x, y, 4, 3, i & 1 ? c1 : c2);
+  }
+}
+
+void drawFireflies(uint32_t now, uint16_t sky) {
+  for (int i = 0; i < 5; i++) {
+    int x = 40 + i * 85 + sway(now, 4000 + i * 700, 22, i * 900);
+    int y = 150 + (i % 3) * 25 + sway(now, 3000 + i * 500, 10, i * 300);
+    bool on = ((now / 450) + i * 3) % 6 < 4;
+    gfx->fillCircle(x, y, 6, lerp565(sky, C565(0xf4, 0xf0, 0x7a), on ? 1 : 0, 4));
+    gfx->fillRect(x - 1, y - 1, 3, 3, on ? C565(0xf4, 0xf0, 0x7a) : C565(0x7c, 0x84, 0x58));
+  }
+}
+
+// graveyard: tombstones, a dead tree, drifting mist, floating wisps and (night) bats.
+// Stones stay above y=242 on the left so the poop corner stays clear.
+void drawGraveyard(uint32_t now, bool night, uint16_t dk, uint16_t top, uint16_t bot) {
+  uint16_t stone = night ? C565(0x68, 0x72, 0x8c) : C565(0xa4, 0xa8, 0xb8);
+  uint16_t shade = lerp565(stone, dk, 1, 2);
+  static const int16_t ST[5][4] = { { 64, HORIZON - 14, 22, 26 }, { 126, HORIZON - 10, 20, 22 },
+                                    { 268, HORIZON + 6, 22, 30 }, { 336, HORIZON - 4, 26, 26 },
+                                    { 410, HORIZON + 8, 22, 28 } };
+  for (int i = 0; i < 5; i++) {
+    gfx->fillRoundRect(ST[i][0], ST[i][1], ST[i][2], ST[i][3], 8, stone);
+    gfx->fillRect(ST[i][0] + ST[i][2] / 2 - 1, ST[i][1] + 7, 3, 10, shade);  // engraved cross
+    gfx->fillRect(ST[i][0] + ST[i][2] / 2 - 4, ST[i][1] + 10, 9, 3, shade);
+  }
+  // dead tree
+  gfx->fillRect(212, HORIZON - 54, 8, 62, dk);
+  gfx->fillTriangle(214, HORIZON - 30, 214, HORIZON - 24, 184, HORIZON - 62, dk);
+  gfx->fillTriangle(218, HORIZON - 40, 218, HORIZON - 34, 246, HORIZON - 70, dk);
+  gfx->fillTriangle(213, HORIZON - 54, 220, HORIZON - 54, 208, HORIZON - 84, dk);
+  gfx->fillTriangle(217, HORIZON - 58, 220, HORIZON - 52, 232, HORIZON - 88, dk);
+  // mist bands
+  uint16_t mist = lerp565(lerp565(top, bot, HORIZON, HORIZON), UI_WHITE, night ? 2 : 4, 16);
+  for (int i = 0; i < 3; i++)
+    gfx->fillRoundRect((int)((now / (90 + i * 50) + i * 190) % 640) - 170, HORIZON - 10 + i * 9, 160 - i * 20, 9, 4, mist);
+  // wisps
+  uint16_t sky = lerp565(top, bot, 150, HORIZON);
+  for (int i = 0; i < 3; i++) {
+    int x = 70 + i * 135 + sway(now, 9000 + i * 1300, 34, i * 2000);
+    int y = 150 + i * 18 + sway(now, 5200 + i * 900, 14, i * 700);
+    gfx->fillCircle(x, y, 9, lerp565(sky, C565(0x7a, 0xf0, 0xc8), night ? 3 : 2, 12));
+    gfx->fillCircle(x, y, 3, lerp565(C565(0xa8, 0xff, 0xe0), UI_WHITE, 2 + sway(now, 1800, 2, i * 400), 4));
+  }
+  if (night)
+    for (int i = 0; i < 2; i++) {  // bats
+      int x = (int)((now / 18 + i * 330) % 580) - 60;
+      int y = 126 + i * 26 + sway(now, 2300, 12, i * 600);
+      int w = ((now / 130) + i) & 1 ? -7 : 5;
+      uint16_t bc = C565(0x10, 0x10, 0x1c);
+      gfx->fillTriangle(x, y, x - 13, y + w, x - 5, y + 4, bc);
+      gfx->fillTriangle(x, y, x + 13, y + w, x + 5, y + 4, bc);
+      gfx->fillRect(x - 2, y - 2, 5, 7, bc);
+    }
+}
+
+#if SCENE_RESIDENTS
+// Picks and loads the background resident. Runs from loop() next to ensureMon(), so the
+// (single, ~90-160 KB) SD read happens at the same moments as a pet sprite load: when the
+// biome or day/night slot changes or the main screen comes back. Missing pack: no resident.
+void residentsTick() {
+  bool want = !screenOff && !pet.awaitingStarter() && !pet.isEgg() && !pet.ceremony &&
+              !battleOpen && !galleryOpen && sdReady;
+  if (!want) {  // free the PSRAM for battle/gallery/screen-off
+    if (resPmd.loaded || resKey != -1) { resPmd.unload(); resKey = -1; }
+    return;
+  }
+  uint8_t biome = DEX_TBL[pet.speciesId].biome;
+  bool night = isVisualNight(sceneHour(), false);
+  int32_t key = ((int32_t)pet.speciesId << 4) | (biome << 1) | (night ? 1 : 0);
+  if (key == resKey) return;
+  resKey = key;
+  resPmd.unload();
+  uint32_t seed = (uint32_t)random(0x3fffffff);
+  for (int i = 0; i < 3; i++) {  // first candidate whose pack loads
+    uint16_t d = residentPick(biome, night, seed + i, pet.speciesId, nullptr, &resFly);
+    if (d && resPmd.load(d, false)) return;
+  }
+}
+
+// Draws the resident at a quarter of the pixel count: every 2nd sample, blocks of
+// 2-5 px, horizontal runs merged, so it costs roughly 100-250 fillRects, not 1500.
+void drawResident(uint32_t now) {
+  if (!resPmd.loaded || pet.sleeping) return;
+  bool walk = resPmd.has(PMD_WALKL) && resPmd.has(PMD_WALKR);
+  uint32_t t = now % 36000;
+  int x = 320;
+  uint8_t act = PMD_IDLE;
+  if (walk) {  // 12 s right, 6 s rest, 12 s left, 6 s rest (x stays right of the poop corner)
+    if (t < 12000) { x = 215 + (int)(200UL * t / 12000); act = PMD_WALKR; }
+    else if (t < 18000) x = 415;
+    else if (t < 30000) { x = 415 - (int)(200UL * (t - 18000) / 12000); act = PMD_WALKL; }
+    else x = 215;
+  }
+  if (!resPmd.has(act)) act = PMD_IDLE;
+  const PmdAct &a = resPmd.acts[act];
+  if (!a.frames) return;
+  int blk = 176 / a.h;
+  if (blk < 2) blk = 2;
+  if (blk > 5) blk = 5;
+  int gy = resFly ? 244 + sway(now, 2600, 6) : 262;  // feet line, behind the pet (feet at 304)
+  int x0 = x - (a.w / 2) * blk / 2, y0 = gy - ((a.base ? a.base : a.h) / 2) * blk;
+  const uint8_t *fr = a.data + (uint32_t)pmdFrameAt(a, now, true) * a.w * a.h;
+  for (int r = 0; r < a.h; r += 2) {
+    const uint8_t *row = fr + r * a.w;
+    int y = y0 + (r / 2) * blk;
+    int runStart = 0, runLen = 0;
+    uint8_t runIdx = 0xFF;
+    for (int c = 0; c <= a.w; c += 2) {
+      uint8_t idx = 0xFF;
+      if (c < a.w) {
+        idx = row[c];
+        if (idx == 0xFF && c + 1 < a.w) idx = row[c + 1];
+      }
+      if (idx == runIdx && runLen) { runLen++; continue; }
+      if (runLen && runIdx != 0xFF)
+        gfx->fillRect(x0 + (runStart / 2) * blk, y, runLen * blk, blk, resPmd.pal[runIdx]);
+      runIdx = idx;
+      runStart = c;
+      runLen = 1;
+    }
+  }
+}
+#endif
 
 void drawScene(uint8_t biome, uint32_t now, bool night) {
   int h = sceneHour();
@@ -1582,24 +1839,40 @@ void drawScene(uint8_t biome, uint32_t now, bool night) {
   else if (h < 18)      { top = C565(0x8f, 0xc8, 0xea); bot = C565(0xdc, 0xee, 0xe6); }  // dia
   else                  { top = C565(0xc7, 0x5a, 0x4a); bot = C565(0xf0, 0xae, 0x64); }  // atardecer
 
+  if (biome == 6 && !night) {  // graveyard stays murky even by day
+    top = lerp565(top, C565(0x4a, 0x46, 0x68), 5, 8);
+    bot = lerp565(bot, C565(0x80, 0x74, 0x98), 5, 8);
+  }
+
   // cielo en bandas
   for (int y = 0; y < HORIZON; y += 8)
     gfx->fillRect(0, y, 466, 8, lerp565(top, bot, y, HORIZON));
 
   // sol o luna
   if (night) {
+    drawStars(now);
+    uint16_t halo = lerp565(lerp565(top, bot, 78, HORIZON), C565(0xe8, 0xee, 0xf5), 2 + sway(now, 5000, 1), 16);
+    gfx->fillCircle(360, 78, 38, halo);
     gfx->fillCircle(360, 78, 24, C565(0xe8, 0xee, 0xf5));
-    gfx->fillCircle(370, 72, 22, lerp565(top, bot, 78, HORIZON));  // creciente
-    for (auto &st : STARS) gfx->fillRect(st[0], st[1], 4, 4, UI_WHITE);
+    gfx->fillCircle(370, 72, 22, halo);  // crescent cut-out
+  } else if (h < 18 && biome == 6) {  // pale moon behind dim clouds instead of the sun
+    uint16_t halo = lerp565(lerp565(top, bot, 84, HORIZON), C565(0xe8, 0xee, 0xf5), 3 + sway(now, 5000, 1), 16);
+    gfx->fillCircle(360, 84, 38, halo);
+    gfx->fillCircle(360, 84, 24, C565(0xd8, 0xdc, 0xea));
+    drawClouds(now, C565(0x74, 0x6e, 0x90));
   } else if (h < 18) {
-    gfx->fillCircle(360, 84, 26, h < 8 ? C565(0xff, 0xd9, 0x8a) : C565(0xff, 0xe7, 0x9f));
+    uint16_t sun = h < 8 ? C565(0xff, 0xd9, 0x8a) : C565(0xff, 0xe7, 0x9f);
+    drawSunRays(360, 84, now, lerp565(top, bot, 84, HORIZON), sun);
+    gfx->fillCircle(360, 84, 26, sun);
     drawClouds(now, C565(0xff, 0xff, 0xff));
   } else {
+    int pulse = sway(now, 4200, 2);
+    gfx->fillCircle(233, HORIZON - 6, 42 + pulse, lerp565(lerp565(top, bot, HORIZON - 6, HORIZON), C565(0xff, 0xf1, 0xc8), 1, 4));
     gfx->fillCircle(233, HORIZON - 6, 34, C565(0xff, 0xf1, 0xc8));  // sol poniente
   }
 
   // mar de la playa: una franja de agua sobre la arena
-  uint16_t soil = BIOME_SOIL[biome < 6 ? biome : 0];
+  uint16_t soil = BIOME_SOIL[biome < 7 ? biome : 0];
   if (night) soil = lerp565(soil, C565(0x16, 0x1c, 0x30), 9, 16);
   if (biome == 1) {
     uint16_t sea = night ? C565(0x1c, 0x34, 0x52) : C565(0x4f, 0x96, 0xc4);
@@ -1610,6 +1883,25 @@ void drawScene(uint8_t biome, uint32_t now, bool night) {
       gfx->fillRect(60 + ((now / 60 + i * 30) % 60), wy, 26, 2, fc);
       gfx->fillRect(300 - ((now / 60 + i * 20) % 60), wy, 26, 2, fc);
     }
+    uint16_t fc = night ? C565(0x3a, 0x58, 0x78) : C565(0xe8, 0xf6, 0xfb);
+    for (int j = 0; j < 7; j++)  // edge foam
+      gfx->fillRect(j * 70 - 10 + sway(now, 3000, 10, j * 400), HORIZON - 17, 36, 3, fc);
+    uint16_t sp = night ? C565(0x9f, 0xb8, 0xd8) : UI_WHITE;
+    for (int j = 0; j < 4; j++) {  // sparkles on the water
+      if (((now / 350) + j * 5) % 9 > 1) continue;
+      int sx = 100 + j * 95, sy = HORIZON - 23 + (j & 1) * 6;
+      gfx->fillRect(sx - 3, sy, 7, 1, sp);
+      gfx->fillRect(sx, sy - 3, 1, 7, sp);
+    }
+    uint32_t gp = now % 26000;  // one gull crosses every 26 s, by day only
+    if (!night && gp < 12000) {
+      int gx = (int)(gp / 25) - 20, gy = 132 + sway(now, 3000, 8);
+      uint16_t gc = C565(0x55, 0x5f, 0x70);
+      int w = ((now / 220) & 1) ? -6 : 4;
+      gfx->fillTriangle(gx, gy, gx - 11, gy + w, gx - 9, gy + w + 3, gc);
+      gfx->fillTriangle(gx, gy, gx + 11, gy + w, gx + 9, gy + w + 3, gc);
+      gfx->fillRect(gx - 2, gy - 1, 4, 3, gc);
+    }
   }
 
   // suelo
@@ -1619,30 +1911,89 @@ void drawScene(uint8_t biome, uint32_t now, bool night) {
 
   // detalles del bioma
   uint16_t dk = lerp565(soil, C565(0x10, 0x18, 0x20), night ? 11 : 7, 16);
-  if (biome == 2) {  // bosque: coniferas en silueta
+  uint16_t skyH = lerp565(top, bot, HORIZON - 20, HORIZON);
+  if (night && (biome == 0 || biome == 2)) drawFireflies(now, skyH);
+  if (biome == 6) {
+    drawGraveyard(now, night, dk, top, bot);
+  } else if (biome == 2) {  // forest: conifer silhouettes that sway
     for (int tx : { 60, 150, 360, 416 }) {
-      gfx->fillTriangle(tx, HORIZON - 46, tx - 16, HORIZON, tx + 16, HORIZON, dk);
-      gfx->fillTriangle(tx, HORIZON - 60, tx - 12, HORIZON - 28, tx + 12, HORIZON - 28, dk);
+      int sw = sway(now, 3200 + tx * 6, 3, tx * 50);
+      gfx->fillTriangle(tx + sw, HORIZON - 46, tx - 16, HORIZON, tx + 16, HORIZON, dk);
+      gfx->fillTriangle(tx + sw * 3 / 2, HORIZON - 60, tx - 12 + sw / 2, HORIZON - 28, tx + 12 + sw / 2, HORIZON - 28, dk);
     }
-  } else if (biome == 3) {  // volcan: rocas y brasas
+    if (!night) drawDrifters(now, 4, C565(0xd9, 0x8a, 0x2a), C565(0x8f, 0xbf, 0x4a));
+  } else if (biome == 3) {  // volcano: cone with a pulsing crater, smoke and embers
+    uint16_t sky = lerp565(top, bot, HORIZON - 60, HORIZON);
+    int pul = 2 + sway(now, 2000, 2);  // 0..4
+    uint16_t lava = lerp565(C565(0xff, 0x6a, 0x20), C565(0xff, 0xc0, 0x40), pul, 4);
+    int ty = HORIZON - 58;
+    gfx->fillCircle(360, ty, 24 + pul, lerp565(sky, C565(0xff, 0x7a, 0x30), 2 + pul, 20));
+    gfx->fillTriangle(340, ty, 380, ty, 424, HORIZON, dk);
+    gfx->fillTriangle(340, ty, 296, HORIZON, 424, HORIZON, dk);
+    gfx->fillRect(340, ty - 3, 40, 5, lava);
+    for (int i = 0; i < 3; i++) {  // smoke: rises, widens and fades
+      int p = (int)((now / 45 + i * 60) % 180);
+      gfx->fillCircle(360 + sway(now, 4000, 10, i * 700) + p / 6, ty - 6 - p * 35 / 100, 5 + p / 20,
+                      lerp565(sky, night ? C565(0x50, 0x50, 0x60) : C565(0x78, 0x78, 0x80), (night ? 5 : 10) * (180 - p) / 180 + 1, 20));
+    }
     gfx->fillTriangle(70, HORIZON, 40, HORIZON + 30, 100, HORIZON + 30, dk);
     gfx->fillTriangle(400, HORIZON + 4, 372, HORIZON + 30, 430, HORIZON + 30, dk);
-    if (!night)
-      for (int e = 0; e < 4; e++)
-        gfx->fillRect(120 + e * 70, HORIZON + 8 + (e % 2) * 6, 4, 4, C565(0xff, 0x9b, 0x3a));
-  } else if (biome == 4) {  // montana: cumbres al fondo
+    for (int e = 0; e < 4; e++)
+      gfx->fillRect(120 + e * 70, HORIZON + 8 + (e % 2) * 6, 4, 4, night ? lava : lerp565(C565(0xff, 0x9b, 0x3a), lava, 1, 2));
+    for (int i = 0; i < 5; i++) {  // rising embers (kept right of x=220, away from the poop corner)
+      int p = (int)((now / 18 + i * 47) % 120);
+      gfx->fillRect(220 + i * 52 + sway(now, 1500, 6, i * 300), HORIZON + 26 - p, p < 80 ? 3 : 2, p < 80 ? 3 : 2,
+                    lerp565(C565(0xff, 0xb0, 0x40), C565(0xc0, 0x30, 0x20), p, 120));
+    }
+  } else if (biome == 4) {  // mountain: snowy peaks, waterfall and fog
     gfx->fillTriangle(140, HORIZON - 50, 60, HORIZON, 220, HORIZON, dk);
     gfx->fillTriangle(330, HORIZON - 38, 250, HORIZON, 410, HORIZON, dk);
-  } else if (biome == 5 && !night) {  // nieve: copos cayendo
-    for (int f = 0; f < 10; f++) {
-      int fx = (f * 53 + now / 40) % 466;
+    uint16_t cap = lerp565(dk, UI_WHITE, 3, 4);
+    gfx->fillTriangle(140, HORIZON - 50, 118, HORIZON - 36, 162, HORIZON - 36, cap);
+    gfx->fillTriangle(330, HORIZON - 38, 305, HORIZON - 26, 355, HORIZON - 26, cap);
+    uint16_t wc = night ? C565(0x3a, 0x58, 0x78) : C565(0x6f, 0xb0, 0xe0);
+    uint16_t wh = night ? C565(0x7a, 0x9c, 0xc0) : C565(0xcf, 0xe8, 0xf8);
+    gfx->fillRect(342, HORIZON - 26, 7, 26, wc);
+    for (int i = 0; i < 3; i++)
+      gfx->fillRect(344, HORIZON - 26 + (int)((now / 30 + i * 9) % 26), 3, 5, wh);
+    gfx->fillRect(338 + ((now / 150) & 1) * 3, HORIZON - 3, 16, 3, wh);
+    uint16_t fog = lerp565(lerp565(top, bot, HORIZON - 20, HORIZON), UI_WHITE, night ? 2 : 4, 16);
+    static const int16_t FG[3][4] = { { 8, 170, 12, 90 }, { 22, 130, 10, 60 }, { 38, 110, 8, 120 } };  // height, width, thickness, ms/px
+    for (int i = 0; i < 3; i++)
+      gfx->fillRoundRect((int)((now / FG[i][3] + i * 200) % 640) - 170, HORIZON - FG[i][0], FG[i][1], FG[i][2], 6, fog);
+  } else if (biome == 5 && !night) {  // snow: flakes with wind drift and sparkles
+    for (int f = 0; f < 12; f++) {
+      int fx = (f * 53 + now / 40 + sway(now, 5000, 14, f * 300)) % 466;
       int fy = (f * 90 + now / 18) % HORIZON;
-      gfx->fillRect(fx, fy, 3, 3, UI_WHITE);
+      int sz = f & 1 ? 3 : 2;
+      gfx->fillRect(fx, fy, sz, sz, UI_WHITE);
     }
-  } else if (biome == 0) {  // pradera: matas de hierba
+    for (int j = 0; j < 4; j++) {
+      if (((now / 400) + j * 5) % 9 > 1) continue;
+      int sx = 230 + j * 60, sy = 256 + (j & 1) * 22;
+      gfx->fillRect(sx - 3, sy, 7, 1, C565(0xa0, 0xc8, 0xf0));
+      gfx->fillRect(sx, sy - 3, 1, 7, C565(0xa0, 0xc8, 0xf0));
+    }
+  } else if (biome == 0) {  // meadow: swaying grass tufts, butterflies and petals
     for (int gx : { 80, 175, 300, 395 })
-      for (int b = -1; b <= 1; b++)
-        gfx->fillRect(gx + b * 5, HORIZON + 6, 2, 8 + (b == 0 ? 4 : 0), dk);
+      for (int b = -1; b <= 1; b++) {
+        int bx = gx + b * 5, hgt = 8 + (b == 0 ? 4 : 0);
+        gfx->fillTriangle(bx - 1, HORIZON + 6 + hgt, bx + 2, HORIZON + 6 + hgt,
+                          bx + 1 + sway(now, 2400, 3, gx * 7 + b * 200), HORIZON + 6, dk);
+      }
+    if (!night) {
+      drawDrifters(now, 4, C565(0xf6, 0xb3, 0xc8), C565(0xff, 0xff, 0xff));
+      for (int k = 0; k < 2; k++) {
+        int x = (k ? 395 : 70) + sway(now, 5200 + k * 1700, 38);
+        int y = (k ? 178 : 165) + sway(now, 3100 + k * 900, 14, 700);
+        static const uint8_t WW[4] = { 1, 3, 5, 3 };
+        int w = WW[((now / 100) + k * 2) % 4];
+        uint16_t wc = k ? C565(0xff, 0x8f, 0xb8) : C565(0xff, 0xd0, 0x4a);
+        gfx->fillTriangle(x, y, x - w * 2, y - 5, x - w * 2, y + 3, wc);
+        gfx->fillTriangle(x, y, x + w * 2, y - 5, x + w * 2, y + 3, wc);
+        gfx->fillRect(x - 1, y - 3, 2, 7, dk);
+      }
+    }
   }
 }
 
@@ -1695,16 +2046,6 @@ void renderStarterSelect() {
 }
 
 void render() {
-  if (watermarkNeedsRedraw()) {
-    starterDirty = true;
-    cardDirty = true;
-    clockDirty = true;
-    helpDirty = true;
-    keyboardDirty = true;
-    gameMenuDirty = true;
-    battleDirty = true;
-    galleryDirty = true;
-  }
   if (staticScreenClean()) { perfRenderSkipCount++; return; }
   if (pet.awaitingStarter()) {  // primera partida: region y starter (prioridad total)
     if (starterRegion == 0xFF) renderStarterRegionSelect();
@@ -1748,6 +2089,9 @@ void render() {
   // drawScene cubre los 466x466 completos: sin fillScreen(NEGRO) previo para
   // que un flush DMA solapado nunca capture negro a medias (anti-parpadeo)
   drawScene(pet.isEgg() ? 0 : DEX_TBL[pet.speciesId].biome, millis(), gNight);
+#if SCENE_RESIDENTS
+  drawResident(millis());
+#endif
 
   if (pet.ceremony) {
     const DexEntry &d = DEX_TBL[pet.speciesId];
@@ -2402,7 +2746,7 @@ void drawGameScene() {
   if (night)
     for (auto &st : STARS) gfx->fillRect(st[0], st[1], 4, 4, UI_WHITE);
   uint8_t bio = pet.isEgg() ? 0 : DEX_TBL[pet.speciesId].biome;
-  uint16_t soil = BIOME_SOIL[bio < 6 ? bio : 0];
+  uint16_t soil = BIOME_SOIL[bio < 7 ? bio : 0];
   if (night) soil = lerp565(soil, C565(0x16, 0x1c, 0x30), 9, 16);
   gfx->fillRect(0, hor, 466, 466 - hor, soil);
 }
@@ -5556,6 +5900,7 @@ void drawBath() {
     if (bathPending) {
       bathPending = false;
       pet.clean();
+      scheduleMoodCue(SFX_PET_PURR, 500);
       // pose de alegria al quedar limpio
       if (pmd.has(PMD_POSE)) {
         beh.mode = 2;
@@ -5637,34 +5982,74 @@ void drawPmdAct(uint8_t actId, int cx, int groundY, uint32_t t, bool loop, bool 
   drawPmdActM(pmd, actId, cx, groundY, t, loop, sil, maxS);
 }
 
-// elige el siguiente capricho del bicho cuando esta contento
+// picks the pet's next idle behaviour (idlepick.h)
 void behNext() {
   uint32_t now = millis();
   beh.t0 = now;
-  int r = random(100);
-  uint8_t walkChance = (currentDayPhase() == 3) ? 10 : 35;
-  if (r < walkChance && (pmd.has(PMD_WALKL) || pmd.has(PMD_WALKR))) {
-    beh.mode = 1;  // paseo
+  uint16_t mask = 0;
+  if (pmd.has(PMD_WALKL) || pmd.has(PMD_WALKR)) mask |= IDLE_WALK_BIT;
+  for (uint8_t a = PMD_POSE; a <= PMD_SIT; a++)
+    if (pmd.has(a)) mask |= 1u << a;
+  IdleInput in = { pet.fullness, pet.joy, pet.energy, pet.hygiene, currentDayPhase() == 3 };
+  IdlePick p = idlePick(in, mask, (uint32_t)random(0x3fffffff) ^ (now << 5));
+  beh.speed = p.slow ? 2.0f : 3.0f;
+  if (p.kind == IDLE_WALK) {
+    beh.mode = 1;
     beh.targetX = 150 + random(176);
     beh.until = now + 15000;
-  } else if (r < 60) {
-    // gesto aleatorio entre los disponibles
-    // (Hop fuera: salta demasiado alto; Sit fuera: mira hacia atras)
-    static const uint8_t flair[] = { PMD_POSE, PMD_NOD, PMD_BREATH };
-    uint8_t pick[3], n = 0;
-    for (uint8_t f : flair)
-      if (pmd.has(f)) pick[n++] = f;
-    if (n) {
-      beh.mode = 2;
-      beh.act = pick[random(n)];
-      beh.until = now + pmdActTotalMs(pmd.acts[beh.act]);
+  } else if (p.kind == IDLE_GESTURE) {
+    beh.mode = 2;
+    beh.act = p.act;
+    beh.until = now + pmdActTotalMs(pmd.acts[p.act]) + random(600);
+  } else {
+    beh.mode = 0;
+    beh.until = now + p.holdMs;
+  }
+}
+
+// shape-drawn emote: never while sleeping or over menus; left of the head so it
+// does not collide with the heart or the expedition HUD (right side)
+void drawEmote(uint32_t now, int cx) {
+  bool blocked = pet.sleeping || pet.showHeart() || bathUntil || feedMenuUntil || confirmUntil ||
+                 choiceKind || petEventUntil || wildPromptUntil || gameMenuOpen || morningUntil;
+  if (emoteKind && deadlineReached(now, emoteUntil)) emoteKind = VOICE_NONE;
+  if (blocked) return;
+  if (!emoteKind) {
+    if (!nextEmoteAt) nextEmoteAt = now + 8000 + random(8000);
+    if (!deadlineReached(now, nextEmoteAt)) return;
+    triggerEmote(pet.voiceCue());
+    if (!emoteKind) {
+      nextEmoteAt = now + 10000 + random(10000);
       return;
     }
-    beh.mode = 0;
-    beh.until = now + 2000 + random(3000);
-  } else {
-    beh.mode = 0;  // mirar al frente
-    beh.until = now + 2000 + random(3000);
+  }
+  int bx = cx - 108;
+  if (bx < 44) bx = 44;
+  int by = 126 + (int)(sinf(now * 0.004f) * 3);
+  uint16_t ink = UI_INK;
+  if (emoteKind == VOICE_SLEEPY) {  // sweat drop sliding down
+    int dy = (now / 70) % 20;
+    gfx->fillTriangle(bx + 20, by + dy, bx + 14, by + dy + 12, bx + 26, by + dy + 12, C565(0x6f, 0xb6, 0xe8));
+    gfx->fillCircle(bx + 20, by + dy + 13, 6, C565(0x6f, 0xb6, 0xe8));
+    return;
+  }
+  gfx->fillRoundRect(bx, by, 44, 40, 12, UI_WHITE);
+  gfx->drawRoundRect(bx, by, 44, 40, 12, ink);
+  gfx->fillTriangle(bx + 30, by + 38, bx + 40, by + 38, bx + 44, by + 50, UI_WHITE);
+  gfx->drawLine(bx + 40, by + 39, bx + 44, by + 50, ink);
+  gfx->drawLine(bx + 30, by + 39, bx + 44, by + 50, ink);
+  if (emoteKind == VOICE_HUNGRY) {
+    drawMap(SPR_ICON_FOOD, 16, bx + 6, by + 4, 2, false);
+  } else if (emoteKind == VOICE_SAD) {
+    for (int i = 0; i < 3; i++)
+      gfx->fillCircle(bx + 12 + i * 10, by + 20 + (((now / 250) + i) % 3 == 0 ? -3 : 0), 3, ink);
+  } else {  // music notes: the pet sings
+    for (int i = 0; i < 2; i++) {
+      int nx = bx + 11 + i * 16, ny = by + 28 - i * 4;
+      gfx->fillCircle(nx, ny, 4, ink);
+      gfx->fillRect(nx + 3, ny - 16, 2, 16, ink);
+      gfx->fillRect(nx + 3, ny - 16, 7, 3, ink);
+    }
   }
 }
 
@@ -5697,7 +6082,7 @@ void drawPetPMD() {
         behNext();
         act = PMD_IDLE;
       } else {
-        beh.x += (d > 0 ? 3.0f : -3.0f);
+        beh.x += (d > 0 ? beh.speed : -beh.speed);
         act = (d > 0) ? PMD_WALKR : PMD_WALKL;
       }
     } else {
@@ -5710,6 +6095,7 @@ void drawPetPMD() {
   drawPmdAct(act, (int)beh.x, PET_GROUND, now - beh.t0, loop || act == PMD_IDLE, false, 5);
 
   if (pet.showHeart()) drawMap(SPR_HEART, 32, (int)beh.x + 50, PET_GROUND - 190, 2, false);
+  drawEmote(now, (int)beh.x);
 }
 
 // sprite animado desde la SD: zoom entero por pixel, frames a su ritmo

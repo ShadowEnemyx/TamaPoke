@@ -38,7 +38,7 @@ struct DexEntry {
   uint16_t accent;      // color RGB565 del tipo para la UI
   uint8_t bHp, bAtk, bDef, bSpe;  // base stats reales de gen 1
   uint8_t type1, type2; // tipos de combate, TYPE_NONE si no hay secundario
-  uint8_t biome;        // 0 pradera 1 playa 2 bosque 3 volcan 4 montana 5 nieve
+  uint8_t biome;        // 0 pradera 1 playa 2 bosque 3 volcan 4 montana 5 nieve 6 cementerio
 };
 
 static const DexEntry DEX_TBL[DEX_COUNT + 1] = {
@@ -134,9 +134,9 @@ static const DexEntry DEX_TBL[DEX_COUNT + 1] = {
   { "MUK", 0, 0, R_EVO, 0x8A73, 105, 105, 75, 50, TYPE_POISON, TYPE_NONE, 0 },  // 89 poison
   { "SHELLDER", 91, 30, R_COMUN, 0x4C98, 30, 65, 100, 40, TYPE_WATER, TYPE_NONE, 1 },  // 90 water
   { "CLOYSTER", 0, 0, R_EVO, 0x4C98, 50, 95, 180, 70, TYPE_WATER, TYPE_ICE, 1 },  // 91 water/ice
-  { "GASTLY", 93, 25, R_COMUN, 0x6AD3, 30, 35, 30, 80, TYPE_GHOST, TYPE_POISON, 0 },  // 92 ghost/poison
-  { "HAUNTER", 94, 40, R_EVO, 0x6AD3, 45, 50, 45, 95, TYPE_GHOST, TYPE_POISON, 0 },  // 93 ghost/poison
-  { "GENGAR", 0, 0, R_EVO, 0x6AD3, 60, 65, 60, 110, TYPE_GHOST, TYPE_POISON, 0 },  // 94 ghost/poison
+  { "GASTLY", 93, 25, R_COMUN, 0x6AD3, 30, 35, 30, 80, TYPE_GHOST, TYPE_POISON, 6 },  // 92 ghost/poison
+  { "HAUNTER", 94, 40, R_EVO, 0x6AD3, 45, 50, 45, 95, TYPE_GHOST, TYPE_POISON, 6 },  // 93 ghost/poison
+  { "GENGAR", 0, 0, R_EVO, 0x6AD3, 60, 65, 60, 110, TYPE_GHOST, TYPE_POISON, 6 },  // 94 ghost/poison
   { "ONIX", 0, 0, R_RARO, 0x9407, 35, 45, 160, 70, TYPE_ROCK, TYPE_GROUND, 4 },  // 95 rock/ground
   { "DROWZEE", 97, 26, R_COMUN, 0xD28F, 60, 48, 45, 42, TYPE_PSYCHIC, TYPE_NONE, 0 },  // 96 psychic
   { "HYPNO", 0, 0, R_EVO, 0xD28F, 85, 73, 70, 67, TYPE_PSYCHIC, TYPE_NONE, 0 },  // 97 psychic
@@ -239,10 +239,10 @@ static const DexEntry DEX_TBL[DEX_COUNT + 1] = {
   { "WOOPER", 195, 20, R_COMUN, 0x4C98, 55, 45, 45, 15, TYPE_WATER, TYPE_GROUND, 1 },  // 194 water/ground
   { "QUAGSIRE", 0, 0, R_EVO, 0x4C98, 95, 85, 85, 35, TYPE_WATER, TYPE_GROUND, 1 },  // 195 water/ground
   { "ESPEON", 0, 0, R_EVO, 0xD28F, 65, 65, 60, 110, TYPE_PSYCHIC, TYPE_NONE, 0 },  // 196 psychic
-  { "UMBREON", 0, 0, R_EVO, 0x5A6E, 95, 65, 110, 65, TYPE_DARK, TYPE_NONE, 0 },  // 197 dark
-  { "MURKROW", 0, 0, R_RARO, 0x5A6E, 60, 85, 42, 91, TYPE_DARK, TYPE_FLYING, 0 },  // 198 dark/flying
+  { "UMBREON", 0, 0, R_EVO, 0x5A6E, 95, 65, 110, 65, TYPE_DARK, TYPE_NONE, 6 },  // 197 dark
+  { "MURKROW", 0, 0, R_RARO, 0x5A6E, 60, 85, 42, 91, TYPE_DARK, TYPE_FLYING, 6 },  // 198 dark/flying
   { "SLOWKING", 0, 0, R_EVO, 0x4C98, 95, 75, 80, 30, TYPE_WATER, TYPE_PSYCHIC, 1 },  // 199 water/psychic
-  { "MISDREAVUS", 0, 0, R_RARO, 0x6AD3, 60, 60, 60, 85, TYPE_GHOST, TYPE_NONE, 0 },  // 200 ghost
+  { "MISDREAVUS", 0, 0, R_RARO, 0x6AD3, 60, 60, 60, 85, TYPE_GHOST, TYPE_NONE, 6 },  // 200 ghost
   { "UNOWN", 0, 0, R_RARO, 0xD28F, 48, 72, 48, 48, TYPE_PSYCHIC, TYPE_NONE, 0 },  // 201 psychic
   { "WOBBUFFET", 0, 0, R_EVO, 0xD28F, 190, 33, 58, 33, TYPE_PSYCHIC, TYPE_NONE, 0 },  // 202 psychic
   { "GIRAFARIG", 0, 0, R_COMUN, 0x8C4D, 70, 80, 65, 85, TYPE_NORMAL, TYPE_PSYCHIC, 0 },  // 203 normal/psychic
@@ -257,7 +257,7 @@ static const DexEntry DEX_TBL[DEX_COUNT + 1] = {
   { "SCIZOR", 0, 0, R_EVO, 0x7CC4, 70, 130, 100, 65, TYPE_BUG, TYPE_STEEL, 2 },  // 212 bug/steel
   { "SHUCKLE", 0, 0, R_RARO, 0x7CC4, 20, 10, 230, 5, TYPE_BUG, TYPE_ROCK, 2 },  // 213 bug/rock
   { "HERACROSS", 0, 0, R_RARO, 0x7CC4, 80, 125, 75, 85, TYPE_BUG, TYPE_FIGHTING, 2 },  // 214 bug/fighting
-  { "SNEASEL", 0, 0, R_RARO, 0x5A6E, 55, 95, 55, 115, TYPE_DARK, TYPE_ICE, 0 },  // 215 dark/ice
+  { "SNEASEL", 0, 0, R_RARO, 0x5A6E, 55, 95, 55, 115, TYPE_DARK, TYPE_ICE, 6 },  // 215 dark/ice
   { "TEDDIURSA", 217, 30, R_COMUN, 0x8C4D, 60, 80, 50, 40, TYPE_NORMAL, TYPE_NONE, 0 },  // 216 normal
   { "URSARING", 0, 0, R_EVO, 0x8C4D, 90, 130, 75, 55, TYPE_NORMAL, TYPE_NONE, 0 },  // 217 normal
   { "SLUGMA", 219, 38, R_COMUN, 0xEA87, 40, 40, 40, 20, TYPE_FIRE, TYPE_NONE, 3 },  // 218 fire
@@ -270,8 +270,8 @@ static const DexEntry DEX_TBL[DEX_COUNT + 1] = {
   { "DELIBIRD", 0, 0, R_RARO, 0x4DB8, 45, 55, 45, 75, TYPE_ICE, TYPE_FLYING, 5 },  // 225 ice/flying
   { "MANTINE", 0, 0, R_RARO, 0x4C98, 85, 40, 70, 70, TYPE_WATER, TYPE_FLYING, 1 },  // 226 water/flying
   { "SKARMORY", 0, 0, R_RARO, 0x7C73, 65, 80, 140, 70, TYPE_STEEL, TYPE_FLYING, 4 },  // 227 steel/flying
-  { "HOUNDOUR", 229, 24, R_COMUN, 0x5A6E, 45, 60, 30, 65, TYPE_DARK, TYPE_FIRE, 0 },  // 228 dark/fire
-  { "HOUNDOOM", 0, 0, R_EVO, 0x5A6E, 75, 90, 50, 95, TYPE_DARK, TYPE_FIRE, 0 },  // 229 dark/fire
+  { "HOUNDOUR", 229, 24, R_COMUN, 0x5A6E, 45, 60, 30, 65, TYPE_DARK, TYPE_FIRE, 6 },  // 228 dark/fire
+  { "HOUNDOOM", 0, 0, R_EVO, 0x5A6E, 75, 90, 50, 95, TYPE_DARK, TYPE_FIRE, 6 },  // 229 dark/fire
   { "KINGDRA", 0, 0, R_EVO, 0x4C98, 75, 95, 95, 85, TYPE_WATER, TYPE_DRAGON, 1 },  // 230 water/dragon
   { "PHANPY", 232, 25, R_COMUN, 0xB447, 90, 60, 60, 40, TYPE_GROUND, TYPE_NONE, 4 },  // 231 ground
   { "DONPHAN", 0, 0, R_EVO, 0xB447, 90, 120, 120, 50, TYPE_GROUND, TYPE_NONE, 4 },  // 232 ground
@@ -303,8 +303,8 @@ static const DexEntry DEX_TBL[DEX_COUNT + 1] = {
   { "MUDKIP", 259, 16, R_COMUN, 0x4C98, 50, 70, 50, 40, TYPE_WATER, TYPE_NONE, 1 },  // 258 water
   { "MARSHTOMP", 260, 36, R_EVO, 0x4C98, 70, 85, 70, 50, TYPE_WATER, TYPE_GROUND, 1 },  // 259 water/ground
   { "SWAMPERT", 0, 0, R_EVO, 0x4C98, 100, 110, 90, 60, TYPE_WATER, TYPE_GROUND, 1 },  // 260 water/ground
-  { "POOCHYENA", 262, 18, R_COMUN, 0x5A6E, 35, 55, 35, 35, TYPE_DARK, TYPE_NONE, 0 },  // 261 dark
-  { "MIGHTYENA", 0, 0, R_EVO, 0x5A6E, 70, 90, 70, 70, TYPE_DARK, TYPE_NONE, 0 },  // 262 dark
+  { "POOCHYENA", 262, 18, R_COMUN, 0x5A6E, 35, 55, 35, 35, TYPE_DARK, TYPE_NONE, 6 },  // 261 dark
+  { "MIGHTYENA", 0, 0, R_EVO, 0x5A6E, 70, 90, 70, 70, TYPE_DARK, TYPE_NONE, 6 },  // 262 dark
   { "ZIGZAGOON", 264, 20, R_COMUN, 0x8C4D, 38, 30, 41, 60, TYPE_NORMAL, TYPE_NONE, 0 },  // 263 normal
   { "LINOONE", 0, 0, R_EVO, 0x8C4D, 78, 70, 61, 100, TYPE_NORMAL, TYPE_NONE, 0 },  // 264 normal
   { "WURMPLE", 266, 7, R_COMUN, 0x7CC4, 45, 45, 35, 20, TYPE_BUG, TYPE_NONE, 2 },  // 265 bug
@@ -344,7 +344,7 @@ static const DexEntry DEX_TBL[DEX_COUNT + 1] = {
   { "NOSEPASS", 0, 0, R_COMUN, 0x9407, 30, 45, 135, 30, TYPE_ROCK, TYPE_NONE, 4 },  // 299 rock
   { "SKITTY", 301, 30, R_COMUN, 0x8C4D, 50, 45, 45, 50, TYPE_NORMAL, TYPE_NONE, 0 },  // 300 normal
   { "DELCATTY", 0, 0, R_EVO, 0x8C4D, 70, 65, 65, 90, TYPE_NORMAL, TYPE_NONE, 0 },  // 301 normal
-  { "SABLEYE", 0, 0, R_RARO, 0x5A6E, 50, 75, 75, 50, TYPE_DARK, TYPE_GHOST, 0 },  // 302 dark/ghost
+  { "SABLEYE", 0, 0, R_RARO, 0x5A6E, 50, 75, 75, 50, TYPE_DARK, TYPE_GHOST, 6 },  // 302 dark/ghost
   { "MAWILE", 0, 0, R_RARO, 0x7C73, 50, 85, 85, 50, TYPE_STEEL, TYPE_FAIRY, 4 },  // 303 steel/fairy
   { "ARON", 305, 32, R_COMUN, 0x7C73, 50, 70, 100, 30, TYPE_STEEL, TYPE_ROCK, 4 },  // 304 steel/rock
   { "LAIRON", 306, 42, R_EVO, 0x7C73, 60, 90, 140, 40, TYPE_STEEL, TYPE_ROCK, 4 },  // 305 steel/rock
@@ -395,13 +395,13 @@ static const DexEntry DEX_TBL[DEX_COUNT + 1] = {
   { "MILOTIC", 0, 0, R_EVO, 0x4C98, 95, 60, 79, 81, TYPE_WATER, TYPE_NONE, 1 },  // 350 water
   { "CASTFORM", 0, 0, R_COMUN, 0x8C4D, 70, 70, 70, 70, TYPE_NORMAL, TYPE_NONE, 0 },  // 351 normal
   { "KECLEON", 0, 0, R_RARO, 0x8C4D, 60, 90, 70, 40, TYPE_NORMAL, TYPE_NONE, 0 },  // 352 normal
-  { "SHUPPET", 354, 37, R_COMUN, 0x6AD3, 44, 75, 35, 45, TYPE_GHOST, TYPE_NONE, 0 },  // 353 ghost
-  { "BANETTE", 0, 0, R_EVO, 0x6AD3, 64, 115, 65, 65, TYPE_GHOST, TYPE_NONE, 0 },  // 354 ghost
-  { "DUSKULL", 356, 37, R_COMUN, 0x6AD3, 20, 40, 90, 25, TYPE_GHOST, TYPE_NONE, 0 },  // 355 ghost
-  { "DUSCLOPS", 0, 0, R_EVO, 0x6AD3, 40, 70, 130, 25, TYPE_GHOST, TYPE_NONE, 0 },  // 356 ghost
+  { "SHUPPET", 354, 37, R_COMUN, 0x6AD3, 44, 75, 35, 45, TYPE_GHOST, TYPE_NONE, 6 },  // 353 ghost
+  { "BANETTE", 0, 0, R_EVO, 0x6AD3, 64, 115, 65, 65, TYPE_GHOST, TYPE_NONE, 6 },  // 354 ghost
+  { "DUSKULL", 356, 37, R_COMUN, 0x6AD3, 20, 40, 90, 25, TYPE_GHOST, TYPE_NONE, 6 },  // 355 ghost
+  { "DUSCLOPS", 0, 0, R_EVO, 0x6AD3, 40, 70, 130, 25, TYPE_GHOST, TYPE_NONE, 6 },  // 356 ghost
   { "TROPIUS", 0, 0, R_RARO, 0x3C49, 99, 68, 83, 51, TYPE_GRASS, TYPE_FLYING, 2 },  // 357 grass/flying
   { "CHIMECHO", 0, 0, R_COMUN, 0xD28F, 75, 50, 80, 65, TYPE_PSYCHIC, TYPE_NONE, 0 },  // 358 psychic
-  { "ABSOL", 0, 0, R_RARO, 0x5A6E, 65, 130, 60, 75, TYPE_DARK, TYPE_NONE, 0 },  // 359 dark
+  { "ABSOL", 0, 0, R_RARO, 0x5A6E, 65, 130, 60, 75, TYPE_DARK, TYPE_NONE, 6 },  // 359 dark
   { "WYNAUT", 202, 15, R_COMUN, 0xD28F, 95, 23, 48, 23, TYPE_PSYCHIC, TYPE_NONE, 0 },  // 360 psychic
   { "SNORUNT", 362, 42, R_RARO, 0x4DB8, 50, 50, 50, 50, TYPE_ICE, TYPE_NONE, 5 },  // 361 ice
   { "GLALIE", 0, 0, R_EVO, 0x4DB8, 80, 80, 80, 80, TYPE_ICE, TYPE_NONE, 5 },  // 362 ice

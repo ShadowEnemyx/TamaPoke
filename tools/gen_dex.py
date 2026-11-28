@@ -20,12 +20,12 @@ def rgb565(hexcol):
 
 
 # bioma de fondo por tipo (la luz la pone la hora real del RTC)
-# 0 PRADERA, 1 PLAYA, 2 BOSQUE, 3 VOLCAN, 4 MONTANA, 5 NIEVE
+# 0 PRADERA, 1 PLAYA, 2 BOSQUE, 3 VOLCAN, 4 MONTANA, 5 NIEVE, 6 CEMENTERIO
 TYPE_BIOME = {
     'agua': 1, 'planta': 2, 'bicho': 2, 'fuego': 3,
     'roca': 4, 'tierra': 4, 'dragon': 1, 'hielo': 5,  # los dragones gen1 (Dratini) viven en el agua
     'normal': 0, 'electrico': 0, 'lucha': 0, 'veneno': 0,
-    'psiquico': 0, 'fantasma': 0, 'siniestro': 0, 'acero': 4,
+    'psiquico': 0, 'fantasma': 6, 'siniestro': 6, 'acero': 4,
 }
 
 # excepciones por dex# (el tipo no basta): fosiles marinos roca/agua -> playa
@@ -89,7 +89,7 @@ def main():
         "  uint16_t accent;      // color RGB565 del tipo para la UI\n"
         "  uint8_t bHp, bAtk, bDef, bSpe;  // base stats reales de gen 1\n"
         "  uint8_t type1, type2; // tipos de combate, TYPE_NONE si no hay secundario\n"
-        "  uint8_t biome;        // 0 pradera 1 playa 2 bosque 3 volcan 4 montana 5 nieve\n"
+        "  uint8_t biome;        // 0 pradera 1 playa 2 bosque 3 volcan 4 montana 5 nieve 6 cementerio\n"
         "};\n\n")
     rules = []
     for num, _slug, _display, _typ, evo, lvl in DEX:

@@ -43,6 +43,11 @@ enum Sfx : uint8_t {
   SFX_EXPEDITION_FOUND,
   SFX_EXPEDITION_CLAIM,
   SFX_ITEM_USE,
+  SFX_PET_HAPPY,   // mood sound: happy
+  SFX_PET_HUNGRY,  // mood sound: hungry
+  SFX_PET_YAWN,    // mood sound: yawn when falling asleep / tired
+  SFX_PET_SAD,     // mood sound: sad / lonely
+  SFX_PET_PURR,    // mood sound: content after feeding / bathing
   SFX_COUNT
 };
 

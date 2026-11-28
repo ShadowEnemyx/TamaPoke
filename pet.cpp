@@ -1548,6 +1548,15 @@ PetMood Pet::mood() const {
   return MOOD_HAPPY;
 }
 
+PetVoice Pet::voiceCue() const {
+  if (isEgg() || sleeping || ceremony != CER_NONE) return VOICE_NONE;
+  if (fullness < 30) return VOICE_HUNGRY;
+  if (energy < 25) return VOICE_SLEEPY;
+  if (joy < 30 || hygiene < 25) return VOICE_SAD;
+  if (joy >= 80 && lowestStat() >= 50) return VOICE_HAPPY;
+  return VOICE_NONE;
+}
+
 void Pet::save() {
   ticksSinceSave = 0;
   pendingSave = false;

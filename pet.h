@@ -21,6 +21,8 @@
 enum : uint8_t { CER_NONE = 0, CER_FAREWELL, CER_RUNAWAY, CER_RELEASE };
 
 enum PetMood : uint8_t { MOOD_HAPPY, MOOD_SAD, MOOD_EATING, MOOD_SLEEPING };
+// Which mood sound fits the current state (none while asleep, egg or ceremony).
+enum PetVoice : uint8_t { VOICE_NONE, VOICE_HAPPY, VOICE_HUNGRY, VOICE_SLEEPY, VOICE_SAD };
 enum PetEventType : uint8_t { PET_EVENT_BERRY = 0, PET_EVENT_HEART, PET_EVENT_SPARKLE };
 enum PetPersonality : uint8_t {
   PERS_BALANCED = 0,
@@ -319,6 +321,7 @@ public:
   }
   uint8_t lowestStat() const { return min(min(fullness, joy), min(energy, hygiene)); }
   PetMood mood() const;
+  PetVoice voiceCue() const;
   // progreso de la ceremonia de despedida/escapada, 0..1 (para animarla)
   float ceremonyT() const {
     if (ceremony == CER_NONE) return 0.0f;

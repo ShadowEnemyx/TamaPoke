@@ -1,0 +1,67 @@
+#include <iostream>
+
+#include "idlepick.h"
+
+static int failures = 0;
+
+#define EXPECT_TRUE(expr) do { \
+  if (!(expr)) { \
+    std::cerr << "FAIL: " << __FILE__ << ":" << __LINE__ << ": " << #expr << "\n"; \
+    failures++; \
+  } \
+} while (0)
+
+static const uint16_t ALL = IDLE_WALK_BIT | (1u << IDLEACT_POSE) | (1u << IDLEACT_HOP) |
+                            (1u << IDLEACT_NOD) | (1u << IDLEACT_BREATH) | (1u << IDLEACT_SIT);
+
+static int countKind(const IdleInput &in, uint16_t mask, uint8_t kind) {
+  int n = 0;
+  for (uint32_t seed = 0; seed < 2000; seed++)
+    if (idlePick(in, mask, seed).kind == kind) n++;
+  return n;
+}
+
+static bool onlyAllowed(uint16_t mask) {
+  IdleInput in = { 90, 90, 90, 90, false };
+  for (uint32_t seed = 0; seed < 2000; seed++) {
+    IdlePick p = idlePick(in, mask, seed);
+    if (p.kind == IDLE_WALK && !(mask & IDLE_WALK_BIT)) return false;
+    if (p.kind == IDLE_GESTURE && !(mask & (1u << p.act))) return false;
+  }
+  return true;
+}
+
+static void testRespectsAvailabilityMask() {
+  EXPECT_TRUE(onlyAllowed(0));
+  EXPECT_TRUE(onlyAllowed(1u << IDLEACT_NOD));
+  EXPECT_TRUE(onlyAllowed(IDLE_WALK_BIT | (1u << IDLEACT_SIT)));
+}
+
+static void testMoodChangesDistribution() {
+  IdleInput happy = { 90, 95, 90, 90, false };
+  IdleInput tired = { 90, 60, 10, 90, false };
+  IdleInput night = { 90, 95, 90, 90, true };
+  EXPECT_TRUE(countKind(happy, ALL, IDLE_WALK) > countKind(tired, ALL, IDLE_WALK));
+  EXPECT_TRUE(countKind(happy, ALL, IDLE_WALK) > countKind(night, ALL, IDLE_WALK));
+  EXPECT_TRUE(idlePick(tired, ALL, 1).slow);
+  EXPECT_TRUE(!idlePick(happy, ALL, 1).slow);
+}
+
+static void testDeterministicForSeed() {
+  IdleInput in = { 50, 50, 50, 50, false };
+  IdlePick a = idlePick(in, ALL, 1234), b = idlePick(in, ALL, 1234);
+  EXPECT_TRUE(a.kind == b.kind && a.act == b.act && a.holdMs == b.holdMs);
+  EXPECT_TRUE(a.holdMs >= 2000 && a.holdMs < 5000);
+}
+
+int main() {
+  testRespectsAvailabilityMask();
+  testMoodChangesDistribution();
+  testDeterministicForSeed();
+  if (failures) {
+    std::cerr << failures << " test failures\n";
+    return 1;
+  }
+  std::cout << "All idlepick tests passed\n";
+  return 0;
+}

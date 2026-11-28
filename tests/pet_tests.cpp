@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstdlib>
 #include <iostream>
 #include <string>
@@ -432,26 +433,101 @@ static void testCollectionRanksAndFrameSelection() {
   EXPECT_EQ(pet.knownDexCount(), 25);
 }
 
+static int chirpMeanPitch(int16_t dex) {
+  SpeciesChirpProfile p{};
+  speciesChirpProfile(dex, &p);
+  int sum = 0, n = 0;
+  for (uint8_t i = 0; i < p.count; i++) {
+    if (p.notes[i].wave == CHIRP_NOISE) continue;
+    sum += p.notes[i].frequency;
+    n++;
+  }
+  return sum / n;
+}
+
+static uint32_t chirpSignature(int16_t dex) {
+  SpeciesChirpProfile p{};
+  speciesChirpProfile(dex, &p);
+  uint32_t h = p.count;
+  for (uint8_t i = 0; i < p.count; i++) {
+    const SpeciesChirpNote &n = p.notes[i];
+    h = h * 31u + n.frequency;
+    h = h * 31u + (uint16_t)n.slide;
+    h = h * 31u + n.durationMs;
+    h = h * 31u + n.wave;
+    h = h * 31u + n.vibratoDepth;
+  }
+  return h;
+}
+
 static void testSpeciesChirpProfilesAreValidAndIndividual() {
-  uint16_t previousSignature = 0;
+  std::vector<uint32_t> signatures;
   for (int16_t dex = 1; dex <= DEX_COUNT; dex++) {
     SpeciesChirpProfile profile{};
     EXPECT_TRUE(speciesChirpProfile(dex, &profile));
-    EXPECT_EQ(profile.count, 4);
+    EXPECT_TRUE(profile.count >= 3 && profile.count <= SPECIES_CHIRP_MAX_NOTES);
+    int totalMs = 0;
     for (uint8_t i = 0; i < profile.count; i++) {
-      EXPECT_TRUE(profile.notes[i].frequency >= 140 && profile.notes[i].frequency <= 2600);
-      EXPECT_TRUE(profile.notes[i].durationMs >= 50 && profile.notes[i].durationMs <= 110);
-      EXPECT_TRUE(profile.notes[i].volume >= 70 && profile.notes[i].volume <= 100);
-      EXPECT_TRUE(profile.notes[i].wave <= CHIRP_SOFT);
+      const SpeciesChirpNote &n = profile.notes[i];
+      int end = n.frequency + n.slide;
+      EXPECT_TRUE(n.frequency >= 140 && n.frequency <= 2600);
+      EXPECT_TRUE(end >= 140 && end <= 2600);
+      EXPECT_TRUE(n.frequency - n.vibratoDepth >= 140 && end - n.vibratoDepth >= 140);
+      EXPECT_TRUE(n.frequency + n.vibratoDepth <= 2600 && end + n.vibratoDepth <= 2600);
+      EXPECT_TRUE(n.vibratoDepth == 0 || n.vibratoRate > 0);
+      EXPECT_TRUE(n.durationMs >= 28 && n.durationMs <= 220);
+      EXPECT_TRUE(n.volume >= 55 && n.volume <= 100);
+      EXPECT_TRUE(n.wave <= CHIRP_NOISE);
+      totalMs += n.durationMs;
     }
-    uint16_t signature = profile.notes[2].frequency;
-    EXPECT_TRUE(dex == 1 || signature != previousSignature);
-    previousSignature = signature;
+    EXPECT_TRUE(totalMs <= 700);
+    EXPECT_EQ(chirpSignature(dex), chirpSignature(dex));
+    signatures.push_back(chirpSignature(dex));
   }
+  std::sort(signatures.begin(), signatures.end());
+  size_t distinct = std::unique(signatures.begin(), signatures.end()) - signatures.begin();
+  EXPECT_TRUE(distinct >= 370);
   SpeciesChirpProfile invalid{};
   EXPECT_TRUE(!speciesChirpProfile(0, &invalid));
   EXPECT_TRUE(!speciesChirpProfile(DEX_COUNT + 1, &invalid));
   EXPECT_TRUE(!speciesChirpProfile(25, nullptr));
+}
+
+static void testSpeciesChirpReflectsTypeSizeAndStage() {
+  // Normal type: Snorlax (heavy) sounds lower than Rattata (light).
+  EXPECT_TRUE(chirpMeanPitch(143) < chirpMeanPitch(19));
+
+  SpeciesChirpProfile electric{}, rock{}, water{};
+  speciesChirpProfile(25, &electric);   // Pikachu: vibrato
+  speciesChirpProfile(74, &rock);       // Geodude: noise burst
+  speciesChirpProfile(7, &water);       // Squirtle: falling glides
+  EXPECT_TRUE(electric.notes[0].vibratoDepth > 0);
+  EXPECT_EQ(rock.notes[0].wave, CHIRP_NOISE);
+  EXPECT_TRUE(water.notes[0].slide < 0);
+
+  // Evolution stages: longer phrase.
+  SpeciesChirpProfile basic{}, finalForm{};
+  speciesChirpProfile(4, &basic);       // Charmander
+  speciesChirpProfile(6, &finalForm);   // Charizard
+  EXPECT_TRUE(finalForm.count > basic.count);
+}
+
+static void testPetVoiceCueFollowsState() {
+  Pet pet = hatchedPet(25);
+  pet.fullness = pet.joy = pet.energy = pet.hygiene = 100;
+  EXPECT_EQ(pet.voiceCue(), VOICE_HAPPY);
+  pet.joy = 60;
+  EXPECT_EQ(pet.voiceCue(), VOICE_NONE);
+  pet.hygiene = 10;
+  EXPECT_EQ(pet.voiceCue(), VOICE_SAD);
+  pet.energy = 10;
+  EXPECT_EQ(pet.voiceCue(), VOICE_SLEEPY);
+  pet.fullness = 10;
+  EXPECT_EQ(pet.voiceCue(), VOICE_HUNGRY);
+  pet.sleeping = true;
+  EXPECT_EQ(pet.voiceCue(), VOICE_NONE);
+  Pet egg;
+  EXPECT_EQ(egg.voiceCue(), VOICE_NONE);
 }
 
 static void testPetInteractionCooldownAndPersonalityBonus() {
@@ -1232,6 +1308,8 @@ int main() {
   testDexRewardsApplyOnceAndCap();
   testCollectionRanksAndFrameSelection();
   testSpeciesChirpProfilesAreValidAndIndividual();
+  testSpeciesChirpReflectsTypeSizeAndStage();
+  testPetVoiceCueFollowsState();
   testPetInteractionCooldownAndPersonalityBonus();
   testNewPetResetsInteractionAndDecisionDeferrals();
   testLevelCapsAtOneHundred();

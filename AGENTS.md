@@ -12,6 +12,7 @@ Maintenance rule: when firmware behavior or the save format changes, say so in t
 - `.github/instructions/*.instructions.md`: conventions per path, loaded automatically for matching files.
 - `.github/skills/`: `emulator`, `firmware-development`, `web-installer`. Activate the matching skill when you work in that domain.
 - `.github/copilot-instructions.md`: language and review focus.
+- `ROADMAP.md`: planned and parked work with the reasoning; update it when a plan changes or ships.
 - `AI_HANDOFF.md` (German, long) holds the version chronicle and architecture notes; read it only when you need history. `progress.md` and `HOENN_WALK_LOCAL.md` are public-facing status notes. `CHANGELOG.md` lists what this fork changes versus upstream.
 
 ## Command execution

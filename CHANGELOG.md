@@ -28,6 +28,10 @@ plain version.
 
 ## [Unreleased]
 
+### Fixed
+
+- Short sounds (taps, menu, attacks, hits) were inaudible on the board: every sound now starts after a short run of silence so the amplifier has settled, the shortest sounds are a bit longer (the tap is a two-note blip), the Heart sound now plays all three of its notes, and the Interface and Game volume test sounds are longer, clearer phrases.
+
 ## [1.0.0] - 2026-11-27
 
 ### Added

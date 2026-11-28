@@ -98,6 +98,11 @@ static const uint8_t SFX_CATEGORY[] = {
   VOLCAT_PET,    // PET_SAD
   VOLCAT_PET,    // PET_PURR
 };
+// The test sound of each category slider (Volume page 2): a clearly audible sound of that
+// category, not a blip. Interface: the three-note game-start phrase; game and battle: the
+// battle-win jingle.
+static const uint8_t SFX_TEST_FOR_CAT[] = { SFX_PET_HAPPY, SFX_GAME_START, SFX_BATTLE_WIN, SFX_LEVEL };
+
 static_assert(sizeof(SFX_CATEGORY) == SFX_COUNT, "every Sfx id needs exactly one loudness category");
 
 // Master loudness times category loudness (both 0..100); never above the base.

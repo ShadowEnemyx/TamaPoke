@@ -5008,10 +5008,9 @@ bool settingsSliderTouch(bool pressed, int16_t x, int16_t y) {
   if (sliderDrag == 2) {
     saveBrightPct();
   } else {
-    static const uint8_t testSfx[VOLCAT_COUNT] = { SFX_PET_HAPPY, SFX_TAP, SFX_ATTACK_HEAVY, SFX_LEVEL };
     audioSaveVolume();
     if (sliderDrag == 1) sfxPlayTest(SFX_LEVEL, true);  // master: independent of the categories
-    else sfxPlayTest(testSfx[sliderDrag - 3]);          // a sound that belongs to that category
+    else sfxPlayTest(SFX_TEST_FOR_CAT[sliderDrag - 3]);          // a sound that belongs to that category
   }
   sliderDrag = 0;
   clockDirty = true;

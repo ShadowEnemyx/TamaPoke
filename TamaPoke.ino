@@ -1122,8 +1122,10 @@ void handleTouch() {
   if (sackOpen) {
     if (pressed && !wasPressed) {
       lastInteract = millis();
-      if (y < 72) sackOpen = false;  // tocar arriba = abandonar
-      else sackTap();
+      if (gameCloseHit(y)) sackOpen = false;  // tap the top strip (chip) = leave
+      else if (sackOverUntil) {  // result screen: a tap ends it after the short protection
+        if (gameResultSkippable(millis(), sackOverUntil, SACK_RESULT_MS, GAME_RESULT_PROTECT_MS)) sackOverUntil = millis();
+      } else sackTap();
     }
     wasPressed = pressed;
     return;
@@ -1146,12 +1148,12 @@ void handleTouch() {
       gameTap(x, y);         // ball: cuenta al tocar, no al soltar
       swallowGesture = true; // evita doble tap al levantar el dedo
     } else if (!swallowGesture && gameOpen && gameMode == 1) {
-      catchTap(x, y);        // juego de reflejos: cuenta al tocar, no al soltar
+      gameTap(x, y);         // catch (reflex): counts on touch, not release; gameTap handles result skipping
       swallowGesture = true; // evita doble tap al levantar el dedo
     } else if (!swallowGesture && gameOpen && (gameMode == 6 || gameMode == 8)) {
       gameTap(x, y);         // fishing / rhythm: the timing counts from the touch, not the release
       swallowGesture = true;
-    } else if (!swallowGesture && gameOpen && gameMode == 7 && y >= 72) {
+    } else if (!swallowGesture && gameOpen && gameMode == 7 && !gameCloseHit(y)) {
       tiltTouchOn = true;    // tilt: a finger on the plate steers when there is no IMU
       tiltTouchX = x;
       tiltTouchY = y;
@@ -1672,6 +1674,19 @@ uint16_t lerp565(uint16_t a, uint16_t b, int i, int n) {
 
 void flushStampedFrame() {
   gfx->flush();
+}
+
+// Small, subtle close chip at the top centre of the minigames and the sack; the tap area is
+// the whole top strip (gameCloseHit, nav_ui.h), the chip only shows where it is.
+void drawGameCloseChip() {
+  bool night = sceneHour() < 6 || sceneHour() >= 20;
+  uint16_t col = lerp565(night ? UI_INK_NIGHT : UI_INK, night ? UI_BG_NIGHT : UI_BG_DAY, 7, 16);
+  gfx->drawRoundRect(GAME_CLOSE_CHIP_X, GAME_CLOSE_CHIP_Y, GAME_CLOSE_CHIP_W, GAME_CLOSE_CHIP_H, 6, col);
+  int cx = GAME_CLOSE_CHIP_X + GAME_CLOSE_CHIP_W / 2, cy = GAME_CLOSE_CHIP_Y + GAME_CLOSE_CHIP_H / 2;
+  gfx->drawLine(cx - 5, cy - 4, cx + 5, cy + 4, col);
+  gfx->drawLine(cx - 5, cy + 4, cx + 5, cy - 4, col);
+  gfx->drawLine(cx - 4, cy - 4, cx + 6, cy + 4, col);
+  gfx->drawLine(cx - 4, cy + 4, cx + 6, cy - 4, col);
 }
 
 // Thin, low-contrast chevrons that show where a swipe works (see nav_ui.h). Static, drawn
@@ -2550,8 +2565,12 @@ int ballHitRadius() {
 }
 
 void gameTap(int16_t x, int16_t y) {
+  if (gameOverUntil) {  // result screen: after the short protection a tap returns (rewards were already applied)
+    if (gameResultSkippable(millis(), gameOverUntil, GAME_RESULT_MS, GAME_RESULT_PROTECT_MS)) gameOverUntil = millis();
+    return;
+  }
   if (gameMode == 7) {
-    if (!gameOverUntil && y < 72) { gameOpen = false; sfxPlay(SFX_TAP); }  // the plate itself is steered by tilt or drag
+    if (!gameOverUntil && gameCloseHit(y)) { gameOpen = false; sfxPlay(SFX_TAP); }  // the plate itself is steered by tilt or drag
     return;
   }
   if (gameMode == 8) {
@@ -2583,7 +2602,7 @@ void gameTap(int16_t x, int16_t y) {
     return;
   }
   if (gameOverUntil) return;
-  if (y < 72) {  // tocar la cabecera = abandonar sin premio
+  if (gameCloseHit(y)) {  // top strip (chip) = leave without a reward
     gameOpen = false;
     sfxPlay(SFX_TAP);
     return;
@@ -2614,12 +2633,12 @@ void finishCatchGame() {
   gameNewHi = (gameScore > pet.catchHi);
   gameGain = pet.applyCatchResult(gameScore);
   sfxPlay(gameNewHi && gameScore > 0 ? SFX_MEDAL : SFX_LEVEL);
-  gameOverUntil = millis() + 4000;
+  gameOverUntil = millis() + GAME_RESULT_MS;
 }
 
 void catchTap(int16_t x, int16_t y) {
   if (gameOverUntil) return;
-  if (y < 72) { gameOpen = false; sfxPlay(SFX_TAP); return; }
+  if (gameCloseHit(y)) { gameOpen = false; sfxPlay(SFX_TAP); return; }
   int dx = x - catchX, dy = y - catchY;
   if (dx * dx + dy * dy <= 52 * 52) {
     gameScore++;
@@ -2640,7 +2659,7 @@ void finishMemoGame() {
   gameNewHi = (memoRounds > pet.memoHi);
   gameGain = pet.applyMemoResult(memoRounds);
   sfxPlay(gameNewHi && memoRounds > 0 ? SFX_MEDAL : SFX_LEVEL);
-  gameOverUntil = millis() + 4000;
+  gameOverUntil = millis() + GAME_RESULT_MS;
 }
 
 int memoPadAt(int16_t x, int16_t y) {
@@ -2659,7 +2678,7 @@ void memoPadSound(uint8_t pad) {
 
 void memoTap(int16_t x, int16_t y) {
   if (gameOverUntil) return;
-  if (y < 72) { gameOpen = false; sfxPlay(SFX_TAP); return; }
+  if (gameCloseHit(y)) { gameOpen = false; sfxPlay(SFX_TAP); return; }
   if (memoShowing || memoFailUntil || deadlineActive(millis(), memoTurnUntil)) return;
   int pad = memoPadAt(x, y);
   if (pad < 0) return;
@@ -2688,12 +2707,12 @@ void finishCleanGame() {
   gameNewHi = (gameScore > pet.cleanHi);
   gameGain = pet.applyCleanResult(gameScore);
   sfxPlay(gameNewHi && gameScore > 0 ? SFX_MEDAL : SFX_LEVEL);
-  gameOverUntil = millis() + 4000;
+  gameOverUntil = millis() + GAME_RESULT_MS;
 }
 
 void cleanTap(int16_t x, int16_t y) {
   if (gameOverUntil) return;
-  if (y < 72) { gameOpen = false; sfxPlay(SFX_TAP); return; }
+  if (gameCloseHit(y)) { gameOpen = false; sfxPlay(SFX_TAP); return; }
   for (uint8_t i = 0; i < 4; i++) {
     if (!cleanAlive[i]) continue;
     int dx = x - cleanX[i], dy = y - cleanY[i];
@@ -2716,12 +2735,12 @@ void finishTypeGame() {
   gameNewHi = (gameScore > pet.typeHi);
   gameGain = pet.applyTypeResult(gameScore);
   sfxPlay(gameNewHi && gameScore > 0 ? SFX_MEDAL : SFX_LEVEL);
-  gameOverUntil = millis() + 4000;
+  gameOverUntil = millis() + GAME_RESULT_MS;
 }
 
 void typeTap(int16_t x, int16_t y) {
   if (gameOverUntil) return;
-  if (y < 72) { gameOpen = false; sfxPlay(SFX_TAP); return; }
+  if (gameCloseHit(y)) { gameOpen = false; sfxPlay(SFX_TAP); return; }
   int idx = -1;
   for (int i = 0; i < 3; i++) {
     int by = 210 + i * 60;
@@ -2747,12 +2766,12 @@ void finishLanesGame() {
   gameNewHi = (gameScore > pet.laneHi);
   gameGain = pet.applyLaneResult(gameScore);
   sfxPlay(gameNewHi && gameScore > 0 ? SFX_MEDAL : SFX_LEVEL);
-  gameOverUntil = millis() + 4000;
+  gameOverUntil = millis() + GAME_RESULT_MS;
 }
 
 void lanesTap(int16_t x, int16_t y) {
   if (gameOverUntil) return;
-  if (y < 72) { gameOpen = false; sfxPlay(SFX_TAP); return; }
+  if (gameCloseHit(y)) { gameOpen = false; sfxPlay(SFX_TAP); return; }
   uint8_t lane = x < 183 ? 0 : (x < 283 ? 1 : 2);
   if (lane == lanes.lane) {
     if (lanesShield(lanes)) sfxPlay(SFX_MEMO_STEP);
@@ -2877,6 +2896,7 @@ void renderLanesGame() {
   gfx->setTextColor(lanes.cooldownMs ? UI_TRACK : ink);
   gfx->setCursor(CX - strlen(T(S_LANE_SHIELD)) * 6, 416);
   gfx->print(T(S_LANE_SHIELD));
+  drawGameCloseChip();
   flushStampedFrame();
 }
 
@@ -2887,7 +2907,7 @@ void finishFishGame() {
   gameNewHi = (gameScore > pet.fishHi);
   gameGain = pet.applyFishResult(gameScore);
   sfxPlay(gameNewHi && gameScore > 0 ? SFX_MEDAL : SFX_LEVEL);
-  gameOverUntil = millis() + 4000;
+  gameOverUntil = millis() + GAME_RESULT_MS;
 }
 
 void fishResultSound(uint8_t result) {
@@ -2911,7 +2931,7 @@ bool fishAdvance() {
 
 void fishGameTap(int16_t x, int16_t y) {
   if (gameOverUntil) return;
-  if (y < 72) { gameOpen = false; sfxPlay(SFX_TAP); return; }
+  if (gameCloseHit(y)) { gameOpen = false; sfxPlay(SFX_TAP); return; }
   fishAdvance();
   uint8_t before = fish.phase;
   fishTap(fish);
@@ -3005,6 +3025,7 @@ void renderFishGame() {
     gfx->setCursor(104, 250);
     gfx->print("!");
   }
+  drawGameCloseChip();
   flushStampedFrame();
 }
 
@@ -3015,7 +3036,7 @@ void finishTiltGame() {
   gameNewHi = (gameScore > pet.tiltHi);
   gameGain = pet.applyTiltResult(gameScore);
   sfxPlay(gameNewHi && gameScore > 0 ? SFX_MEDAL : SFX_LEVEL);
-  gameOverUntil = millis() + 4000;
+  gameOverUntil = millis() + GAME_RESULT_MS;
 }
 
 void renderTiltGame() {
@@ -3113,6 +3134,7 @@ void renderTiltGame() {
     gfx->setCursor(CX - (int)strlen(T(S_TILT_RECENTER)) * 6, 420);
     gfx->print(T(S_TILT_RECENTER));
   }
+  drawGameCloseChip();
   flushStampedFrame();
 }
 
@@ -3126,13 +3148,13 @@ void finishRhythmGame() {
   gameNewHi = (gameScore > pet.rhythmHi);
   gameGain = pet.applyRhythmResult(gameScore);
   sfxPlay(gameNewHi && gameScore > 0 ? SFX_MEDAL : SFX_LEVEL);
-  gameOverUntil = millis() + 4000;
+  gameOverUntil = millis() + GAME_RESULT_MS;
 }
 
 // The judgement uses the time of the touch event, not the frame time.
 void rhythmGameTap(int16_t x, int16_t y) {
   if (gameOverUntil) return;
-  if (y < 72) { gameOpen = false; sfxPlay(SFX_TAP); return; }
+  if (gameCloseHit(y)) { gameOpen = false; sfxPlay(SFX_TAP); return; }
   uint8_t lane = x < 183 ? 0 : (x < 283 ? 1 : 2);
   uint8_t j = rhythmTap(rhythm, lane, millis() - rhythmStartMs);
   if (j != RHY_NONE) sfxPlay((uint8_t)(SFX_MEMO_PAD_0 + lane));
@@ -3193,6 +3215,7 @@ void renderRhythmGame() {
     if (rhythm.lastJudge != RHY_J_MISS) gfx->fillCircle(LANE_X[rhythm.lastLane], RHY_LINE_Y, 24, UI_WHITE);
   }
   drawGamePet(CX, 410, rhythm.combo >= 10 && pmd.has(PMD_HOP) ? PMD_HOP : PMD_IDLE, 2);
+  drawGameCloseChip();
   flushStampedFrame();
 }
 
@@ -3226,7 +3249,7 @@ void stepGame() {
       gameNewHi = (gameScore > pet.gameHi);
       pet.playResult(gameScore);  // actualiza el record y da felicidad
       sfxPlay(gameNewHi && gameScore > 0 ? SFX_MEDAL : SFX_LEVEL);
-      gameOverUntil = millis() + 4000;
+      gameOverUntil = millis() + GAME_RESULT_MS;
     } else {
       respawnBall();
       sfxPlay(SFX_BALL_MISS);
@@ -3305,7 +3328,7 @@ void renderSack() {
     sackNewHi = (sackHits > pet.strHi);
     sackGain = pet.trainStrength(sackHits);
     sfxPlay(sackNewHi ? SFX_MEDAL : SFX_PLAY);
-    sackOverUntil = now + 3500;
+    sackOverUntil = now + SACK_RESULT_MS;
     flushStampedFrame();
     return;
   }
@@ -3339,6 +3362,7 @@ void renderSack() {
   gfx->fillRoundRect(CX - bw / 2, 350, bw, 16, 5, UI_TRACK);
   if (fw > 2) gfx->fillRoundRect(CX - bw / 2, 350, fw, 16, 5, UI_BAR_OK);
 
+  drawGameCloseChip();
   flushStampedFrame();
 }
 
@@ -3444,6 +3468,7 @@ void renderCatchGame() {
   if (fw > 2) gfx->fillRoundRect(CX - bw / 2, 362, fw, 16, 5, UI_BAR_OK);
   uint32_t ht = millis() - hitTime;
   if (hitTime && ht < 220) gfx->drawCircle((int)hitX, (int)hitY, 42 + ht / 8, UI_BAR_WARN);
+  drawGameCloseChip();
   flushStampedFrame();
 }
 
@@ -3525,6 +3550,7 @@ void renderMemoGame() {
   gfx->setTextSize(2);
   gfx->setCursor(CX - (int)strlen(phase) * 6, 234);
   gfx->print(phase);
+  drawGameCloseChip();
   flushStampedFrame();
 }
 
@@ -3575,6 +3601,7 @@ void renderCleanGame() {
   if (fw > 2) gfx->fillRoundRect(CX - bw / 2, 362, fw, 16, 5, UI_BAR_OK);
   uint32_t ht = millis() - hitTime;
   if (hitTime && ht < 220) gfx->drawCircle((int)hitX, (int)hitY, 42 + ht / 8, UI_BAR_OK);
+  drawGameCloseChip();
   flushStampedFrame();
 }
 
@@ -3636,6 +3663,7 @@ void renderTypeGame() {
   if (fw < 0) fw = 0;
   gfx->fillRoundRect(CX - bw / 2, 392, bw, 14, 5, UI_TRACK);
   if (fw > 2) gfx->fillRoundRect(CX - bw / 2, 392, fw, 14, 5, UI_BAR_OK);
+  drawGameCloseChip();
   flushStampedFrame();
 }
 
@@ -3761,6 +3789,7 @@ void renderGame() {
   // la pokeball
   drawMap(SPR_ICON_PLAY, 16, (int)ballX - 24, (int)ballY - 24, 3, false);
 
+  drawGameCloseChip();
   flushStampedFrame();
 }
 

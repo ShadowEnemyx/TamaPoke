@@ -85,6 +85,24 @@ static void testBattleHitZones() {
   EXPECT_TRUE(battleResultHit(233, 330, false) == -1);
 }
 
+static void testGameCloseAndResultSkip() {
+  EXPECT_TRUE(gameCloseHit(0) && gameCloseHit(71) && !gameCloseHit(72) && !gameCloseHit(300));
+  EXPECT_TRUE(rectInsideCircle(GAME_CLOSE_CHIP_X, GAME_CLOSE_CHIP_Y, GAME_CLOSE_CHIP_W, GAME_CLOSE_CHIP_H, 228));
+  EXPECT_TRUE(GAME_CLOSE_CHIP_Y + GAME_CLOSE_CHIP_H <= 26);  // clear of the score (drawn from y 26)
+  // a 4 s result that ends at t=10000: protected for the first second, then a tap closes it
+  const uint32_t until = 10000;
+  EXPECT_TRUE(!gameResultSkippable(6000, until, GAME_RESULT_MS, GAME_RESULT_PROTECT_MS));   // result just started
+  EXPECT_TRUE(!gameResultSkippable(6999, until, GAME_RESULT_MS, GAME_RESULT_PROTECT_MS));
+  EXPECT_TRUE(gameResultSkippable(7000, until, GAME_RESULT_MS, GAME_RESULT_PROTECT_MS));
+  EXPECT_TRUE(gameResultSkippable(9999, until, GAME_RESULT_MS, GAME_RESULT_PROTECT_MS));
+  EXPECT_TRUE(!gameResultSkippable(10000, until, GAME_RESULT_MS, GAME_RESULT_PROTECT_MS));  // already over
+  // millis() wrap: the result straddles 2^32
+  const uint32_t wrapUntil = 2000;  // started at 2^32 - 2000
+  EXPECT_TRUE(!gameResultSkippable(0xFFFFFFFFu - 1500u, wrapUntil, GAME_RESULT_MS, GAME_RESULT_PROTECT_MS));
+  EXPECT_TRUE(gameResultSkippable(100, wrapUntil, GAME_RESULT_MS, GAME_RESULT_PROTECT_MS));
+  EXPECT_TRUE(SACK_RESULT_MS > GAME_RESULT_PROTECT_MS && GAME_RESULT_MS > GAME_RESULT_PROTECT_MS);
+}
+
 static void testWindowedDots() {
   PageDots d = windowedDots(0, 5, 9);  // fits: plain dots
   EXPECT_TRUE(d.first == 0 && d.count == 5 && !d.moreBefore && !d.moreAfter);
@@ -183,6 +201,7 @@ int main() {
   testPageStepClamps();
   testGalleryBackTarget();
   testWindowedDots();
+  testGameCloseAndResultSkip();
   testBattleButtonsInsideCircle();
   testBattleHitZones();
   testEvoChooserHit();

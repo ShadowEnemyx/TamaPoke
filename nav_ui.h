@@ -137,3 +137,23 @@ inline int battleResultHit(int x, int y, bool catchOffered) {
   if (!catchOffered) return 2;
   return x < 233 ? 0 : 1;
 }
+
+// ---- minigame / sack close control and result skipping ----
+#define GAME_CLOSE_STRIP_H 72     // a tap above this y leaves the game (the drawn chip marks it)
+#define GAME_CLOSE_CHIP_X 211     // visible chip, 44x18 at the top centre (clear of the score below)
+#define GAME_CLOSE_CHIP_Y 8
+#define GAME_CLOSE_CHIP_W 44
+#define GAME_CLOSE_CHIP_H 18
+#define GAME_RESULT_MS 4000          // how long a minigame result screen stays (unchanged)
+#define SACK_RESULT_MS 3500
+#define GAME_RESULT_PROTECT_MS 1000  // a result screen ignores taps for this long, then a tap closes it
+
+inline bool gameCloseHit(int y) { return y < GAME_CLOSE_STRIP_H; }
+
+// A result screen lasts totalMs (until = its end); a tap closes it once protectMs have passed.
+// Wrap-safe (millis() arithmetic); false when the result has already ended.
+inline bool gameResultSkippable(uint32_t now, uint32_t until, uint32_t totalMs, uint32_t protectMs) {
+  uint32_t elapsed = now - (until - totalMs);
+  int32_t left = (int32_t)(until - now);
+  return left > 0 && elapsed >= protectMs;
+}

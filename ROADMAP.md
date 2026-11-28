@@ -59,17 +59,15 @@ Shipped (0.2.0): the audit, subtle swipe chevrons (main screen, cards, Pokedex g
 a visible back button and a windowed page indicator in the Pokedex (a vertical swipe also goes one level
 back; a detail opened from the Box returns to the Box), the evolution-chooser hit-test fix, a keyboard
 cancel, the starter back button, swipes and the hold-to-release blocked under prompts, the Time page cancel
-hint, and keyboard/help buttons moved inside the round edge.
+hint, keyboard/help buttons moved inside the round edge, battle buttons inside the round edge, a visible
+close chip in the minigames and the sack, and result screens that a tap dismisses after one second.
 
 Open:
 
-- Battle result, catch and leave buttons still have corners under the bezel (changing them means re-laying
-  out the battle result screen).
-- Minigames and the sack still quit through an invisible tap in the top strip (where the score is drawn),
-  and result screens cannot be skipped for 4 s.
-- Pokedex detail view has no chevron hint and no previous/next species swipe; the region/filter chips are
-  only 18 px high.
-- Cards, settings and the Pokedex always reopen on their first page.
+- Pokedex detail view: swipe between species (it only goes back today) and a chevron hint there.
+- Cards, settings and the Pokedex always reopen on their first page; remember the last page.
+- The Pokedex region/filter chips are only 18 px high; the top-left battle names and HP bars still start
+  close to the bezel.
 - *Hardware check:* hint visibility on the AMOLED, touch targets near the round bezel, the new keyboard
   and help positions, the swipe close in the Pokedex.
 

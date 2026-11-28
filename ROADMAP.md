@@ -22,10 +22,10 @@ Use this section to pick the work up in a fresh session. The plans and reasoning
 in `AGENTS.md`; `AI_HANDOFF.md` is German history and stays as it is.
 
 **State of the code.**
-- Branch `feature/liveliness`, about 50 signed commits ahead of `johan`, never pushed. Fork version
-  `1.0.0` (`FW_VERSION` in `TamaPoke.ino`), unreleased: `CHANGELOG.md` has the `[1.0.0]` section and an
-  empty `[Unreleased]`. Pushing, merging into `johan` (CI then deploys Pages), tagging `johan-v1.0.0` and
-  any GitHub release are the owner's job.
+- Work is on `feature/liveliness`, ahead of `johan`; check `git status` and `git log johan..HEAD` for the
+  current state. Fork version `1.0.0` (`FW_VERSION` in `TamaPoke.ino`) is unreleased;
+  `CHANGELOG.md` has a `[1.0.0]` section and later entries under `[Unreleased]`. Pushing, merging into
+  `johan` (CI then deploys Pages), tagging `johan-v1.0.0` and any GitHub release are the owner's job.
 - 1.0.0 deliberately breaks saves (`savever` / `SAVE_FORMAT`): the first install needs **Erase device on**,
   the README, the changelog and the generated installer page say so. Later 1.x versions keep saves.
 - Everyday loop: `make test`, `make build && make server` (the same page as GitHub Pages, flash with
@@ -37,30 +37,36 @@ in `AGENTS.md`; `AI_HANDOFF.md` is German history and stays as it is.
 **Confirmed on the board by the owner.** Brightness and volume sliders, fps with the new scenery,
 species chirps and mood sounds, the sound test samples (after the amp lead-in fix), the tilt game
 (axes and difficulty after two fixes), swipe chevrons, battle screens, the first guide pages and the
-Adventure hub flow ("the rest works").
+Adventure hub flow. The owner completed a trip and liked the route, chest, final badge and consistent
+pager navigation; they also liked the power-save explanation and button labels.
 
-**Not explicitly reported yet** (treat as unverified): the latest badge look (translucent, aligned),
-the icon pages of the guide, Lanes, Fishing and Rhythm feel, the Pokedex swipe-close, keyboard cancel,
-the card layout fixes, graveyard and wild residents on real hardware, heap and PSRAM over a long run
-(`HEALTH`), SD read time on a biome change.
+**Not explicitly reported yet** (treat as unverified): seeing a claimed Adventure reward in the bag
+on the board, the icon pages of the guide, Lanes, Fishing and Rhythm feel, the Pokedex swipe-close,
+keyboard cancel, graveyard and wild residents on real hardware, heap and PSRAM over a long run
+(`HEALTH`), SD read time on a biome change. The reported missing reward followed a flash with
+**Erase device on**, which erased the bag; a headless emulator trip placed its reward in the bag.
 
 **Known loose ends.**
 - Dead code left after Adventure phase 1: strings `S_EXPEDITION`, `S_EXP_HUD_*`, `S_INVENTORY`,
   `S_EXP_IN_FMT`, `S_STEPS`, and `Pet::expeditionHudState` with its tests.
 - The find icons on the destination pages omit training tokens for coast and forest, although a token can
   roll anywhere (training-chance roll) and the walk bonus can be a token.
+- The Medals card has chips partly clipped by the round bezel; this predates the shared pager.
 - Non-English languages are best effort and have not been layout-reviewed (policy in `AGENTS.md`).
 - Open UI items are listed under "Navigation and UX sweep".
 
-**Suggested order.** (1) Owner flashes and reports on the unverified list. (2) Adventure phase 2, the
-story while away, type fit and provisions. (3) Phase 3: treasures, the 24 gym badges (generator script and
-attribution first) and new destinations. (4) The jukebox with the briefs and unlocks below, then music in
-Rhythm tap. (5) The garden. (6) Phase 4 and pruning the older minigames.
+**Suggested order.** (1) Finish phase 1 checks, especially claiming a reward and seeing it in the bag
+on the board; address the two Adventure loose ends above. (2) Adventure phase 2: the story while away,
+type fit and provisions. (3) Phase 3: treasures, the 24 gym badges (generator script and attribution
+first) and new destinations. (4) The jukebox with the briefs and unlocks below, then music in Rhythm
+tap. (5) The garden. (6) Phase 4 and pruning the older minigames. Other hardware checks remain open
+independently.
 
 **Working notes.**
 - A fresh session per feature is much cheaper than one long session: everything needed is in the repo.
-- Hand each task to a developer agent with the acceptance criteria and ask for one signed commit; ask for
-  English screenshots only, and a cheaper model for small text or layout tasks.
+- Use English screenshots only for layout checks; other languages are best effort. Commit only when
+  the owner asks, and sign every commit.
+- Headless emulator taps cannot script swipes; a supported swipe option could make future UI checks easier.
 - The bitmap font cannot be rotated, strings are ASCII, and every new string needs all six language
   entries (`make test` checks it).
 
@@ -103,8 +109,7 @@ latency (Rhythm, Lanes, Fishing), swipe recognition, frame rate.
 
 ### Navigation and UX sweep
 
-Navigation is inconsistent: sometimes you swipe, sometimes you tap buttons, and it is not visible where
-swiping works. The Pokedex can be swiped through but closing it means swiping all the way back.
+The sweep makes swipe and button navigation consistent while showing where swiping works.
 
 Shipped (1.0.0): the audit, subtle swipe chevrons (main screen, cards, Pokedex grid, settings and help),
 a visible back button and a windowed page indicator in the Pokedex (a vertical swipe also goes one level
@@ -112,6 +117,10 @@ back; a detail opened from the Box returns to the Box), the evolution-chooser hi
 cancel, the starter back button, swipes and the hold-to-release blocked under prompts, the Time page cancel
 hint, keyboard/help buttons moved inside the round edge, battle buttons inside the round edge, a visible
 close chip in the minigames and the sack, and result screens that a tap dismisses after one second.
+The Pokédex grid, cards, Adventure, settings, guide and minigame picker now share previous / X / next
+buttons and page dots; a swipe right from the first Pokédex page still closes it. The time page has
+a separate APPLY button; X and vertical swipes cancel clock edits. The brightness page explains
+PWR SAVE ON/OFF. The owner liked the navigation and the clarification.
 
 Open:
 
@@ -119,6 +128,7 @@ Open:
 - Cards, settings and the Pokedex always reopen on their first page; remember the last page.
 - The Pokedex region/filter chips are only 18 px high; the top-left battle names and HP bars still start
   close to the bezel.
+- The Medals card chips are partly clipped by the round bezel.
 - *Hardware check:* hint visibility on the AMOLED, touch targets near the round bezel, the new keyboard
   and help positions, the swipe close in the Pokedex.
 
@@ -153,8 +163,8 @@ is agreed; the sections below describe the whole plan and mark what is already b
 min, energy cost 12 / 20 / 32). The single reward item is rolled when the trip starts; after the timer
 you collect it. Four item kinds (snack, energy tonic, care kit, train token), at most 3 of each. Walking
 1000 / 500 / 250 steps during the trip adds one bonus item. Each site gives a "seal" the first time
-(the Hoenn explorer medal). It is buried in the card pages, the state is a tiny HUD icon and the whole
-trip is: choose, wait, receive one item.
+(the Hoenn explorer medal). The Adventure hub holds the destinations, trip, bag and journal; the main
+screen badge shows whether the pet is ready to go, away or back.
 
 **Name.** The feature is called **Adventure** in the UI (badge, hub, guide, strings). The code, the saved
 fields, the seals and the medal keep their `expedition` names so saves and history stay untouched. What
@@ -166,8 +176,8 @@ and open a chest with a small collection of finds when it comes back. No walking
 
 #### 1. Entry: the Adventure badge (idea from crenberries428)
 
-A small tilted tab at the top left, in the place of today's step counter (the counter moves into the
-hub). It has three looks: **idle** (compass, "ADVENTURE"), **away** (a progress ring with the time left)
+A translucent tab nested into the top-left bezel, in the place of the step counter (the counter moved into
+the hub). It has three looks: **idle** (compass, "ADVENTURE"), **away** (a progress ring with the time left)
 and **ready** (a chest with a soft bounce, no sound spam). One tap opens the hub. It replaces the tiny
 HUD icon on the right edge and the deep card page. Steps stay visible as a small line in the hub.
 

@@ -5741,7 +5741,8 @@ static uint8_t adventureBadgeNow() {
 }
 
 bool inAdventureBadgeHit(int16_t x, int16_t y) {
-  return adventureBadgeNow() != ADV_BADGE_HIDDEN && advRectHit(ADV_BADGE_HIT, x, y);
+  bool cta = pet.wantEvolveButton() || pet.canRunawayNow() || pet.wantFarewellButton();
+  return adventureBadgeNow() != ADV_BADGE_HIDDEN && advBadgeHit(x, y, cta);
 }
 
 // Treasure chest from primitives, 14 x 12 units of s pixels with its top-left at (x, y).
@@ -5761,22 +5762,46 @@ void drawAdventureChest(int x, int y, int s, int lift) {
   }
 }
 
-// Compass from primitives: ring plus a diagonal needle (red tip).
-static void drawAdventureCompass(int cx, int cy) {
-  gfx->drawCircle(cx, cy, 7, UI_INK);
-  gfx->fillTriangle(cx + 5, cy - 5, cx + 2, cy + 2, cx - 2, cy - 2, UI_BAR_BAD);
-  gfx->fillTriangle(cx - 5, cy + 5, cx + 2, cy + 2, cx - 2, cy - 2, UI_INK);
+// Compass from primitives: double ring, tick marks and a diagonal needle (red tip).
+static void drawAdventureCompass(int cx, int cy, int r) {
+  gfx->drawCircle(cx, cy, r, UI_WHITE);
+  gfx->drawCircle(cx, cy, r - 1, UI_WHITE);
+  gfx->fillRect(cx - 1, cy - r + 2, 3, 4, UI_WHITE);
+  gfx->fillRect(cx - 1, cy + r - 5, 3, 4, UI_WHITE);
+  gfx->fillRect(cx - r + 2, cy - 1, 4, 3, UI_WHITE);
+  gfx->fillRect(cx + r - 5, cy - 1, 4, 3, UI_WHITE);
+  int n = r * 2 / 3, w = r / 4 + 1;
+  gfx->fillTriangle(cx + n, cy - n, cx + w, cy + w, cx - w, cy - w, UI_BAR_BAD);
+  gfx->fillTriangle(cx - n, cy + n, cx + w, cy + w, cx - w, cy - w, UI_WHITE);
 }
 
-// Progress ring: a track plus a clockwise arc from the top.
-static void drawAdventureRing(int cx, int cy, uint16_t permille, uint16_t col) {
-  gfx->drawCircle(cx, cy, 7, UI_TRACK);
-  gfx->drawCircle(cx, cy, 6, UI_TRACK);
-  int steps = (int)permille * 40 / 1000;
+// Progress ring: a 3 px track plus a clockwise arc from the top.
+static void drawAdventureRing(int cx, int cy, int r, uint16_t permille, uint16_t col) {
+  uint16_t track = C565(0x4a, 0x54, 0x6c);
+  for (int d = 0; d < 3; d++) gfx->drawCircle(cx, cy, r - d, track);
+  int steps = (int)permille * 72 / 1000;
   for (int k = 0; k < steps; k++) {
-    float a = -1.5707963f + k * 0.15707963f;
-    int px = cx + (int)lroundf(cosf(a) * 6.5f), py = cy + (int)lroundf(sinf(a) * 6.5f);
-    gfx->fillRect(px - 1, py - 1, 2, 2, col);
+    float a = -1.5707963f + k * 0.08726646f;
+    int px = cx + (int)lroundf(cosf(a) * (r - 1)), py = cy + (int)lroundf(sinf(a) * (r - 1));
+    gfx->fillRect(px - 1, py - 1, 3, 3, col);
+  }
+}
+
+// Small glyph of the destination inside the ring: waves, a volcano or a tree.
+static void drawAdventureSiteGlyph(int cx, int cy, uint8_t site) {
+  if (site == EXP_SITE_VOLCANO) {
+    gfx->fillTriangle(cx - 8, cy + 7, cx + 8, cy + 7, cx, cy - 7, UI_WHITE);
+    gfx->fillRect(cx - 2, cy - 7, 5, 3, UI_BAR_BAD);
+  } else if (site == EXP_SITE_FOREST) {
+    gfx->fillTriangle(cx - 7, cy + 2, cx + 7, cy + 2, cx, cy - 8, UI_WHITE);
+    gfx->fillTriangle(cx - 8, cy + 8, cx + 8, cy + 8, cx, cy - 2, UI_WHITE);
+    gfx->fillRect(cx - 1, cy + 8, 3, 3, UI_WHITE);
+  } else {
+    for (int i = 0; i < 3; i++) {
+      gfx->fillRect(cx - 8, cy - 6 + i * 6, 6, 2, UI_WHITE);
+      gfx->fillRect(cx - 2, cy - 4 + i * 6, 6, 2, UI_WHITE);
+      gfx->fillRect(cx + 4, cy - 6 + i * 6, 5, 2, UI_WHITE);
+    }
   }
 }
 
@@ -5785,33 +5810,40 @@ void drawAdventureBadge() {
   uint8_t state = adventureBadgeState(pet, nowEpoch, adventureOverlayUp());
   if (state == ADV_BADGE_HIDDEN) return;
 
-  const int bx = ADV_BADGE_X, ty = ADV_BADGE_Y, by = ADV_BADGE_Y + ADV_BADGE_H;
-  const int tl = bx + ADV_BADGE_SKEW, tr = bx + ADV_BADGE_W + ADV_BADGE_SKEW, br = bx + ADV_BADGE_W;
-  uint16_t accent = state == ADV_BADGE_READY ? UI_BAR_OK : state == ADV_BADGE_AWAY ? 0x4C98 : UI_INK;
-  gfx->fillTriangle(tl, ty, tr, ty, br, by, UI_WHITE);
-  gfx->fillTriangle(tl, ty, br, by, bx, by, UI_WHITE);
-  gfx->drawLine(tl, ty, tr, ty, accent);
-  gfx->drawLine(tr, ty, br, by, accent);
-  gfx->drawLine(br, by, bx, by, accent);
-  gfx->drawLine(bx, by, tl, ty, accent);
+  const AdvPoint *p = ADV_BADGE_POLY;
+  uint16_t accent = state == ADV_BADGE_READY ? UI_BAR_OK : state == ADV_BADGE_AWAY ? 0x4C98 : UI_BAR_WARN;
+  uint16_t fill = C565(0x14, 0x1c, 0x32), rim = C565(0xd8, 0xde, 0xea);
+  gfx->fillTriangle(p[0].x, p[0].y, p[1].x, p[1].y, p[2].x, p[2].y, fill);
+  gfx->fillTriangle(p[0].x, p[0].y, p[2].x, p[2].y, p[3].x, p[3].y, fill);
+  for (int i = 0; i < 4; i++) {  // thin light border, accent line along the top and bottom edges
+    const AdvPoint &a = p[i], &b = p[(i + 1) % 4];
+    gfx->drawLine(a.x, a.y, b.x, b.y, (i & 1) ? rim : accent);
+  }
+  gfx->drawLine(p[0].x, p[0].y + 1, p[1].x, p[1].y + 1, accent);
 
-  const int ix = bx + ADV_BADGE_SKEW / 2 + 13, iy = ty + ADV_BADGE_H / 2;
+  const int ix = ADV_BADGE_ICON_X, iy = ADV_BADGE_ICON_Y;
   char label[12];
   if (state == ADV_BADGE_AWAY) {
-    drawAdventureRing(ix, iy, adventureProgressPermille(pet, nowEpoch), accent);
+    drawAdventureRing(ix, iy, 19, adventureProgressPermille(pet, nowEpoch), accent);
+    drawAdventureSiteGlyph(ix, iy, pet.expeditionSite);
     adventureTimeLeftText(label, sizeof(label), adventureSecondsLeft(pet, nowEpoch));
   } else if (state == ADV_BADGE_READY) {
-    drawAdventureChest(ix - 7, iy - 6 - adventureBounce(millis()), 1, 0);
+    drawAdventureChest(ix - 20, iy - 12 - adventureBounce(millis()), 3, 0);
     snprintf(label, sizeof(label), "%s", T(S_EXP_READY));
   } else {
-    drawAdventureCompass(ix, iy);
+    drawAdventureCompass(ix, iy, 17);
     snprintf(label, sizeof(label), "%s", T(S_ADV_BADGE));
   }
-  gfx->setTextColor(UI_INK);
-  gfx->setTextSize(1);
-  int textX = ix + 11, room = (bx + ADV_BADGE_W + ADV_BADGE_SKEW / 2 - 4) - textX;
-  gfx->setCursor(textX + (room - (int)strlen(label) * 6) / 2, iy - 3);
+  uint8_t size = advBadgeTextSize((int)strlen(label));
+  int w = (int)strlen(label) * 6 * size, x = ADV_BADGE_TEXT_CX - w / 2;
+  gfx->setTextColor(UI_WHITE);
+  gfx->setTextSize(size);
+  gfx->setCursor(x, ADV_BADGE_TEXT_Y);
   gfx->print(label);
+  if (size == 1) {  // faux bold: the size-1 font is thin on the dark panel
+    gfx->setCursor(x + 1, ADV_BADGE_TEXT_Y);
+    gfx->print(label);
+  }
 }
 
 void renderExpeditionTrainChoice() {

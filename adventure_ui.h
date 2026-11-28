@@ -286,16 +286,47 @@ inline bool advRectHit(const AdvRect &r, int x, int y) {
   return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 }
 
-// Badge: a parallelogram tab, its top edge shifted right by ADV_BADGE_SKEW so the left side
-// follows the curve of the round panel. Bottom-left corner (ADV_BADGE_X, ADV_BADGE_Y + H);
-// the top edge sits just below the battery (y 12..23) and above the name row (y 52).
-#define ADV_BADGE_X 132
-#define ADV_BADGE_Y 26
-#define ADV_BADGE_W 88
-#define ADV_BADGE_H 22
-#define ADV_BADGE_SKEW 8
-// Touch target: much larger than the drawn tab (the area has no other action).
-static const AdvRect ADV_BADGE_HIT = { 96, 6, 140, 56 };
+// Badge: a large panel on the left edge of the upper-left quadrant, tilted about 22 degrees
+// along the bezel (a rotated rectangle, so a parallelogram-like quad; the circle edge may clip
+// its outer corner). The text stays upright like a sticker. Vertices in drawing order
+// top-left, top-right, bottom-right, bottom-left; x never goes below 0.
+struct AdvPoint {
+  int16_t x, y;
+};
+static const AdvPoint ADV_BADGE_POLY[4] = { { 30, 79 }, { 112, 112 }, { 82, 203 }, { 0, 170 } };
+// Content (upright): icon centre, text row centre x and top y. Idle text is 9 characters.
+#define ADV_BADGE_ICON_X 60
+#define ADV_BADGE_ICON_Y 120
+#define ADV_BADGE_TEXT_CX 58
+#define ADV_BADGE_TEXT_Y 150
+#define ADV_BADGE_TEXT_MAX_W 62  // widest text drawn (px); size 2 only when it fits, else size 1
+// Touch target: the tab plus a margin. While a call-to-action button (evolve, farewell, runaway)
+// is on screen, the lower part is cut off so those buttons (y >= 172) keep their touches.
+static const AdvRect ADV_BADGE_HIT = { 0, 66, 104, 140 };
+#define ADV_BADGE_HIT_CTA_H 108
+
+inline bool advBadgeHit(int x, int y, bool ctaShown) {
+  AdvRect r = ADV_BADGE_HIT;
+  if (ctaShown) r.h = ADV_BADGE_HIT_CTA_H;
+  return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+}
+
+// Text size for the badge label: 2 when its width fits ADV_BADGE_TEXT_MAX_W, else 1.
+inline uint8_t advBadgeTextSize(int chars) {
+  return chars * 12 <= ADV_BADGE_TEXT_MAX_W ? 2 : 1;
+}
+
+// Point inside the convex quad (any winding).
+inline bool advInsidePoly(const AdvPoint *p, int n, int x, int y) {
+  bool pos = false, neg = false;
+  for (int i = 0; i < n; i++) {
+    const AdvPoint &a = p[i], &b = p[(i + 1) % n];
+    long c = (long)(b.x - a.x) * (y - a.y) - (long)(b.y - a.y) * (x - a.x);
+    if (c > 0) pos = true;
+    if (c < 0) neg = true;
+  }
+  return !(pos && neg);
+}
 
 // True when the point lies inside the round panel with the given margin.
 inline bool advInsideCircle(int x, int y, int r) {

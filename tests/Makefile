@@ -6,7 +6,7 @@ BATTLE_TEST_OBJS = build/battle_tests.o build/battle.o
 
 .PHONY: test web-test clean
 
-test: build/pet_tests build/battle_tests build/idle_tests build/settings_tests build/minigame_tests build/help_tests build/sfx_tests build/scene_tests web-test
+test: build/pet_tests build/battle_tests build/idle_tests build/settings_tests build/minigame_tests build/help_tests build/sfx_tests build/scene_tests build/adventure_tests web-test
 	./build/pet_tests
 	./build/battle_tests
 	./build/idle_tests
@@ -15,6 +15,7 @@ test: build/pet_tests build/battle_tests build/idle_tests build/settings_tests b
 	./build/help_tests
 	./build/sfx_tests
 	./build/scene_tests
+	./build/adventure_tests
 
 web-test:
 	node web_serial_tests.mjs
@@ -84,6 +85,12 @@ build/sfx_tests: build/sfx_tests.o
 
 build/sfx_tests.o: sfx_tests.cpp ../sfx_synth.h ../settings_ui.h ../audio.h | build
 	$(CXX) $(CXXFLAGS) -c sfx_tests.cpp -o $@
+
+build/adventure_tests: build/adventure_tests.o build/pet.o build/species_chirp.o build/thumb_format.o build/audio_stub.o build/i18n.o
+	$(CXX) $(CXXFLAGS) build/adventure_tests.o build/pet.o build/species_chirp.o build/thumb_format.o build/audio_stub.o build/i18n.o -o $@
+
+build/adventure_tests.o: adventure_tests.cpp ../adventure_ui.h ../nav_ui.h ../pet.h ../i18n.h | build
+	$(CXX) $(CXXFLAGS) -c adventure_tests.cpp -o $@
 
 build/i18n.o: ../i18n.cpp ../i18n.h ../dex.h ../pet.h | build
 	$(CXX) $(CXXFLAGS) -Wno-error=extra -c ../i18n.cpp -o $@

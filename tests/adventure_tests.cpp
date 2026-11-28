@@ -1,0 +1,275 @@
+#include <iostream>
+#include <string.h>
+
+#include "adventure_ui.h"
+
+uint32_t gMockMillis = 0;
+SerialMock Serial;
+
+static int failures = 0;
+
+#define EXPECT_TRUE(expr) do { \
+  if (!(expr)) { \
+    std::cerr << "FAIL: " << __FILE__ << ":" << __LINE__ << ": " << #expr << "\n"; \
+    failures++; \
+  } \
+} while (0)
+
+#define EXPECT_EQ(actual, expected) do { \
+  auto a = (actual); \
+  auto e = (expected); \
+  if (!(a == e)) { \
+    std::cerr << "FAIL: " << __FILE__ << ":" << __LINE__ << ": " << #actual \
+              << " was " << +a << ", expected " << +e << "\n"; \
+    failures++; \
+  } \
+} while (0)
+
+static Pet hatchedPet(int16_t dex) {
+  Pet pet;
+  pet.chooseStarter(dex);
+  pet.eggTap();
+  pet.eggTap();
+  pet.eggTap();
+  pet.energy = 100;
+  return pet;
+}
+
+static void testPagesFollowTheTripState() {
+  EXPECT_EQ(adventurePageCount(false), 5);
+  EXPECT_EQ(adventurePageCount(true), 6);
+  EXPECT_EQ(adventurePageAt(false, 0).kind, ADV_PAGE_DEST);
+  EXPECT_EQ(adventurePageAt(false, 2).site, EXP_SITE_FOREST);
+  EXPECT_EQ(adventurePageAt(false, 3).kind, ADV_PAGE_BAG);
+  EXPECT_EQ(adventurePageAt(false, 4).kind, ADV_PAGE_JOURNAL);
+  EXPECT_EQ(adventurePageAt(true, 3).kind, ADV_PAGE_TRIP);
+  EXPECT_EQ(adventurePageAt(true, 4).kind, ADV_PAGE_BAG);
+  EXPECT_EQ(adventurePageAt(true, 5).kind, ADV_PAGE_JOURNAL);
+  EXPECT_EQ(adventurePageAt(true, 200).kind, ADV_PAGE_JOURNAL);  // clamped
+  EXPECT_EQ(adventureTripPageIndex(false), ADV_PAGE_NONE);
+}
+
+static void testOpenPageAndRemap() {
+  EXPECT_EQ(adventureOpenPage(ADV_PAGE_NONE, false), 0);
+  EXPECT_EQ(adventureOpenPage(4, false), 4);   // remembers the last page
+  EXPECT_EQ(adventureOpenPage(5, false), 0);   // that page no longer exists
+  EXPECT_EQ(adventureOpenPage(1, true), 3);    // the TRIP page wins while away or ready
+  EXPECT_EQ(adventureRemapPage(3, false, true), 4);  // BAG stays BAG when TRIP appears
+  EXPECT_EQ(adventureRemapPage(4, false, true), 5);
+  EXPECT_EQ(adventureRemapPage(1, false, true), 1);
+  EXPECT_EQ(adventureRemapPage(3, true, false), 0);  // TRIP disappears: first destination
+  EXPECT_EQ(adventureRemapPage(5, true, false), 4);  // JOURNAL stays JOURNAL
+  EXPECT_EQ(adventureRemapPage(2, true, false), 2);
+  EXPECT_EQ(adventureRemapPage(2, true, true), 2);
+}
+
+static void testTripVisibleWhileAwayOrReady() {
+  Pet pet = hatchedPet(4);
+  EXPECT_TRUE(!adventureTripVisible(pet, 1000));
+  EXPECT_TRUE(pet.startExpedition(15, 1000, 99, 0));
+  EXPECT_TRUE(adventureTripVisible(pet, 1100));  // away
+  EXPECT_TRUE(adventureTripVisible(pet, 1900));  // ready
+  EXPECT_TRUE(pet.claimExpedition(1900) != EXP_ITEM_NONE);
+  EXPECT_TRUE(!adventureTripVisible(pet, 1900));
+}
+
+static void testDestinationsMatchTheRewardTables() {
+  for (uint8_t d = 0; d < ADV_DEST_COUNT; d++) {
+    const AdvDest &dest = ADV_DEST[d];
+    uint8_t seen = 0;
+    for (uint8_t roll = 0; roll < 4; roll++) {
+      Pet pet = hatchedPet(4);
+      EXPECT_TRUE(pet.startExpedition(15, 1000, 99, roll, (ExpeditionSite)dest.site));  // 99: no training luck
+      seen |= (uint8_t)(1 << pet.expeditionRewardItem);
+    }
+    uint8_t listed = 0;
+    for (uint8_t i = 0; i < dest.findCount; i++) listed |= (uint8_t)(1 << dest.finds[i]);
+    EXPECT_EQ(seen, listed);
+  }
+  EXPECT_EQ(adventureDest(EXP_SITE_VOLCANO).biome, ADV_BIOME_VOLCANO);
+  EXPECT_EQ(adventureDest(EXP_SITE_COAST).biome, ADV_BIOME_COAST);
+  EXPECT_EQ(adventureDest(EXP_SITE_FOREST).biome, ADV_BIOME_FOREST);
+  EXPECT_EQ(adventureDest(EXP_SITE_NONE).site, EXP_SITE_COAST);  // unknown id falls back
+}
+
+static void testChipsAndGoReasons() {
+  Pet pet = hatchedPet(4);
+  EXPECT_EQ(adventureChipMask(pet, 1000), 7);
+  EXPECT_EQ(adventureGoReason(pet, 60, 1000), ADV_GO_OK);
+
+  pet.energy = 25;  // 15 and 30 min fit (12, 20), 60 min needs 32
+  EXPECT_EQ(adventureChipMask(pet, 1000), 3);
+  EXPECT_EQ(adventureGoReason(pet, 60, 1000), ADV_GO_NEED_ENERGY);
+  EXPECT_EQ(adventureChipPick(2, 3), 1);  // selected chip no longer affordable: the longest that is
+  EXPECT_EQ(adventureChipPick(0, 3), 0);  // an affordable selection stays
+  EXPECT_EQ(adventureChipPick(1, 0), 1);  // nothing affordable: unchanged
+
+  pet.energy = 100;
+  pet.sleeping = true;
+  EXPECT_EQ(adventureChipMask(pet, 1000), 0);
+  EXPECT_EQ(adventureGoReason(pet, 15, 1000), ADV_GO_SLEEPING);
+  pet.sleeping = false;
+
+  for (uint8_t i = 0; i < EXP_ITEM_COUNT; i++) pet.itemCounts[i] = EXP_ITEM_MAX;
+  EXPECT_EQ(adventureChipMask(pet, 1000), 0);
+  EXPECT_EQ(adventureGoReason(pet, 15, 1000), ADV_GO_BAG_FULL);
+  for (uint8_t i = 0; i < EXP_ITEM_COUNT; i++) pet.itemCounts[i] = 0;
+
+  EXPECT_TRUE(pet.startExpedition(15, 1000, 99, 0));
+  EXPECT_EQ(adventureChipMask(pet, 1100), 0);
+  EXPECT_EQ(adventureGoReason(pet, 15, 1100), ADV_GO_AWAY);
+  EXPECT_EQ(adventureGoReason(pet, 15, 1900), ADV_GO_READY);
+
+  Pet egg;
+  EXPECT_EQ(adventureGoReason(egg, 15, 1000), ADV_GO_BLOCKED);
+}
+
+static void testBadgeState() {
+  Pet egg;
+  EXPECT_EQ(adventureBadgeState(egg, 1000, false), ADV_BADGE_HIDDEN);
+
+  Pet pet = hatchedPet(4);
+  EXPECT_EQ(adventureBadgeState(pet, 1000, false), ADV_BADGE_IDLE);
+  EXPECT_EQ(adventureBadgeState(pet, 1000, true), ADV_BADGE_HIDDEN);  // a dialog is up
+  pet.ceremony = CER_FAREWELL;
+  EXPECT_EQ(adventureBadgeState(pet, 1000, false), ADV_BADGE_HIDDEN);
+  pet.ceremony = CER_NONE;
+  EXPECT_TRUE(pet.startExpedition(30, 1000, 99, 0));
+  EXPECT_EQ(adventureBadgeState(pet, 1100, false), ADV_BADGE_AWAY);
+  EXPECT_EQ(adventureBadgeState(pet, 2800, false), ADV_BADGE_READY);
+  EXPECT_EQ(adventureBadgeState(pet, 2800, true), ADV_BADGE_HIDDEN);
+  pet.sleeping = true;  // the badge stays visible while the pet sleeps
+  EXPECT_EQ(adventureBadgeState(pet, 1100, false), ADV_BADGE_AWAY);
+}
+
+static void testTimeLeftText() {
+  char b[12];
+  adventureTimeLeftText(b, sizeof(b), 754);
+  EXPECT_TRUE(!strcmp(b, "12:34"));
+  adventureTimeLeftText(b, sizeof(b), 0);
+  EXPECT_TRUE(!strcmp(b, "00:00"));
+  adventureTimeLeftText(b, sizeof(b), 1199);
+  EXPECT_TRUE(!strcmp(b, "19:59"));
+  adventureTimeLeftText(b, sizeof(b), 1200);
+  EXPECT_TRUE(!strcmp(b, "20m"));
+  adventureTimeLeftText(b, sizeof(b), 2641);
+  EXPECT_TRUE(!strcmp(b, "45m"));  // rounded up
+  adventureTimeLeftText(b, sizeof(b), 3600);
+  EXPECT_TRUE(!strcmp(b, "60m"));
+}
+
+static void testProgress() {
+  Pet pet = hatchedPet(4);
+  EXPECT_EQ(adventureProgressPermille(pet, 1000), 0);
+  EXPECT_TRUE(pet.startExpedition(15, 1000, 99, 0));  // ends at 1900
+  EXPECT_EQ(adventureProgressPermille(pet, 1000), 0);
+  EXPECT_EQ(adventureProgressPermille(pet, 1450), 500);
+  EXPECT_EQ(adventureProgressPermille(pet, 1900), 1000);
+  EXPECT_EQ(adventureProgressPermille(pet, 5000), 1000);
+  EXPECT_EQ(adventureProgressPermille(pet, 500), 0);  // clock before the start
+  EXPECT_EQ(adventureSecondsLeft(pet, 1450), 450u);
+  EXPECT_EQ(adventureSecondsLeft(pet, 2000), 0u);
+}
+
+static void testBounceStaysSmall() {
+  uint8_t peak = 0;
+  for (uint32_t t = 0; t < 3200; t += 20) {
+    uint8_t b = adventureBounce(t);
+    if (b > peak) peak = b;
+  }
+  EXPECT_EQ(peak, 3);
+  EXPECT_EQ(adventureBounce(1000), 0);  // at rest between hops
+}
+
+static bool rectInside(const AdvRect &r, int radius) {
+  return advInsideCircle(r.x, r.y, radius) && advInsideCircle(r.x + r.w, r.y, radius) &&
+         advInsideCircle(r.x, r.y + r.h, radius) && advInsideCircle(r.x + r.w, r.y + r.h, radius);
+}
+
+static bool overlap(const AdvRect &a, const AdvRect &b) {
+  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+}
+
+static bool pageRowsValid(const AdvRect *rows, int n) {
+  for (int i = 0; i < n; i++) {
+    if (!rectInside(rows[i], 228)) return false;
+    if (rows[i].y + rows[i].h > ADV_DOTS_Y - 6) return false;  // clear of the pager dots
+    for (int j = i + 1; j < n; j++)
+      if (overlap(rows[i], rows[j])) return false;
+  }
+  return true;
+}
+
+static void testPageLayoutsFitTheRoundPanel() {
+  EXPECT_TRUE(pageRowsValid(ADV_RECTS_DEST, ADV_D_COUNT));
+  EXPECT_TRUE(pageRowsValid(ADV_RECTS_TRIP, ADV_T_COUNT));
+  EXPECT_TRUE(pageRowsValid(ADV_RECTS_BAG, ADV_B_COUNT));
+  EXPECT_TRUE(pageRowsValid(ADV_RECTS_JOURNAL, ADV_J_COUNT));
+  EXPECT_TRUE(rectInside(ADV_NAV_PREV, 233));
+  EXPECT_TRUE(rectInside(ADV_NAV_CLOSE, 233));
+  EXPECT_TRUE(rectInside(ADV_NAV_NEXT, 233));
+}
+
+static void testTouchTargetsAreLargeEnough() {
+  for (uint8_t i = ADV_D_CHIP0; i <= ADV_D_GO; i++) {
+    EXPECT_TRUE(ADV_RECTS_DEST[i].w >= 44 && ADV_RECTS_DEST[i].h >= 44);
+  }
+  EXPECT_TRUE(ADV_RECTS_TRIP[ADV_T_CLAIM].w >= 44 && ADV_RECTS_TRIP[ADV_T_CLAIM].h >= 44);
+  for (uint8_t i = ADV_B_TILE0; i <= ADV_B_TILE3; i++) {
+    EXPECT_TRUE(ADV_RECTS_BAG[i].w >= 44 && ADV_RECTS_BAG[i].h >= 44);
+  }
+  EXPECT_TRUE(ADV_NAV_PREV.h >= 44 && ADV_NAV_CLOSE.h >= 44 && ADV_NAV_NEXT.h >= 44);
+  EXPECT_TRUE(ADV_BADGE_HIT.w >= 44 && ADV_BADGE_HIT.h >= 44);
+}
+
+static void testBadgeSitsClearOfTheOtherMainScreenElements() {
+  // Drawn tab: bottom-left (X, Y + H), top edge shifted right by the skew.
+  const int bx = ADV_BADGE_X, ty = ADV_BADGE_Y, by = ADV_BADGE_Y + ADV_BADGE_H;
+  EXPECT_TRUE(advInsideCircle(bx + ADV_BADGE_SKEW, ty, 228));
+  EXPECT_TRUE(advInsideCircle(bx + ADV_BADGE_W + ADV_BADGE_SKEW, ty, 228));
+  EXPECT_TRUE(advInsideCircle(bx, by, 228));
+  EXPECT_TRUE(advInsideCircle(bx + ADV_BADGE_W, by, 228));
+  const AdvRect tab = { ADV_BADGE_X, ADV_BADGE_Y, ADV_BADGE_W + ADV_BADGE_SKEW, ADV_BADGE_H };
+  const AdvRect battery = { 219, 12, 30, 12 };           // drawBattery: x CX-14, y 12, 24+3 wide, 11 tall
+  const AdvRect nameRow = { 0, 52, 466, 21 };            // drawHeader name (text size 3)
+  const AdvRect topChevron = { 225, 3, 16, 8 };
+  const AdvRect poopRow = { 36, 244, 200, 64 };          // drawPoops
+  EXPECT_TRUE(!overlap(tab, battery));
+  EXPECT_TRUE(!overlap(tab, nameRow));
+  EXPECT_TRUE(!overlap(tab, topChevron));
+  EXPECT_TRUE(!overlap(tab, poopRow));
+  EXPECT_TRUE(!advRectHit(ADV_BADGE_HIT, 233, 100));  // the pet zone starts at y 95
+  EXPECT_TRUE(ADV_BADGE_HIT.y + ADV_BADGE_HIT.h < 95);
+  EXPECT_TRUE(advRectHit(ADV_BADGE_HIT, ADV_BADGE_X + 40, ADV_BADGE_Y + 10));
+}
+
+static void testNavHit() {
+  EXPECT_EQ(advNavHit(150, 410), -1);
+  EXPECT_EQ(advNavHit(233, 410), 0);
+  EXPECT_EQ(advNavHit(320, 410), 1);
+  EXPECT_EQ(advNavHit(233, 300), 2);
+  EXPECT_EQ(advFitSize(11, 148), 2);
+  EXPECT_EQ(advFitSize(13, 148), 1);
+}
+
+int main() {
+  testPagesFollowTheTripState();
+  testOpenPageAndRemap();
+  testTripVisibleWhileAwayOrReady();
+  testDestinationsMatchTheRewardTables();
+  testChipsAndGoReasons();
+  testBadgeState();
+  testTimeLeftText();
+  testProgress();
+  testBounceStaysSmall();
+  testPageLayoutsFitTheRoundPanel();
+  testTouchTargetsAreLargeEnough();
+  testBadgeSitsClearOfTheOtherMainScreenElements();
+  testNavHit();
+  if (failures) {
+    std::cerr << failures << " adventure test(s) failed\n";
+    return 1;
+  }
+  std::cout << "adventure tests passed\n";
+  return 0;
+}

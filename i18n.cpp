@@ -106,6 +106,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "SUERTE CAPTURA", "Rival mas debil: facil.", "Los raros: mas dificil.", "Legendario: nunca.", "Ayudan vinculo y pasos.", "Perder por poco: chance.",
     "METAS Y MEDALLAS", "Ficha diaria: 3 metas.", "Metas nuevas cada dia.", "Cumplida: alegria, vinc.", "Ficha medallas: 9.", "nivel, cuidado y mas.",
     "PASOS Y AGITAR", "Andar sube la alegria.", "Metas de pasos: objetos.", "Pasos mejoran captura.", "Toca PASOS: detalles.", "Agita la placa: alegria.",
+    "AVENTURA", "VIAJE", "MOCHILA", "DIARIO", "YA", "PUEDE HALLAR",
+    "Ya esta fuera", "Recoge primero", "Duerme ahora", "Ahora no", "Ha vuelto!", "USAR", "Bono andar %u/%u",
   },
   // ---------------- EN ----------------
   {
@@ -205,6 +207,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "CATCH LUCK", "Lower-level foes: easier", "Rare ones: harder.", "Legendary: never caught.", "Helps: bond and steps.", "Near loss: small chance.",
     "GOALS AND MEDALS", "Daily card: 3 goals.", "New goals every day.", "Done: joy and bond up.", "Medals card: 9 medals", "for level, care, more.",
     "STEPS AND SHAKE", "Walk: steps raise joy.", "Step goals give items.", "Steps boost catch+shiny.", "Tap STEPS chip: details.", "Shake the board: joy.",
+    "ADVENTURE", "TRIP", "BAG", "JOURNAL", "GO", "MAY FIND",
+    "Already away", "Collect your find first", "Sleeping now", "Not right now", "Your pet is back!", "USE", "Walk bonus %u/%u",
   },
   // ---------------- FR ----------------
   {
@@ -304,6 +308,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "CHANCE CAPTURE", "Plus faible: plus facile", "Les rares: plus dur.", "Legendaire: jamais.", "Aident: lien et pas.", "Defaite serree: chance.",
     "BUTS, MEDAILLES", "Fiche quotidien: 3 buts.", "Buts neufs chaque jour.", "Atteint: joie et lien.", "Fiche medailles: 9.", "niveau, soin et plus.",
     "PAS ET SECOUER", "Marcher: la joie monte.", "Buts de pas: objets.", "Pas aident captur+shiny.", "Touche PAS: details.", "Secoue la carte: joie.",
+    "AVENTURE", "VOYAGE", "SAC", "JOURNAL", "GO", "TROUVAILLES",
+    "Deja parti", "Recupere d'abord", "Il dort", "Pas maintenant", "Il est de retour!", "UTILISER", "Bonus marche %u/%u",
   },
   // ---------------- DE ----------------
   {
@@ -403,6 +409,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "FANGCHANCE", "Schwaechere: leichter.", "Seltene: schwerer.", "Legendaere: nie.", "Bond, Schritte helfen.", "Knapp verloren: Chance.",
     "ZIELE, MEDAILLEN", "Tageskarte: 3 Ziele.", "Jeden Tag neue Ziele.", "Erfuellt: Freude, Bond.", "Medaillenkarte: 9.", "Level, Pflege und mehr.",
     "SCHRITTE", "Gehen steigert Freude.", "Schrittziele: Items.", "Hilft Fangen und Shiny.", "SCHRITTE-Chip: Details.", "Schuetteln: Freude.",
+    "ABENTEUER", "REISE", "BEUTEL", "TAGEBUCH", "LOS", "FUNDE",
+    "Schon unterwegs", "Erst Fund abholen", "Schlaeft gerade", "Jetzt nicht", "Ist zurueck!", "NUTZEN", "Gehbonus %u/%u",
   },
   // ---------------- IT ----------------
   {
@@ -502,6 +510,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "FORTUNA PRESA", "Piu debole: piu facile.", "I rari: piu difficile.", "Leggendari: mai.", "Aiutano legame e passi.", "Quasi sconfitta: chance.",
     "METE E MEDAGLIE", "Scheda giorno: 3 mete.", "Nuove mete ogni giorno.", "Fatta: gioia e legame.", "Scheda medaglie: 9.", "livello, cura e altro.",
     "PASSI E SCOSSA", "Camminare alza la gioia.", "Mete di passi: oggetti.", "Aiutano presa e shiny.", "Tocca PASSI: dettagli.", "Scuoti: gioia.",
+    "AVVENTURA", "VIAGGIO", "ZAINO", "DIARIO", "VAI", "TROVA",
+    "Gia fuori", "Ritira prima", "Dorme ora", "Non ora", "E tornato!", "USA", "Bonus passi %u/%u",
   },
   // ---------------- PT ----------------
   {
@@ -601,6 +611,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "SORTE CAPTURA", "Mais fraco: mais facil.", "Raros: mais dificil.", "Lendario: nunca.", "Ajudam laco e passos.", "Quase derrota: chance.",
     "METAS E MEDALHAS", "Cartao diario: 3 metas.", "Metas novas todo dia.", "Cumprida: alegria, laco.", "Cartao medalhas: 9.", "nivel, cuidado e mais.",
     "PASSOS E SACUDIR", "Andar sobe a alegria.", "Metas de passos: itens.", "Passos ajudam captura.", "Toque PASSOS: detalhes.", "Sacuda a placa: alegria.",
+    "AVENTURA", "VIAGEM", "MOCHILA", "DIARIO", "VAI", "ACHADOS",
+    "Ja esta fora", "Colete primeiro", "Dorme agora", "Agora nao", "Voltou!", "USAR", "Bonus passos %u/%u",
   },
 };
 

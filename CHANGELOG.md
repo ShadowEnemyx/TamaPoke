@@ -60,6 +60,7 @@ plain version.
   battle, events). The first volume page has the master slider and a
   test button; the old few / some / all sound mode selector is gone (everything is on;
   volume 0 mutes).
+- Adventure hub: a small ADVENTURE badge at the top left of the main screen (it replaces the step counter and the tiny expedition icon; it shows the time left while the pet is away and a chest when it is back) opens a full-screen pager with the three destinations (coast, volcano, forest, drawn with their scenery, trip lengths and GO), the running trip, the bag of supplies and a journal (steps, trail rank, step goals, seals). The trip rules, rewards and supplies are unchanged.
 
 ### Removed
 

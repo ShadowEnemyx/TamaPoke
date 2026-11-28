@@ -157,12 +157,31 @@ Build the local artifacts, serve the folder and open the required page:
 make server        # build_web_local.sh, then serve web/ on 127.0.0.1:8000 (PORT=, SKIP_BUILD=1)
 ```
 
-Real builds need `arduino-cli` with the pinned ESP32 core and libraries (one-time
-setup, see "One-time setup (arduino-cli)" in
-[.github/skills/firmware-development/SKILL.md](.github/skills/firmware-development/SKILL.md);
-the pins are in the `env:` block of `.github/workflows/pages.yml`). `make build-local`
-only builds. Without Make: `bash tools/build_web_local.sh` and
-`python3 -m http.server 8000 --directory web`.
+### Flash the board locally (nothing is uploaded)
+
+One-time setup (needs `arduino-cli`, installed from your package manager or the
+[official instructions](https://arduino.github.io/arduino-cli/latest/installation/);
+the ESP32 core is a download of several hundred MB). The pinned versions are in the `env:` block of
+`.github/workflows/pages.yml`, the same ones CI uses:
+
+```bash
+arduino-cli config init
+arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+arduino-cli core update-index
+arduino-cli core install esp32:esp32@<ESP32_CORE>
+arduino-cli lib install "GFX Library for Arduino@<version>" "SensorLib@<version>" "XPowersLib@<version>"
+```
+
+Every time after that:
+
+1. `make server`: builds the local test firmware and serves `web/` on `127.0.0.1`.
+2. Open `http://127.0.0.1:8000/dev.html` in desktop **Chrome or Edge** with the board connected by USB.
+3. Install the firmware with **Erase device off**, or the pet's save is lost. A first install also needs
+   both sprite packs on the microSD (see Gen 3 above).
+
+`make build-local` only builds. Without Make: `bash tools/build_web_local.sh` and
+`python3 -m http.server 8000 --directory web`. More detail in
+[.github/skills/firmware-development/SKILL.md](.github/skills/firmware-development/SKILL.md).
 
 - `http://127.0.0.1:8000/` — current public Gen‑3 installer
 - `http://127.0.0.1:8000/dev.html` — Gen‑3 hardware/debug installer

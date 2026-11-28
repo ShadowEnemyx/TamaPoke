@@ -86,12 +86,15 @@ plain version.
 
 ### Compatibility
 
-- Saves: adds new NVS keys in the existing `tamapoke` namespace: `bright`
+- Saves: **flash `0.2.0` with Erase device on the first time** (coming from fork
+  `0.1.0` or from upstream). Saves from other versions are no longer guaranteed
+  to load: while the fork is `0.x`, a minor version may break saves on purpose,
+  and this section says so when it does. This version adds new NVS keys in the
+  existing `tamapoke` namespace: `bright`
   (brightness percent), `vol` (master volume percent) and `vol_pet`, `vol_ui`,
   `vol_game`, `vol_evt` (per-group volume percent), `lnhi`, `fshi`, `tlhi` and `rthi`
   (best scores of the four new minigames). Missing keys fall back to the
-  old behaviour (automatic brightness, full loudness), so existing saves,
-  including upstream ones, load unchanged. A save with sound off still loads muted.
+  old behaviour (automatic brightness, full loudness). A save with sound off still loads muted.
 
 ## [0.1.0] - 2026-11-24
 

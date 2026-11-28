@@ -47,7 +47,7 @@ The `<...>` values are the pins in the `env:` block at the top of `.github/workf
 
 ## Save safety
 
-The pet lives in ESP32 NVS (the emulator keeps it in a `.nvs` file). Never ask the developer to erase the device for a firmware update. Test save-affecting changes by running an old save through the new build in the emulator (`--save` pointing at a copy) and adding a native test.
+The pet lives in ESP32 NVS (the emulator keeps it in a `.nvs` file). Never ask the developer to erase the device for a firmware update, except when a `0.x` version breaks saves on purpose: then the changelog (Compatibility) and the README say so and the owner flashes with Erase device on. Never break a save by accident. Test save-affecting changes by running an old save through the new build in the emulator (`--save` pointing at a copy) and adding a native test; for a deliberate break, test that the new version starts cleanly from an empty save.
 
 ## Serial console
 

@@ -16,7 +16,7 @@ Code, identifiers, comments, commit messages and docs are US English. Firmware U
 
 There is no CI for the firmware, so review what no tool checks:
 
-- **Save safety:** changes to `Pet` persistence or NVS keys must stay backward compatible with existing saves; check version and size handling.
+- **Save safety:** changes to `Pet` persistence or NVS keys must either stay backward compatible with existing saves (check version and size handling) or be a deliberate break while the fork is `0.x`, announced under "Compatibility" in the changelog and in the README (Erase device on). Never break a save by accident.
 - **Native tests:** logic changes in `pet.cpp`, `battle.cpp`, `dex.h` or `i18n.cpp` have a matching test in `tests/`.
 - **Hardware assumptions:** timing, I2C use, memory and power changes that the emulator cannot show; call them out for a hardware check.
 - **Installer consistency:** version strings, manifests and sprite-pack requirements agree (see `AGENTS.md`).

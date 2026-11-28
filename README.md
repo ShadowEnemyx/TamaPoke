@@ -41,7 +41,11 @@ installer serves fork firmware `0.2.0` (based on upstream `1.36.2`), both with
 all 386 Pokémon from Generations 1–3. Use desktop **Chrome or Edge**:
 
 1. Connect the Waveshare board by USB and install the firmware.
-2. When updating, leave **Erase device unchecked** to preserve the save.
+2. When updating, leave **Erase device unchecked** to preserve the save. **Exception: the first
+   time you install fork `0.2.0` (coming from upstream or from fork `0.1.0`), check Erase device.**
+   While the fork is `0.x`, saves can break between minor versions on purpose; the changelog says so
+   under "Compatibility" whenever it happens. Erasing only wipes the pet and settings on the board, not
+   the sprites on the microSD.
 3. Reconnect the board in step 2 and load the sprites onto the microSD.
 
 No ZIP, Arduino project or manual `.bin` download is required.
@@ -182,7 +186,8 @@ Every time after that:
    into `_site`, then serves it on `127.0.0.1` (`make server` alone is enough when the site is already
    built; it warns when the sources are newer). A build with uncommitted changes is tagged `-dirty`.
 2. Open `http://127.0.0.1:8000/` in desktop **Chrome or Edge** with the board connected by USB.
-3. Install the firmware with **Erase device off**, or the pet's save is lost. A first install also needs
+3. Install the firmware with **Erase device off**, or the pet's save is lost. The first install of
+   fork `0.2.0` is the exception: turn it **on**. A first install also needs
    both sprite packs on the microSD (see Gen 3 above).
 
 The sprite packs in `_site` are copied from `web/*.pak` and never repacked; the microSD keeps its
@@ -198,7 +203,8 @@ unless `SPRITES=1` (first SD card or changed sprite data). More detail in
 - `http://127.0.0.1:8000/dev.html` — Gen‑3 hardware/debug installer
 - `http://127.0.0.1:8000/release-gen3.html` — local release reference page
 
-Never enable **Erase device** for an update whose save should be retained.
+Never enable **Erase device** for an update whose save should be retained, except when the changelog
+says that version breaks saves (the first install of fork `0.2.0` does: erase then).
 
 ### Sprite pipeline
 

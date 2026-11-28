@@ -16,17 +16,68 @@ explicit licence check; ideas are re-implemented.
 - **Synthetic audio only.** No recorded, ROM-derived or game audio (see `AGENTS.md`).
 - **Saves stay compatible within a major version.** Fork 1.0.0 was the one deliberate break (saves were free to be redesigned then); from here on persistence is additive (new NVS keys with safe defaults) and a break needs a MAJOR bump, `SAVE_FORMAT` and a changelog note.
 
+## Where we stand (2026-11-28) and how to continue
+
+Use this section to pick the work up in a fresh session. The plans and reasoning are below; the rules are
+in `AGENTS.md`; `AI_HANDOFF.md` is German history and stays as it is.
+
+**State of the code.**
+- Branch `feature/liveliness`, about 50 signed commits ahead of `johan`, never pushed. Fork version
+  `1.0.0` (`FW_VERSION` in `TamaPoke.ino`), unreleased: `CHANGELOG.md` has the `[1.0.0]` section and an
+  empty `[Unreleased]`. Pushing, merging into `johan` (CI then deploys Pages), tagging `johan-v1.0.0` and
+  any GitHub release are the owner's job.
+- 1.0.0 deliberately breaks saves (`savever` / `SAVE_FORMAT`): the first install needs **Erase device on**,
+  the README, the changelog and the generated installer page say so. Later 1.x versions keep saves.
+- Everyday loop: `make test`, `make build && make server` (the same page as GitHub Pages, flash with
+  Erase device off after the first 1.0.0 install). After changing `TamaPoke.ino` also run
+  `bash tools/build_pages.sh --check`: the emulator build alone does not catch everything (a missing
+  function prototype once passed the emulator and failed the real compile). `arduino-cli` setup is in
+  the firmware-development skill.
+
+**Confirmed on the board by the owner.** Brightness and volume sliders, fps with the new scenery,
+species chirps and mood sounds, the sound test samples (after the amp lead-in fix), the tilt game
+(axes and difficulty after two fixes), swipe chevrons, battle screens, the first guide pages and the
+Adventure hub flow ("the rest works").
+
+**Not explicitly reported yet** (treat as unverified): the latest badge look (translucent, aligned),
+the icon pages of the guide, Lanes, Fishing and Rhythm feel, the Pokedex swipe-close, keyboard cancel,
+the card layout fixes, graveyard and wild residents on real hardware, heap and PSRAM over a long run
+(`HEALTH`), SD read time on a biome change.
+
+**Known loose ends.**
+- Dead code left after Adventure phase 1: strings `S_EXPEDITION`, `S_EXP_HUD_*`, `S_INVENTORY`,
+  `S_EXP_IN_FMT`, `S_STEPS`, and `Pet::expeditionHudState` with its tests.
+- The find icons on the destination pages omit training tokens for coast and forest, although a token can
+  roll anywhere (training-chance roll) and the walk bonus can be a token.
+- Non-English languages are best effort and have not been layout-reviewed (policy in `AGENTS.md`).
+- Open UI items are listed under "Navigation and UX sweep".
+
+**Suggested order.** (1) Owner flashes and reports on the unverified list. (2) Adventure phase 2, the
+story while away, type fit and provisions. (3) Phase 3: treasures, the 24 gym badges (generator script and
+attribution first) and new destinations. (4) The jukebox with the briefs and unlocks below, then music in
+Rhythm tap. (5) The garden. (6) Phase 4 and pruning the older minigames.
+
+**Working notes.**
+- A fresh session per feature is much cheaper than one long session: everything needed is in the repo.
+- Hand each task to a developer agent with the acceptance criteria and ask for one signed commit; ask for
+  English screenshots only, and a cheaper model for small text or layout tasks.
+- The bitmap font cannot be rotated, strings are ASCII, and every new string needs all six language
+  entries (`make test` checks it).
+
 ## Shipped in 1.0.0
 
-- Richer synthetic species chirps and mood sounds.
+- Richer synthetic species chirps, mood sounds, and the short sounds made audible (amp lead-in).
 - Animated scenery, graveyard biome and a wild resident per biome and time of day.
 - Livelier idle behaviour and mood emotes.
-- Separate settings pages with sliders for brightness, volume and per-group volume.
-- The `@SE` watermark is removed.
+- Separate settings pages with sliders for brightness, master volume and per-group volume; the sound mode
+  selector is gone.
+- Nine minigames behind a paginated picker (Lanes, Fishing, Tilt balance and Rhythm tap are new).
+- The navigation sweep, the 19-page in-game guide and the Adventure hub (phase 1).
+- Save format version (`savever`), legacy save code removed, the `@SE` watermark removed.
+- Dev tooling: `make build`, `make server`, `build-dev` / `server-dev`, local site identical to Pages.
 
-*Hardware checks still open for 1.0.0:* fps and tearing with the extra scenery draws, heap and PSRAM
-use (`HEALTH`) around biome changes, SD read time on a biome change, sound quality and loudness, slider
-feel, `sit` and `hop` animations, brightness level 1, bezel clipping of the bottom settings buttons.
+*Hardware checks still open for 1.0.0:* see "Not explicitly reported yet" above, plus brightness level 1
+and the bezel clipping of the bottom settings buttons.
 
 ## Shipped, to prune later
 

@@ -4,6 +4,8 @@
 #include "fishing.h"
 #include "games_ui.h"
 #include "lanes.h"
+#include "rhythm.h"
+#include "tilt.h"
 
 static int failures = 0;
 
@@ -45,7 +47,7 @@ static bool allLanguagesHaveShortAsciiText() {
 }
 
 static void testPickerTable() {
-  EXPECT_TRUE(GAME_COUNT >= 7);
+  EXPECT_TRUE(GAME_COUNT >= 9);
   EXPECT_TRUE(tableModesAreUniqueAndIconsValid());
   EXPECT_TRUE(allLanguagesHaveShortAsciiText());
 }
@@ -259,6 +261,264 @@ static void testFishRoundEndsAfterFiveCasts() {
   EXPECT_TRUE(!fishCast(s));
 }
 
+// ---- tilt ----
+
+static bool layoutIsValid(const TiltState &s) {
+  if (tiltDist(s.goalX, s.goalY, TILT_CX, TILT_CY) > TILT_PLATE_R - TILT_GOAL_R) return false;
+  if (s.holeCount < 2 || s.holeCount > TILT_MAX_HOLES) return false;
+  for (uint8_t h = 0; h < s.holeCount; h++) {
+    if (tiltDist(s.holes[h].x, s.holes[h].y, TILT_CX, TILT_CY) > TILT_PLATE_R - TILT_HOLE_R - 45) return false;
+    if (tiltDist(s.holes[h].x, s.holes[h].y, s.goalX, s.goalY) < TILT_GOAL_R + TILT_HOLE_R + 40) return false;
+    if (tiltDist(s.holes[h].x, s.holes[h].y, s.px, s.py) < TILT_HOLE_R + TILT_BALL_R + 40) return false;
+    for (uint8_t o = h + 1; o < s.holeCount; o++)
+      if (tiltDist(s.holes[h].x, s.holes[h].y, s.holes[o].x, s.holes[o].y) < 2 * TILT_HOLE_R + 40) return false;
+  }
+  return true;
+}
+
+static bool layoutsStayValidForManySeeds() {
+  for (uint32_t seed = 1; seed <= 60; seed++) {
+    TiltState s;
+    tiltInit(s, seed);
+    for (int n = 0; n < 12; n++) {
+      if (!layoutIsValid(s)) return false;
+      s.score = (uint16_t)(n * 2);  // more holes later in the round
+      s.px = TILT_CX + (int)(tiltRand(s) % 100) - 50;
+      s.py = TILT_CY + (int)(tiltRand(s) % 100) - 50;
+      tiltPlaceLayout(s);
+    }
+  }
+  return true;
+}
+
+// Breadth-first search on a coarse grid: can the ball roll from its start to the goal
+// without touching a hole?
+static bool goalIsReachable(const TiltState &s) {
+  const int cell = 8, n = 2 * TILT_PLATE_R / cell + 1;
+  static bool seen[2 * TILT_PLATE_R / 8 + 1][2 * TILT_PLATE_R / 8 + 1];
+  static int qx[(2 * TILT_PLATE_R / 8 + 1) * (2 * TILT_PLATE_R / 8 + 1)];
+  static int qy[(2 * TILT_PLATE_R / 8 + 1) * (2 * TILT_PLATE_R / 8 + 1)];
+  for (int i = 0; i < n; i++)
+    for (int j = 0; j < n; j++) seen[i][j] = false;
+  int head = 0, tail = 0;
+  int sx = (int)(s.px - (TILT_CX - TILT_PLATE_R)) / cell, sy = (int)(s.py - (TILT_CY - TILT_PLATE_R)) / cell;
+  seen[sx][sy] = true;
+  qx[tail] = sx;
+  qy[tail++] = sy;
+  while (head < tail) {
+    int cx = qx[head], cy = qy[head++];
+    float wx = TILT_CX - TILT_PLATE_R + cx * cell, wy = TILT_CY - TILT_PLATE_R + cy * cell;
+    if (tiltDist(wx, wy, s.goalX, s.goalY) < TILT_GOAL_R - 6) return true;
+    const int dx[4] = { 1, -1, 0, 0 }, dy[4] = { 0, 0, 1, -1 };
+    for (int d = 0; d < 4; d++) {
+      int nx = cx + dx[d], ny = cy + dy[d];
+      if (nx < 0 || ny < 0 || nx >= n || ny >= n || seen[nx][ny]) continue;
+      float px = TILT_CX - TILT_PLATE_R + nx * cell, py = TILT_CY - TILT_PLATE_R + ny * cell;
+      if (tiltDist(px, py, TILT_CX, TILT_CY) > TILT_PLATE_R - TILT_BALL_R) continue;
+      bool blocked = false;
+      for (uint8_t h = 0; h < s.holeCount; h++)
+        if (tiltDist(px, py, s.holes[h].x, s.holes[h].y) < TILT_HOLE_R + 6) blocked = true;
+      if (blocked) continue;
+      seen[nx][ny] = true;
+      qx[tail] = nx;
+      qy[tail++] = ny;
+    }
+  }
+  return false;
+}
+
+static bool allSeedsHaveAReachableGoal() {
+  for (uint32_t seed = 1; seed <= 80; seed++) {
+    TiltState s;
+    tiltInit(s, seed);
+    s.score = 9;
+    tiltPlaceLayout(s);
+    if (!goalIsReachable(s)) return false;
+  }
+  return true;
+}
+
+static void testTiltLayoutIsFairAndReachable() {
+  EXPECT_TRUE(layoutsStayValidForManySeeds());
+  EXPECT_TRUE(allSeedsHaveAReachableGoal());
+}
+
+static void testTiltInputClampAndDeadzone() {
+  EXPECT_TRUE(tiltClampDeadzone(0.03f) == 0.0f);
+  EXPECT_TRUE(tiltClampDeadzone(-0.04f) == 0.0f);
+  EXPECT_TRUE(fabsf(tiltClampDeadzone(5.0f) - (TILT_MAX_TILT - TILT_DEADZONE)) < 1e-6f);
+  EXPECT_TRUE(fabsf(tiltClampDeadzone(-5.0f) + (TILT_MAX_TILT - TILT_DEADZONE)) < 1e-6f);
+  float tx, ty;
+  tiltFromDrag(110, -220, &tx, &ty);
+  EXPECT_TRUE(fabsf(tx - TILT_MAX_TILT) < 1e-6f && ty < -TILT_MAX_TILT);
+  tiltAxisMap(0.2f, -0.1f, &tx, &ty);
+  EXPECT_TRUE(fabsf(fabsf(tx) - 0.2f) < 1e-6f && fabsf(fabsf(ty) - 0.1f) < 1e-6f);
+}
+
+static TiltState tiltRun(uint32_t seed, float tx, float ty, int ms) {
+  TiltState s;
+  tiltInit(s, seed);
+  for (int i = 0; i < ms / 20; i++) tiltStep(s, 20, tx, ty);
+  return s;
+}
+
+static void testTiltIsDeterministicForASeed() {
+  TiltState a = tiltRun(5, 0.3f, -0.2f, 6000);
+  TiltState b = tiltRun(5, 0.3f, -0.2f, 6000);
+  EXPECT_TRUE(a.px == b.px && a.py == b.py && a.score == b.score && a.falls == b.falls && a.rng == b.rng);
+}
+
+static bool ballNeverLeavesThePlateOrExceedsTheCap() {
+  TiltState s;
+  tiltInit(s, 3);
+  for (int i = 0; i < 3000; i++) {
+    tiltStep(s, 10, (i / 400) % 2 ? 0.5f : -0.5f, (i / 250) % 2 ? 0.5f : -0.5f);
+    if (tiltDist(s.px, s.py, TILT_CX, TILT_CY) > TILT_PLATE_R) return false;
+    if (sqrtf(s.vx * s.vx + s.vy * s.vy) > TILT_SPEED_CAP + 1.0f) return false;
+  }
+  return true;
+}
+
+static void testTiltBoundsAndSpeedCap() {
+  EXPECT_TRUE(ballNeverLeavesThePlateOrExceedsTheCap());
+}
+
+static void testTiltFrictionStopsABallAndLevelPlateKeepsItStill() {
+  TiltState s;
+  tiltInit(s, 4);
+  s.holeCount = 0;
+  s.goalX = 400;  // out of the way
+  s.goalY = 400;
+  s.vx = 200;
+  tiltStep(s, 3000, 0, 0);
+  EXPECT_TRUE(fabsf(s.vx) < 3.0f);
+  TiltState level = tiltRun(4, 0.02f, -0.03f, 4000);  // within the deadzone
+  EXPECT_TRUE(level.px == TILT_CX && level.py == TILT_CY);
+}
+
+static void testTiltHoleCostsARespawnAndGoalScores() {
+  TiltState s;
+  tiltInit(s, 6);
+  s.px = s.holes[0].x;
+  s.py = s.holes[0].y;
+  EXPECT_TRUE(tiltStep(s, 10, 0, 0) == TILT_EV_HOLE);
+  EXPECT_TRUE(s.respawnMs > 0 && s.score == 0 && s.px == TILT_CX);
+  tiltStep(s, 400, 0.5f, 0.5f);  // tilt is ignored while respawning
+  EXPECT_TRUE(s.px == TILT_CX && s.py == TILT_CY);
+  tiltStep(s, TILT_RESPAWN_MS, 0, 0);
+  EXPECT_TRUE(s.respawnMs == 0);
+  int gx = s.goalX, gy = s.goalY;
+  s.px = (float)gx;
+  s.py = (float)gy;
+  EXPECT_TRUE(tiltStep(s, 10, 0, 0) == TILT_EV_GOAL);
+  EXPECT_TRUE(s.score == 1 && (s.goalX != gx || s.goalY != gy));
+}
+
+static void testTiltRoundEnds() {
+  TiltState s;
+  tiltInit(s, 8);
+  tiltStep(s, TILT_ROUND_MS + 50, 0, 0);
+  EXPECT_TRUE(s.done);
+}
+
+// ---- rhythm ----
+
+static bool patternIsFair(const RhythmState &s) {
+  if (s.count < 20 || s.count > RHY_MAX_NOTES) return false;
+  if (s.bpm < 100 || s.bpm > 130) return false;
+  uint8_t run = 1;
+  for (uint8_t i = 0; i < s.count; i++) {
+    if (s.notes[i].lane >= RHY_LANES || s.notes[i].dueMs < RHY_LEADIN_MS || s.notes[i].dueMs > RHY_LAST_NOTE_MS) return false;
+    if (i == 0) continue;
+    if (s.notes[i].dueMs < s.notes[i - 1].dueMs + RHY_MIN_GAP_STEPS * s.stepMs) return false;
+    run = (s.notes[i].lane == s.notes[i - 1].lane) ? (uint8_t)(run + 1) : (uint8_t)1;
+    if (run > 2) return false;
+  }
+  return s.endMs <= RHY_ROUND_MS;
+}
+
+static bool allSeedsGiveFairPatterns() {
+  for (uint32_t seed = 1; seed <= 200; seed++) {
+    RhythmState s;
+    rhythmInit(s, seed);
+    if (!patternIsFair(s)) return false;
+  }
+  return true;
+}
+
+static void testRhythmPatternsAreFairAndSeeded() {
+  EXPECT_TRUE(allSeedsGiveFairPatterns());
+  RhythmState a, b, c;
+  rhythmInit(a, 77);
+  rhythmInit(b, 77);
+  rhythmInit(c, 78);
+  EXPECT_TRUE(a.count == b.count && a.notes[3].dueMs == b.notes[3].dueMs && a.notes[3].lane == b.notes[3].lane);
+  EXPECT_TRUE(a.rng != c.rng);
+}
+
+static RhythmState rhythmWithNote(uint8_t lane, uint32_t due) {
+  RhythmState s;
+  rhythmInit(s, 1);
+  s.count = 1;
+  s.notes[0].dueMs = due;
+  s.notes[0].lane = lane;
+  s.notes[0].state = RHY_PENDING;
+  s.endMs = due + 5000;
+  return s;
+}
+
+static void testRhythmJudgementWindows() {
+  const uint32_t due = 5000;
+  struct Case { int offset; uint8_t expected; };
+  const Case cases[] = {
+    { 0, RHY_J_PERFECT }, { RHY_PERFECT_MS, RHY_J_PERFECT }, { -RHY_PERFECT_MS, RHY_J_PERFECT },
+    { RHY_PERFECT_MS + 1, RHY_J_GOOD }, { -(RHY_GOOD_MS), RHY_J_GOOD }, { RHY_GOOD_MS, RHY_J_GOOD },
+    { RHY_GOOD_MS + 1, RHY_NONE }, { -(RHY_GOOD_MS + 1), RHY_NONE },
+  };
+  for (const Case &c : cases) {
+    RhythmState s = rhythmWithNote(1, due);
+    EXPECT_TRUE(rhythmTap(s, 1, (uint32_t)((int)due + c.offset)) == c.expected);
+  }
+  RhythmState wrong = rhythmWithNote(1, due);
+  EXPECT_TRUE(rhythmTap(wrong, 0, due) == RHY_NONE);
+}
+
+static void testRhythmNoteIsJudgedOnceAndMissesCountAfterTheWindow() {
+  RhythmState s = rhythmWithNote(2, 5000);
+  EXPECT_TRUE(rhythmTap(s, 2, 5000) == RHY_J_PERFECT);
+  EXPECT_TRUE(rhythmTap(s, 2, 5010) == RHY_NONE);
+  RhythmState m = rhythmWithNote(0, 5000);
+  EXPECT_TRUE(rhythmStep(m, 5000 + RHY_GOOD_MS) == 0);
+  EXPECT_TRUE(rhythmStep(m, 5000 + RHY_GOOD_MS + 1) == 1);
+  EXPECT_TRUE(m.misses == 1 && m.combo == 0 && m.notes[0].state == RHY_MISS);
+  EXPECT_TRUE(rhythmTap(m, 0, 5000 + RHY_GOOD_MS + 20) == RHY_NONE);
+}
+
+static void testRhythmComboAndMultiplier() {
+  EXPECT_TRUE(rhythmMultiplier(0) == 1 && rhythmMultiplier(9) == 1);
+  EXPECT_TRUE(rhythmMultiplier(10) == 2 && rhythmMultiplier(24) == 2);
+  EXPECT_TRUE(rhythmMultiplier(25) == 3);
+  RhythmState s;
+  rhythmInit(s, 9);
+  for (uint8_t i = 0; i < s.count; i++) rhythmTap(s, s.notes[i].lane, s.notes[i].dueMs);
+  EXPECT_TRUE(s.perfects == s.count && s.misses == 0 && s.bestCombo == s.count);
+  EXPECT_TRUE(s.score > s.count * 2 && s.score <= 255);
+}
+
+static void testRhythmMissBreaksComboAndRoundEnds() {
+  RhythmState s = rhythmWithNote(0, 3000);
+  s.count = 2;
+  s.notes[1].dueMs = 4000;
+  s.notes[1].lane = 0;
+  s.notes[1].state = RHY_PENDING;
+  rhythmTap(s, 0, 3000);
+  EXPECT_TRUE(s.combo == 1);
+  rhythmStep(s, 4000 + RHY_GOOD_MS + 1);
+  EXPECT_TRUE(s.combo == 0 && s.misses == 1);
+  rhythmStep(s, s.endMs);
+  EXPECT_TRUE(s.done);
+}
+
 int main() {
   testPickerTable();
   testPagerClampsAtBothEnds();
@@ -275,6 +535,18 @@ int main() {
   testFishWindowEdges();
   testFishEarlyTapWastesTheCast();
   testFishRoundEndsAfterFiveCasts();
+  testTiltLayoutIsFairAndReachable();
+  testTiltInputClampAndDeadzone();
+  testTiltIsDeterministicForASeed();
+  testTiltBoundsAndSpeedCap();
+  testTiltFrictionStopsABallAndLevelPlateKeepsItStill();
+  testTiltHoleCostsARespawnAndGoalScores();
+  testTiltRoundEnds();
+  testRhythmPatternsAreFairAndSeeded();
+  testRhythmJudgementWindows();
+  testRhythmNoteIsJudgedOnceAndMissesCountAfterTheWindow();
+  testRhythmComboAndMultiplier();
+  testRhythmMissBreaksComboAndRoundEnds();
   if (failures) return 1;
   std::cout << "minigame tests passed\n";
   return 0;

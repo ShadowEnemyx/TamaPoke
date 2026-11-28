@@ -83,6 +83,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ESPERA...", "PIQUE! TOCA!", "MUY PRONTO",
     "SE ESCAPO", "PEQUENO", "MEDIANO",
     "RARO!", "LANCE %u/%u",
+    "INCLINA", "RITMO", "Inclina para rodar",
+    "a la meta, evita huecos", "Ataque + alegria", "Toca el carril cuando",
+    "la nota llega a la linea", "Velocidad + alegria", "ARRASTRA",
+    "PERFECTO!", "BIEN", "FALLO",
+    "COMBO %u",
   },
   // ---------------- EN ----------------
   {
@@ -159,6 +164,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "WAIT...", "BITE! TAP!", "TOO EARLY",
     "GOT AWAY", "SMALL", "MEDIUM",
     "RARE!", "CAST %u/%u",
+    "TILT", "RHYTHM", "Tilt to roll the ball",
+    "into goal, dodge holes.", "Attack + joy", "Tap the lane when a",
+    "note hits the line.", "Speed + joy", "DRAG TO TILT",
+    "PERFECT!", "GOOD", "MISS",
+    "COMBO %u",
   },
   // ---------------- FR ----------------
   {
@@ -235,6 +245,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ATTENDS...", "TOUCHE! VITE!", "TROP TOT",
     "PARTI", "PETIT", "MOYEN",
     "RARE!", "LANCER %u/%u",
+    "INCLINE", "RYTHME", "Incline pour rouler",
+    "au but, evite les trous", "Attaque + joie", "Touche la voie quand",
+    "la note atteint la ligne", "Vitesse + joie", "GLISSE",
+    "PARFAIT!", "BIEN", "RATE",
+    "COMBO %u",
   },
   // ---------------- DE ----------------
   {
@@ -311,6 +326,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "WARTEN...", "BISS! TIPP!", "ZU FRUEH",
     "ENTKOMMEN", "KLEIN", "MITTEL",
     "SELTEN!", "WURF %u/%u",
+    "KIPPEN", "RHYTHMUS", "Kippe zum Rollen",
+    "ins Ziel, meide Loecher.", "Angriff + Freude", "Tippe die Spur genau,",
+    "wenn die Note ankommt.", "Tempo + Freude", "ZIEHEN",
+    "PERFEKT!", "GUT", "DANEBEN",
+    "KOMBO %u",
   },
   // ---------------- IT ----------------
   {
@@ -387,6 +407,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ATTENDI...", "ABBOCCA! TOCCA!", "TROPPO PRESTO",
     "FUGGITO", "PICCOLO", "MEDIO",
     "RARO!", "LANCIO %u/%u",
+    "INCLINA", "RITMO", "Inclina per rotolare",
+    "alla meta, evita i buchi", "Attacco + gioia", "Tocca la corsia quando",
+    "la nota tocca la linea", "Velocita + gioia", "TRASCINA",
+    "PERFETTO!", "BENE", "MANCATO",
+    "COMBO %u",
   },
   // ---------------- PT ----------------
   {
@@ -463,6 +488,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ESPERE...", "MORDEU! TOQUE!", "CEDO DEMAIS",
     "ESCAPOU", "PEQUENO", "MEDIO",
     "RARO!", "LANCE %u/%u",
+    "INCLINE", "RITMO", "Incline para rolar",
+    "a meta, evite os buracos", "Ataque + alegria", "Toque na faixa quando",
+    "a nota chegar na linha", "Velocidade + alegria", "ARRASTE",
+    "PERFEITO!", "BOM", "ERROU",
+    "COMBO %u",
   },
 };
 

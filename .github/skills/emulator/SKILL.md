@@ -24,7 +24,7 @@ Originally from DylanPDao/TamaPoke (MIT), reworked for this firmware. Its README
 | `make emu FAST=300 SAVE=.dev/tmp/x.nvs` | any speed, separate save file |
 | `tools/emu/tamapoke-emu --wipe` | start with a fresh save (the pet is stored in the `--save` file, default `tamapoke.nvs` in the current directory) |
 
-In the window: click = touch, drag = swipe, hold `W` = walk (≈2 steps/s, independent of `--fast`), `S` = shake, `Esc` = quit and save. The time scale is suspended while you touch the panel, because gestures are timed on the same clock (a tap needs under 1.5 s).
+In the window: click = touch, drag = swipe, hold `W` = walk (≈2 steps/s, independent of `--fast`), `S` = shake, arrow keys = tilt (tilt minigame), `Esc` = quit and save. The time scale is suspended while you touch the panel, because gestures are timed on the same clock (a tap needs under 1.5 s).
 
 Type serial commands in the terminal that started the emulator: `STATS`, `HEALTH`, `TIME`, `STEPS`, `IMU`, `SHAKE`, `WIPE` and others from the sketch's serial handler. Debug-only commands (`TESTMON`, `TESTEVO`, ...) work because the emulator builds with `TAMAPOKE_LOCAL_TEST`.
 

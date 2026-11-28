@@ -46,8 +46,10 @@ plain version.
   reacts to touch and shows small mood emotes.
 - Minigame picker: a full-screen, paginated page per minigame with an icon, a short
   explanation, what it rewards and the best score, replacing the popup.
-- Two new minigames: Lanes (swipe between three lanes, shield and parry incoming
-  obstacles) and Fishing (cast, wait for the float to dip, tap in time).
+- Four new minigames: Lanes (swipe between three lanes, shield and parry incoming
+  obstacles), Fishing (cast, wait for the float to dip, tap in time), Tilt balance
+  (roll the ball to the goal by tilting the board; drag fallback without IMU) and
+  Rhythm tap (tap falling notes on the beat).
 - Separate settings pages for time, volume, brightness, language and about.
   Brightness (1-100 %) and volume (0-100 %) are sliders and are remembered; a
   second volume page has a slider per sound group (pet voice, interface, game and
@@ -69,8 +71,8 @@ plain version.
 
 - Saves: adds new NVS keys in the existing `tamapoke` namespace: `bright`
   (brightness percent), `vol` (master volume percent) and `vol_pet`, `vol_ui`,
-  `vol_game`, `vol_evt` (per-group volume percent), `lnhi` and `fshi` (Lanes and
-  Fishing best scores). Missing keys fall back to the
+  `vol_game`, `vol_evt` (per-group volume percent), `lnhi`, `fshi`, `tlhi` and `rthi`
+  (best scores of the four new minigames). Missing keys fall back to the
   old behaviour (automatic brightness, full loudness), so existing saves,
   including upstream ones, load unchanged. A save with sound off still loads muted.
 

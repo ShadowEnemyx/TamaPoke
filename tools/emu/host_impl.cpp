@@ -159,6 +159,20 @@ float imuLastGyroDps() { return 0.0f; }
 uint8_t imuAddr() { return 0x6B; }
 uint32_t imuPedometer() { return g_steps; }
 uint32_t imuSoftwarePedometer() { return g_steps; }
+// Tilt: no sensor in the emulator, so the accelerometer is only available while a
+// tilt is injected (serial `TILT x y`) or an arrow key is held (see main_sdl.cpp).
+static bool g_tiltInjected = false, g_tiltKeys = false;
+static float g_tiltX = 0, g_tiltY = 0, g_keyX = 0, g_keyY = 0;
+void emuTiltKeys(bool active, float x, float y) { g_tiltKeys = active; g_keyX = x; g_keyY = y; }
+void imuInjectAccel(float ax, float ay) { g_tiltInjected = true; g_tiltX = ax; g_tiltY = ay; }
+void imuClearInjectedAccel() { g_tiltInjected = false; }
+bool imuAccel(uint32_t, float *ax, float *ay) {
+  if (g_tiltKeys) { *ax = g_keyX; *ay = g_keyY; return true; }
+  if (!g_tiltInjected) return false;
+  *ax = g_tiltX;
+  *ay = g_tiltY;
+  return true;
+}
 
 // Why the last run ended; the firmware's boot report reads this.
 static int g_resetReason = ESP_RST_POWERON;

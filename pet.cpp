@@ -1031,6 +1031,44 @@ uint8_t Pet::applyLaneResult(uint8_t score) {
   return gain;
 }
 
+uint8_t Pet::applyTiltResult(uint8_t score) {
+  if (ceremony != CER_NONE || isEgg()) return 0;
+  uint8_t gain = score / 2;
+  if (gain > 8) gain = 8;
+  uint8_t v = trAtk + gain;
+  trAtk = v > 100 ? 100 : v;
+  joy = clamp100((int)joy + 4 + (score > 10 ? 20 : score * 2));
+  energy = dropTo(energy, 6 + score / 2, 5);
+  fullness = dropTo(fullness, 3, 5);
+  int burn = (int)weight - score;
+  weight = burn > 0 ? burn : 0;
+  if (score >= 4) heartUntil = millis() + HEART_MS;
+  if (score > tiltHi) tiltHi = score;
+  addBond(1);
+  registerCare();
+  noteDailyGoal(DAILY_GOAL_PLAY, 1);
+  save();
+  return gain;
+}
+
+uint8_t Pet::applyRhythmResult(uint8_t score) {
+  if (ceremony != CER_NONE || isEgg()) return 0;
+  uint8_t gain = score / 16;
+  if (gain > 12) gain = 12;
+  uint8_t v = trSpe + gain;
+  trSpe = v > 100 ? 100 : v;
+  joy = clamp100((int)joy + 5 + (score > 80 ? 20 : score / 4));
+  energy = dropTo(energy, 5 + score / 20, 5);
+  fullness = dropTo(fullness, 3, 5);
+  if (score >= 40) heartUntil = millis() + HEART_MS;
+  if (score > rhythmHi) rhythmHi = score;
+  addBond(2);
+  registerCare();
+  noteDailyGoal(DAILY_GOAL_PLAY, 1);
+  save();
+  return gain;
+}
+
 uint8_t Pet::applyFishResult(uint8_t score) {
   if (ceremony != CER_NONE || isEgg()) return 0;
   uint8_t gain = score / 4;
@@ -1643,6 +1681,8 @@ void Pet::save() {
   prefs.putUShort("tyhi", typeHi);
   prefs.putUShort("lnhi", laneHi);
   prefs.putUShort("fshi", fishHi);
+  prefs.putUShort("tlhi", tiltHi);
+  prefs.putUShort("rthi", rhythmHi);
   prefs.putUShort("bwin", battleWins);
   prefs.putUShort("bloss", battleLosses);
   prefs.putUShort("bstk", battleStreak);
@@ -1741,6 +1781,8 @@ void Pet::load() {
   typeHi = prefs.getUShort("tyhi", 0);
   laneHi = prefs.getUShort("lnhi", 0);
   fishHi = prefs.getUShort("fshi", 0);
+  tiltHi = prefs.getUShort("tlhi", 0);
+  rhythmHi = prefs.getUShort("rthi", 0);
   battleWins = prefs.getUShort("bwin", 0);
   battleLosses = prefs.getUShort("bloss", 0);
   battleStreak = prefs.getUShort("bstk", 0);

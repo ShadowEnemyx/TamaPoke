@@ -28,23 +28,25 @@ explicit licence check; ideas are re-implemented.
 use (`HEALTH`) around biome changes, SD read time on a biome change, sound quality and loudness, slider
 feel, `sit` and `hop` animations, brightness level 1, bezel clipping of the bottom settings buttons.
 
-## In progress
+## Shipped, to prune later
 
 ### More and more varied minigames
 
-Today: ball keep-up, catch, memo, clean, type quiz. Three of them are "tap things", so they feel alike.
-Plan: keep all five for now and add games with a different kind of input, then prune later.
+The original five (ball keep-up, catch, memo, clean, type quiz) had three "tap things" that feel alike.
+Four games with a different kind of input were added (shipped in 0.2.0, hardware check open); pruning
+the older ones is still to decide.
 
 | Game | Input | Idea from |
 |---|---|---|
 | Lanes: dodge and shield | swipe and timing | crenberries428 "brace and block" |
 | Fishing | reaction timing | Mu-Muu fishing |
-| Tilt balance | IMU (QMI8658) | own idea, no fork uses the IMU this way |
+| Tilt balance | IMU (QMI8658), axis mapping in `tilt.h` | own idea, no fork uses the IMU this way |
 | Rhythm tap | tap on the beat of a synth pattern | own idea |
 
-The minigame popup becomes a paginated picker (same navigation as the settings pages) with one page
+The minigame popup is now a paginated picker (same navigation as the settings pages) with one page
 per game: icon, short explanation, what it trains or rewards, and a PLAY button. Adding a game is one
-row in a table.
+row in a table. *Hardware checks:* IMU axis mapping and filter feel (Tilt), timing windows and touch
+latency (Rhythm, Lanes, Fishing), swipe recognition, frame rate.
 
 ## Planned
 

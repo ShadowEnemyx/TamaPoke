@@ -68,7 +68,7 @@ build/scene_tests.o: scene_tests.cpp ../scene_residents.h ../dex.h ../pet.h | bu
 build/minigame_tests: build/minigame_tests.o build/i18n.o
 	$(CXX) $(CXXFLAGS) build/minigame_tests.o build/i18n.o -o $@
 
-build/minigame_tests.o: minigame_tests.cpp ../lanes.h ../fishing.h ../games_ui.h ../settings_ui.h ../i18n.h | build
+build/minigame_tests.o: minigame_tests.cpp ../lanes.h ../fishing.h ../tilt.h ../rhythm.h ../games_ui.h ../settings_ui.h ../i18n.h | build
 	$(CXX) $(CXXFLAGS) -c minigame_tests.cpp -o $@
 
 build/i18n.o: ../i18n.cpp ../i18n.h ../dex.h ../pet.h | build

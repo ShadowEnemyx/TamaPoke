@@ -24,6 +24,12 @@ static float walkGravity = 0;
 static bool walkPeak = false;
 static uint32_t walkLastPeak = 0;
 static uint8_t walkCadence = 0;
+static float lastAx = 0, lastAy = 0;
+static uint32_t lastAccelAt = 0;
+#ifdef TAMAPOKE_LOCAL_TEST
+static bool injected = false;
+static float injAx = 0, injAy = 0;
+#endif
 
 bool imuOk() {
   return ok;
@@ -172,6 +178,9 @@ void imuPoll(uint32_t nowMs, uint16_t intervalMs) {
   float x = 0, y = 0, z = 0;
   bool accelRead = qmi.getAccelerometer(x, y, z);
   if (accelRead) {
+    lastAx = x;
+    lastAy = y;
+    lastAccelAt = nowMs ? nowMs : 1;
     lastMag = sqrtf(x * x + y * y + z * z);
     detectSoftwareStep(nowMs, lastMag);
   }
@@ -199,6 +208,32 @@ void imuPoll(uint32_t nowMs, uint16_t intervalMs) {
   // trotz erfolgreicher Aktivierung dauerhaft bei null bleibt.
   if (pedInited) lastPed = qmi.getPedometerCounter();
 }
+
+bool imuAccel(uint32_t nowMs, float *ax, float *ay) {
+#ifdef TAMAPOKE_LOCAL_TEST
+  if (injected) {
+    *ax = injAx;
+    *ay = injAy;
+    return true;
+  }
+#endif
+  if (!ok || !lastAccelAt || (uint32_t)(nowMs - lastAccelAt) > 250) return false;
+  *ax = lastAx;
+  *ay = lastAy;
+  return true;
+}
+
+#ifdef TAMAPOKE_LOCAL_TEST
+void imuInjectAccel(float ax, float ay) {
+  injected = true;
+  injAx = ax;
+  injAy = ay;
+}
+
+void imuClearInjectedAccel() {
+  injected = false;
+}
+#endif
 
 bool imuShakeEdge() {
   bool hit = shakePending;

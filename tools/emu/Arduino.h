@@ -86,6 +86,7 @@ public:
     return String(s.substr(a, b - a));
   }
   long toInt() const { return atol(s.c_str()); }
+  float toFloat() const { return (float)atof(s.c_str()); }
   const char *c_str() const { return s.c_str(); }
   int indexOf(char c, int from) const { auto p = s.find(c, from); return p == std::string::npos ? -1 : (int)p; }
   int indexOf(char c) const { auto p = s.find(c); return p == std::string::npos ? -1 : (int)p; }

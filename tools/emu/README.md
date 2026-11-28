@@ -19,7 +19,8 @@ It is **not a substitute for the board**: timing, touch behaviour, DMA tearing, 
 | Click / drag | touch / swipe (gestures resolve on release, as on the device) |
 | Hold `W` | walk: ~2 steps per real second (feeds the step counter) |
 | `S` | shake |
-| Terminal | the serial console: `STATS`, `HEALTH`, `STEPS`, `TIME`, `SHAKE`, `WIPE`, ... (debug commands work: the emulator builds with `TAMAPOKE_LOCAL_TEST`) |
+| Arrow keys | tilt the board while held (feeds the accelerometer for the tilt minigame; without a held key or an injected tilt the emulator has no IMU data and the game uses its finger-drag fallback) |
+| Terminal | the serial console: `STATS`, `HEALTH`, `STEPS`, `TIME`, `SHAKE`, `TILT x y` (inject a raw accelerometer x/y in g, `TILT off` ends it), `WIPE`, ... (debug commands work: the emulator builds with `TAMAPOKE_LOCAL_TEST`) |
 | `Esc` / close window | quit; the save is written |
 
 Pixels outside the round bezel are dimmed, not hidden, so you can see what the real panel would clip.

@@ -266,6 +266,30 @@ static void testFishRewardFeedsAndTrainsDefense() {
   EXPECT_EQ(pet.fishHi, 9);
 }
 
+static void testTiltRewardTrainsAttackAndRecord() {
+  Pet pet = hatchedPet(4);
+  pet.trAtk = 97;
+  pet.tiltHi = 3;
+
+  uint8_t gain = pet.applyTiltResult(9);
+
+  EXPECT_EQ(gain, 4);
+  EXPECT_EQ(pet.trAtk, 100);
+  EXPECT_EQ(pet.tiltHi, 9);
+}
+
+static void testRhythmRewardTrainsSpeedAndRecord() {
+  Pet pet = hatchedPet(4);
+  pet.trSpe = 10;
+  pet.rhythmHi = 20;
+
+  uint8_t gain = pet.applyRhythmResult(100);
+
+  EXPECT_EQ(gain, 6);
+  EXPECT_EQ(pet.trSpe, 16);
+  EXPECT_EQ(pet.rhythmHi, 100);
+}
+
 static void testPetEventsRewardAndClamp() {
   Pet pet = hatchedPet(4);
   pet.fullness = 95;
@@ -1326,6 +1350,8 @@ int main() {
   testTypeRewardTrainsAttackAndRecord();
   testLaneRewardTrainsSpeedAndRecord();
   testFishRewardFeedsAndTrainsDefense();
+  testTiltRewardTrainsAttackAndRecord();
+  testRhythmRewardTrainsSpeedAndRecord();
   testPetEventsRewardAndClamp();
   testPetEventsBlockedForEggAndCeremony();
   testPersonalityIsDerivedWithoutMutating();

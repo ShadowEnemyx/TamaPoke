@@ -66,7 +66,7 @@ hardware diagnostics.
 - evolution with branching, day/night, bond and stat conditions
 - evolution care gate: strictly three of four needs above 40
 - persistent Pokédex/Box with raised and caught markers
-- wild battles, catching, training, seven minigames and daily goals
+- wild battles, catching, training, nine minigames and daily goals
 - expeditions with a small persistent item inventory, Hoenn tour sites and optional
   walking goals (250 / 500 / 1,000 steps) that earn one extra item
 - profile, personality, medals, collector ranks and cosmetic frames

@@ -12,6 +12,7 @@ enum : uint8_t { IDLE_STAY = 0, IDLE_WALK = 1, IDLE_GESTURE = 2 };
 struct IdleInput {
   uint8_t fullness, joy, energy, hygiene;
   bool night;
+  bool explore = false;  // on an Adventure: walk around, sniff (nod), hop and pose more, stand still less
 };
 
 struct IdlePick {
@@ -43,6 +44,14 @@ static inline IdlePick idlePick(const IdleInput &in, uint16_t availMask, uint32_
   if (tired) { w[1] = w[1] * 3 / 10; w[2] = 0; w[3] = 0; w[5] += 20; w[6] += 20; }
   if (down)  { w[0] += 10; w[1] = w[1] * 4 / 10; w[2] = 0; w[3] = 0; w[5] += 10; }
   if (in.night) w[1] = w[1] * 3 / 10;
+  if (in.explore) {  // after the mood: a tired pet still explores, only less eagerly
+    w[0] /= 4;
+    w[1] = w[1] * 2 + 20;
+    w[4] += 14;
+    if (!tired && !down) { w[2] += 8; w[3] += 10; }
+    w[5] /= 2;
+    w[6] = 0;
+  }
 
   static const uint8_t ACT[7] = { 0, 0, IDLEACT_POSE, IDLEACT_HOP, IDLEACT_NOD, IDLEACT_BREATH, IDLEACT_SIT };
   if (!(availMask & IDLE_WALK_BIT)) w[1] = 0;
@@ -58,6 +67,7 @@ static inline IdlePick idlePick(const IdleInput &in, uint16_t availMask, uint32_
   IdlePick p = { IDLE_STAY, 0, 0, tired || down };
   uint32_t hold = 2000 + idleMix(s) % 3000;
   if (tired || down) hold = hold * 8 / 5;
+  if (in.explore) hold = hold * 2 / 3;
   p.holdMs = (uint16_t)hold;
   if (k == 1) p.kind = IDLE_WALK;
   else if (k >= 2) { p.kind = IDLE_GESTURE; p.act = ACT[k]; }

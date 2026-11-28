@@ -131,6 +131,7 @@ uint8_t adventureLastPage = ADV_PAGE_NONE;  // page the hub was left on
 uint8_t adventureChip = 0;    // selected trip length chip
 bool adventureTripWas = false;  // TRIP page existed at the last sync
 void adventureTick(uint32_t now);  // used by loop() before its definition
+uint8_t mainSceneBiome();          // used by residentsTick() before its definition
 bool clockOpen = false;       // pantalla de ajuste de hora (deslizar abajo)
 int clockH = 12, clockM = 0;  // hora en edicion
 uint8_t clockPage = SETPAGE_TIME;  // settings page shown while clockOpen
@@ -1881,7 +1882,7 @@ void residentsTick() {
     if (resPmd.loaded || resKey != -1) { resPmd.unload(); resKey = -1; }
     return;
   }
-  uint8_t biome = DEX_TBL[pet.speciesId].biome;
+  uint8_t biome = mainSceneBiome();  // follows the Adventure destination while away
   bool night = isVisualNight(sceneHour(), false);
   int32_t key = ((int32_t)pet.speciesId << 4) | (biome << 1) | (night ? 1 : 0);
   if (key == resKey) return;
@@ -2206,7 +2207,7 @@ void render() {
   gNight = isVisualNight(h, pet.sleeping);
   // drawScene cubre los 466x466 completos: sin fillScreen(NEGRO) previo para
   // que un flush DMA solapado nunca capture negro a medias (anti-parpadeo)
-  drawScene(pet.isEgg() ? 0 : DEX_TBL[pet.speciesId].biome, millis(), gNight);
+  drawScene(mainSceneBiome(), millis(), gNight);
 #if SCENE_RESIDENTS
   drawResident(millis());
 #endif
@@ -5787,9 +5788,21 @@ uint16_t expeditionItemColor(ExpeditionItem item) {
   }
 }
 
+// The RTC read is an I2C transaction; the main screen asks for the time many times per
+// frame (badge, scenery, pet behaviour), so the value is cached for a quarter of a second.
 uint32_t expeditionNowEpoch() {
+  static uint32_t cached = 0, cachedAt = 0;
+  uint32_t ms = millis();
+  if (cached && ms - cachedAt < 250UL) return cached;
   uint32_t nowEpoch = rtcEpoch();
-  return nowEpoch ? nowEpoch : pet.lastSeenEpoch;
+  cached = nowEpoch ? nowEpoch : pet.lastSeenEpoch;
+  cachedAt = ms;
+  return cached;
+}
+
+// Scenery biome of the main screen: the destination while a trip is away or unclaimed.
+uint8_t mainSceneBiome() {
+  return adventureSceneBiome(pet, pet.isEgg() ? 0 : DEX_TBL[pet.speciesId].biome);
 }
 
 // ---------- Adventure badge (top left of the main screen) ----------
@@ -7304,12 +7317,13 @@ void behNext() {
   if (pmd.has(PMD_WALKL) || pmd.has(PMD_WALKR)) mask |= IDLE_WALK_BIT;
   for (uint8_t a = PMD_POSE; a <= PMD_SIT; a++)
     if (pmd.has(a)) mask |= 1u << a;
-  IdleInput in = { pet.fullness, pet.joy, pet.energy, pet.hygiene, currentDayPhase() == 3 };
+  bool exploring = adventureAway(pet, expeditionNowEpoch());
+  IdleInput in = { pet.fullness, pet.joy, pet.energy, pet.hygiene, currentDayPhase() == 3, exploring };
   IdlePick p = idlePick(in, mask, (uint32_t)random(0x3fffffff) ^ (now << 5));
   beh.speed = p.slow ? 2.0f : 3.0f;
   if (p.kind == IDLE_WALK) {
     beh.mode = 1;
-    beh.targetX = 150 + random(176);
+    beh.targetX = exploring ? 110 + random(246) : 150 + random(176);
     beh.until = now + 15000;
   } else if (p.kind == IDLE_GESTURE) {
     beh.mode = 2;
@@ -7328,10 +7342,24 @@ void drawEmote(uint32_t now, int cx) {
                  choiceKind || petEventUntil || wildPromptUntil || gameMenuOpen || morningUntil;
   if (emoteKind && deadlineReached(now, emoteUntil)) emoteKind = VOICE_NONE;
   if (blocked) return;
+  bool away = adventureAway(pet, expeditionNowEpoch());
+  static bool wasAway = false;
+  if (away != wasAway) {  // a trip starts or ends: the first emote comes soon, or the rhythm resets
+    wasAway = away;
+    nextEmoteAt = now + (away ? 2500 + random(2500) : 8000 + random(8000));
+  }
   if (!emoteKind) {
     if (!nextEmoteAt) nextEmoteAt = now + 8000 + random(8000);
     if (!deadlineReached(now, nextEmoteAt)) return;
-    triggerEmote(pet.voiceCue());
+    PetVoice cue = pet.voiceCue();
+    bool need = cue == VOICE_HUNGRY || cue == VOICE_SAD || cue == VOICE_SLEEPY;
+    if (away && !need) {  // exploring: ?, ! and sparkles; a real need still wins
+      emoteKind = adventureEmoteKind(random(3));
+      emoteUntil = now + 2200;
+      nextEmoteAt = now + adventureEmoteDelayMs(random(6000));
+    } else {
+      triggerEmote(cue);
+    }
     if (!emoteKind) {
       nextEmoteAt = now + 10000 + random(10000);
       return;
@@ -7357,6 +7385,21 @@ void drawEmote(uint32_t now, int cx) {
   } else if (emoteKind == VOICE_SAD) {
     for (int i = 0; i < 3; i++)
       gfx->fillCircle(bx + 12 + i * 10, by + 20 + (((now / 250) + i) % 3 == 0 ? -3 : 0), 3, ink);
+  } else if (emoteKind == EMOTE_QUESTION) {
+    gfx->setTextColor(0x4C98);
+    gfx->setTextSize(3);
+    gfx->setCursor(bx + 13, by + 8);
+    gfx->print("?");
+  } else if (emoteKind == EMOTE_EXCLAIM) {
+    gfx->fillRoundRect(bx + 19, by + 6, 6, 18, 3, UI_BAR_BAD);
+    gfx->fillCircle(bx + 22, by + 30, 3, UI_BAR_BAD);
+  } else if (emoteKind == EMOTE_SPARKLE) {
+    int sx = bx + 22, sy = by + 20, big = ((now / 180) % 2) ? 13 : 10;  // twinkles between two sizes
+    gfx->fillTriangle(sx, sy - big, sx - 4, sy, sx + 4, sy, UI_BAR_WARN);
+    gfx->fillTriangle(sx, sy + big, sx - 4, sy, sx + 4, sy, UI_BAR_WARN);
+    gfx->fillTriangle(sx - big, sy, sx, sy - 4, sx, sy + 4, UI_BAR_WARN);
+    gfx->fillTriangle(sx + big, sy, sx, sy - 4, sx, sy + 4, UI_BAR_WARN);
+    gfx->fillRect(sx + 10, sy - 14, 3, 3, UI_BAR_WARN);
   } else {  // music notes: the pet sings
     for (int i = 0; i < 2; i++) {
       int nx = bx + 11 + i * 16, ny = by + 28 - i * 4;
@@ -7364,6 +7407,29 @@ void drawEmote(uint32_t now, int cx) {
       gfx->fillRect(nx + 3, ny - 16, 2, 16, ink);
       gfx->fillRect(nx + 3, ny - 16, 7, 3, ink);
     }
+  }
+}
+
+// Near the end of a trip the icon of the item the pet found floats up beside it, once.
+void drawAdventurePickup(uint32_t now, int petX) {
+  static uint32_t shownForEnd = 0, startedAt = 0;
+  static bool running = false;
+  if (pet.sleeping) return;
+  if (!running && shownForEnd != pet.expeditionEndEpoch && adventurePickupDue(pet, expeditionNowEpoch())) {
+    shownForEnd = pet.expeditionEndEpoch;
+    startedAt = now;
+    running = true;
+  }
+  if (!running) return;
+  uint32_t elapsed = now - startedAt;
+  if (elapsed >= ADV_PICKUP_MS) { running = false; return; }
+  int x = petX + 44, y = PET_GROUND - 78 - adventurePickupRise(elapsed);
+  gfx->fillCircle(x, y, 17, UI_WHITE);
+  gfx->drawCircle(x, y, 17, UI_INK);
+  drawAdventureItemIcon(x, y, pet.expeditionRewardItem, 12, false);
+  if ((elapsed / 120) % 2 == 0) {  // sparkle beside the icon
+    gfx->fillRect(x + 18, y - 20, 3, 9, UI_BAR_WARN);
+    gfx->fillRect(x + 15, y - 17, 9, 3, UI_BAR_WARN);
   }
 }
 
@@ -7389,7 +7455,7 @@ void drawPetPMD() {
     act = PMD_HURT;
   } else {
     // contento: el planificador decide (idle / paseo / gesto)
-    if (deadlineReached(now, beh.until)) behNext();
+    if (beh.until == 0 || deadlineReached(now, beh.until)) behNext();  // until 0 = not planned yet (deadlineReached never fires for 0)
     if (beh.mode == 1) {
       float d = beh.targetX - beh.x;
       if (fabsf(d) < 4) {
@@ -7410,6 +7476,7 @@ void drawPetPMD() {
 
   if (pet.showHeart()) drawMap(SPR_HEART, 32, (int)beh.x + 50, PET_GROUND - 190, 2, false);
   drawEmote(now, (int)beh.x);
+  drawAdventurePickup(now, (int)beh.x);
 }
 
 // sprite animado desde la SD: zoom entero por pixel, frames a su ritmo

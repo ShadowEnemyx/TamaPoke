@@ -243,6 +243,55 @@ static void testBadgeSitsClearOfTheOtherMainScreenElements() {
   EXPECT_TRUE(advRectHit(ADV_BADGE_HIT, ADV_BADGE_X + 40, ADV_BADGE_Y + 10));
 }
 
+static void testSceneFollowsTheDestinationUntilClaimed() {
+  Pet pet = hatchedPet(4);  // home biome is whatever the caller passes
+  EXPECT_EQ(adventureSceneBiome(pet, 3), 3);
+  EXPECT_TRUE(pet.startExpedition(15, 1000, 99, 0, EXP_SITE_COAST));
+  EXPECT_EQ(adventureSceneBiome(pet, 3), ADV_BIOME_COAST);   // away
+  EXPECT_EQ(adventureSceneBiome(pet, 3), ADV_BIOME_COAST);   // and ready: the scenery stays until the claim
+  EXPECT_TRUE(pet.claimExpedition(1900) != EXP_ITEM_NONE);
+  EXPECT_EQ(adventureSceneBiome(pet, 3), 3);                 // home biome is back
+  Pet egg;
+  EXPECT_EQ(adventureSceneBiome(egg, 0), 0);
+}
+
+static void testAwayOnlyWhileTheTimerRuns() {
+  Pet pet = hatchedPet(4);
+  EXPECT_TRUE(!adventureAway(pet, 1000));
+  EXPECT_TRUE(pet.startExpedition(15, 1000, 99, 0));
+  EXPECT_TRUE(adventureAway(pet, 1500));
+  EXPECT_TRUE(!adventureAway(pet, 1900));  // back: no longer busy
+}
+
+static void testExploreEmotesStayInRange() {
+  for (uint32_t r = 0; r < 12; r++) {
+    uint8_t k = adventureEmoteKind(r);
+    EXPECT_TRUE(k >= EMOTE_QUESTION && k <= EMOTE_SPARKLE);
+    EXPECT_TRUE(k > VOICE_SAD);  // never collides with a mood emote
+  }
+  EXPECT_EQ(adventureEmoteKind(0), EMOTE_QUESTION);
+  EXPECT_EQ(adventureEmoteKind(1), EMOTE_EXCLAIM);
+  EXPECT_EQ(adventureEmoteKind(2), EMOTE_SPARKLE);
+  EXPECT_TRUE(adventureEmoteDelayMs(0) == 5000u && adventureEmoteDelayMs(5999) == 10999u);
+  EXPECT_TRUE(adventureEmoteDelayMs(123456) >= 5000u && adventureEmoteDelayMs(123456) <= 10999u);
+}
+
+static void testPickupFloatsOnceNearTheEnd() {
+  Pet pet = hatchedPet(4);
+  EXPECT_TRUE(!adventurePickupDue(pet, 1000));  // no trip
+  EXPECT_TRUE(pet.startExpedition(15, 1000, 99, 0));  // ends at 1900
+  EXPECT_TRUE(!adventurePickupDue(pet, 1500));
+  EXPECT_TRUE(!adventurePickupDue(pet, 1854));        // 46 s left
+  EXPECT_TRUE(adventurePickupDue(pet, 1855));         // 45 s left
+  EXPECT_TRUE(adventurePickupDue(pet, 1899));
+  EXPECT_TRUE(!adventurePickupDue(pet, 1900));        // ready: the chest takes over
+  EXPECT_EQ(adventurePickupRise(0), 0);
+  EXPECT_TRUE(adventurePickupRise(900) > ADV_PICKUP_RISE_PX / 2);  // easing out: fast start
+  EXPECT_EQ(adventurePickupRise(ADV_PICKUP_MS), ADV_PICKUP_RISE_PX);
+  EXPECT_EQ(adventurePickupRise(100000), ADV_PICKUP_RISE_PX);
+  EXPECT_TRUE(adventurePickupRise(600) <= adventurePickupRise(1200));
+}
+
 static void testNavHit() {
   EXPECT_EQ(advNavHit(150, 410), -1);
   EXPECT_EQ(advNavHit(233, 410), 0);
@@ -266,6 +315,10 @@ int main() {
   testTouchTargetsAreLargeEnough();
   testBadgeSitsClearOfTheOtherMainScreenElements();
   testNavHit();
+  testSceneFollowsTheDestinationUntilClaimed();
+  testAwayOnlyWhileTheTimerRuns();
+  testExploreEmotesStayInRange();
+  testPickupFloatsOnceNearTheEnd();
   if (failures) {
     std::cerr << failures << " adventure test(s) failed\n";
     return 1;

@@ -47,6 +47,45 @@ static void testMoodChangesDistribution() {
   EXPECT_TRUE(!idlePick(happy, ALL, 1).slow);
 }
 
+// Pose, hop and nod: the actions that read as sniffing and digging.
+static int countGestures(const IdleInput &in, uint16_t mask) {
+  int n = 0;
+  for (uint32_t seed = 0; seed < 2000; seed++) {
+    IdlePick p = idlePick(in, mask, seed);
+    if (p.kind == IDLE_GESTURE && (p.act == IDLEACT_POSE || p.act == IDLEACT_HOP || p.act == IDLEACT_NOD)) n++;
+  }
+  return n;
+}
+
+static void testExploreFavoursWalkAndGestures() {
+  IdleInput calm = { 70, 70, 70, 70, false };
+  IdleInput away = calm;
+  away.explore = true;
+  EXPECT_TRUE(countKind(away, ALL, IDLE_WALK) > countKind(calm, ALL, IDLE_WALK) + 300);
+  EXPECT_TRUE(countGestures(away, ALL) > countGestures(calm, ALL));
+  EXPECT_TRUE(countKind(away, ALL, IDLE_STAY) * 2 < countKind(calm, ALL, IDLE_STAY));
+  // a tired pet still explores more than it would otherwise, but never poses or hops
+  IdleInput tired = { 90, 60, 10, 90, false };
+  IdleInput tiredAway = tired;
+  tiredAway.explore = true;
+  EXPECT_TRUE(countKind(tiredAway, ALL, IDLE_WALK) > countKind(tired, ALL, IDLE_WALK));
+  for (uint32_t seed = 0; seed < 2000; seed++) {
+    IdlePick p = idlePick(tiredAway, ALL, seed);
+    EXPECT_TRUE(!(p.kind == IDLE_GESTURE && (p.act == IDLEACT_POSE || p.act == IDLEACT_HOP)));
+  }
+  // exploring pauses are shorter
+  EXPECT_TRUE(idlePick(away, ALL, 77).holdMs < 5000 * 2 / 3 + 1);
+}
+
+static void testExploreStillRespectsAvailabilityMask() {
+  IdleInput away = { 90, 90, 90, 90, false, true };
+  for (uint32_t seed = 0; seed < 500; seed++) {
+    IdlePick p = idlePick(away, 1u << IDLEACT_NOD, seed);
+    EXPECT_TRUE(p.kind != IDLE_WALK);
+    EXPECT_TRUE(p.kind != IDLE_GESTURE || p.act == IDLEACT_NOD);
+  }
+}
+
 static void testDeterministicForSeed() {
   IdleInput in = { 50, 50, 50, 50, false };
   IdlePick a = idlePick(in, ALL, 1234), b = idlePick(in, ALL, 1234);
@@ -57,6 +96,8 @@ static void testDeterministicForSeed() {
 int main() {
   testRespectsAvailabilityMask();
   testMoodChangesDistribution();
+  testExploreFavoursWalkAndGestures();
+  testExploreStillRespectsAvailabilityMask();
   testDeterministicForSeed();
   if (failures) {
     std::cerr << failures << " test failures\n";

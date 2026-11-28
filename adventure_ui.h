@@ -168,6 +168,46 @@ inline uint8_t adventureBounce(uint32_t nowMs) {
   return phase < 640UL ? HOP[phase / 80UL] : 0;
 }
 
+// ---- trip on the main screen ----
+// Biome of the main-screen scenery: the destination while a trip is away or waiting to be
+// claimed, otherwise the home biome the caller passes (0 for an egg).
+inline uint8_t adventureSceneBiome(const Pet &p, uint8_t homeBiome) {
+  if (p.isEgg() || !p.expeditionEndEpoch || p.expeditionSite >= EXPEDITION_SITE_COUNT) return homeBiome;
+  return adventureDest(p.expeditionSite).biome;
+}
+
+// The pet explores (busier idle behaviour, emotes) only while the trip timer runs.
+inline bool adventureAway(const Pet &p, uint32_t nowEpoch) {
+  return !p.isEgg() && p.expeditionActive(nowEpoch);
+}
+
+// Explore emotes (drawn next to the mood emotes of PetVoice, whose ids stay below these).
+enum : uint8_t { EMOTE_QUESTION = 10, EMOTE_EXCLAIM, EMOTE_SPARKLE };
+inline uint8_t adventureEmoteKind(uint32_t roll) {
+  return (uint8_t)(EMOTE_QUESTION + roll % 3);
+}
+// Pause until the next explore emote: 5 to 10.9 s.
+inline uint32_t adventureEmoteDelayMs(uint32_t roll) {
+  return 5000UL + roll % 6000UL;
+}
+
+// The reward icon floats up once in the last ADV_PICKUP_LEAD_S seconds of a running trip.
+#define ADV_PICKUP_LEAD_S 45
+#define ADV_PICKUP_MS 1800
+#define ADV_PICKUP_RISE_PX 60
+inline bool adventurePickupDue(const Pet &p, uint32_t nowEpoch) {
+  if (!p.expeditionActive(nowEpoch) || p.expeditionRewardItem >= EXP_ITEM_COUNT) return false;
+  return adventureSecondsLeft(p, nowEpoch) <= ADV_PICKUP_LEAD_S;
+}
+// How far the icon has risen after elapsedMs (0..ADV_PICKUP_RISE_PX, easing out).
+inline uint8_t adventurePickupRise(uint32_t elapsedMs) {
+  if (elapsedMs >= ADV_PICKUP_MS) return ADV_PICKUP_RISE_PX;
+  uint32_t p = elapsedMs * 1000UL / ADV_PICKUP_MS;
+  uint32_t inv = 1000UL - p;
+  uint32_t eased = 1000UL - inv * inv / 1000UL;
+  return (uint8_t)(ADV_PICKUP_RISE_PX * eased / 1000UL);
+}
+
 // ---- layout ----
 struct AdvRect {
   int16_t x, y, w, h;

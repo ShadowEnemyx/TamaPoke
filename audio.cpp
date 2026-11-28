@@ -1,6 +1,7 @@
 #include "audio.h"
 #include "species_chirp.h"
 #include "dex.h"
+#include "settings_ui.h"
 #include "pin_config.h"
 #include <Arduino.h>
 #include <Wire.h>
@@ -21,12 +22,16 @@
 static I2SClass i2s;
 static bool gReady = false;
 static uint8_t gMode = SOUND_FULL;
+static uint8_t gVol = 100;  // master loudness in percent (NVS "vol"), scales the mode gain
+static uint8_t gCatVol[VOLCAT_COUNT + 1] = { 100, 100, 100, 100, 100 };  // last = neutral slot for the master test; per-category loudness (NVS vol_pet/vol_ui/vol_game/vol_evt)
+static const char *const CAT_KEYS[VOLCAT_COUNT] = { "vol_pet", "vol_ui", "vol_game", "vol_evt" };
+static uint8_t gPlayCat = VOLCAT_UI;  // category of the sound the audio task is playing
 static QueueHandle_t gQ = nullptr;
 static volatile bool gBusy = false;
 static uint32_t gLastQueuedAt[4] = {0, 0, 0, 0};
 static uint32_t gLastChirpAt = 0;
 
-enum AudioEventKind : uint8_t { AUDIO_EVENT_SFX = 0, AUDIO_EVENT_CHIRP };
+enum AudioEventKind : uint8_t { AUDIO_EVENT_SFX = 0, AUDIO_EVENT_CHIRP, AUDIO_EVENT_SFX_TEST, AUDIO_EVENT_SFX_TEST_MASTER };
 struct AudioEvent {
   uint8_t kind;
   uint16_t value;
@@ -259,7 +264,7 @@ static void playTone(const Note &note) {
   int total = SAMPLE_RATE * ms / 1000;
   int done = 0;
   int phase = 0;
-  const int16_t maxAmp = (int16_t)9200L * note.vol * modeGainPct() / 10000;
+  const int16_t maxAmp = (int16_t)volumeCombine(9200L * note.vol * modeGainPct() / 10000, gVol, gCatVol[gPlayCat]);
   while (done < total) {
     int n = total - done; if (n > 256) n = 256;
     for (int i = 0; i < n; i++) {
@@ -311,13 +316,16 @@ static void audioTask(void *) {
   AudioEvent event;
   for (;;) {
     if (!xQueueReceive(gQ, &event, portMAX_DELAY) || !gReady) continue;
-    bool isSfx = event.kind == AUDIO_EVENT_SFX && event.value < SFX_COUNT;
+    bool isMasterTest = event.kind == AUDIO_EVENT_SFX_TEST_MASTER && event.value < SFX_COUNT;
+    bool isTest = (event.kind == AUDIO_EVENT_SFX_TEST && event.value < SFX_COUNT) || isMasterTest;  // settings test: ignores the sound-mode gate
+    bool isSfx = (event.kind == AUDIO_EVENT_SFX && event.value < SFX_COUNT) || isTest;
     bool isChirp = event.kind == AUDIO_EVENT_CHIRP && event.value >= 1 && event.value <= DEX_COUNT && gMode >= SOUND_MED;
-    if (isSfx && gMode < SFX_MIN_MODE[event.value]) continue;
+    if (isSfx && !isTest && gMode < SFX_MIN_MODE[event.value]) continue;
     if (isSfx || isChirp) {
       gBusy = true;
       digitalWrite(PA, HIGH);  // enciende el amplificador
       delay(8);                // deja que arranque
+      gPlayCat = isMasterTest ? (uint8_t)VOLCAT_COUNT : (isSfx ? SFX_CATEGORY[event.value] : (uint8_t)VOLCAT_PET);
       if (isSfx) {
         const SfxDef &d = SFX[event.value];
         for (uint8_t i = 0; i < d.len; i++) playTone(d.n[i]);
@@ -351,8 +359,14 @@ void audioBegin() {
   } else {
     gMode = p.getBool("snd", true) ? SOUND_FULL : SOUND_OFF;
   }
+  gVol = p.getUChar("vol", 100);
+  for (uint8_t c = 0; c < VOLCAT_COUNT; c++) {
+    gCatVol[c] = p.getUChar(CAT_KEYS[c], 100);
+    if (gCatVol[c] > 100) gCatVol[c] = 100;
+  }
   p.end();
   if (gMode > SOUND_FULL) gMode = SOUND_FULL;
+  if (gVol > 100) gVol = 100;
 
   gReady = true;
   gQ = xQueueCreate(32, sizeof(AudioEvent));
@@ -361,7 +375,7 @@ void audioBegin() {
 }
 
 void sfxPlay(uint8_t id) {
-  if (!gReady || gMode == SOUND_OFF || !gQ || id >= SFX_COUNT || gMode < SFX_MIN_MODE[id]) return;
+  if (!gReady || gMode == SOUND_OFF || gVol == 0 || !gQ || id >= SFX_COUNT || gCatVol[SFX_CATEGORY[id]] == 0 || gMode < SFX_MIN_MODE[id]) return;
 
   // Die Modi sollen sich spuerbar anfuehlen: "viel" spielt alles, "mittel"
   // laesst schnelle Wiederholungen etwas aus, "wenig" bleibt bei grossen
@@ -395,12 +409,37 @@ void audioSetMode(uint8_t mode) {
 
 uint8_t audioMode() { return gMode; }
 
+void audioSetVolume(uint8_t pct) { gVol = pct > 100 ? 100 : pct; }
+
+uint8_t audioVolume() { return gVol; }
+
+void audioSetCategoryVolume(uint8_t cat, uint8_t pct) {
+  if (cat < VOLCAT_COUNT) gCatVol[cat] = pct > 100 ? 100 : pct;
+}
+
+uint8_t audioCategoryVolume(uint8_t cat) { return cat < VOLCAT_COUNT ? gCatVol[cat] : 100; }
+
+void sfxPlayTest(uint8_t id, bool masterOnly) {
+  if (!gReady || gMode == SOUND_OFF || gVol == 0 || !gQ || id >= SFX_COUNT) return;
+  if (!masterOnly && gCatVol[SFX_CATEGORY[id]] == 0) return;
+  AudioEvent event = { masterOnly ? AUDIO_EVENT_SFX_TEST_MASTER : AUDIO_EVENT_SFX_TEST, id };
+  xQueueSend(gQ, &event, 0);
+}
+
+void audioSaveVolume() {
+  Preferences p;
+  p.begin("tamapoke", false);
+  p.putUChar("vol", gVol);
+  for (uint8_t c = 0; c < VOLCAT_COUNT; c++) p.putUChar(CAT_KEYS[c], gCatVol[c]);
+  p.end();
+}
+
 bool audioBusy() {
   return gBusy || (gQ && uxQueueMessagesWaiting(gQ) > 0);
 }
 
 void speciesChirpPlay(int16_t dex, bool force) {
-  if (!gReady || !gQ || gMode < SOUND_MED || dex < 1 || dex > DEX_COUNT) return;
+  if (!gReady || !gQ || gVol == 0 || gCatVol[VOLCAT_PET] == 0 || gMode < SOUND_MED || dex < 1 || dex > DEX_COUNT) return;
   uint32_t now = millis();
   uint32_t cooldown = force ? 220UL : 800UL;
   if (gLastChirpAt && now - gLastChirpAt < cooldown) return;

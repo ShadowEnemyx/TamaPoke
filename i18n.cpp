@@ -31,7 +31,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "PROGRESO", "Nv.%u", "%u min para Nv.%u", "EVOLUCION", "Forma final",
     "Listo para evolucionar!", "3/4 >40 para evolucionar",
     "Evoluciona en %u niv.", "Descuidos: %u",
-    "SON TODO", "SON MED", "SON MIN", "SON OFF", "AHORRO ON", "AHORRO OFF",
+    "TODO", "ALGO", "POCO", "AHORRO ON", "AHORRO OFF",
     "EVOLUCIONAR", "%s quiere decirte algo...", "%s se siente abandonado...",
     "Evolucionar?", "Mantener forma", "Despedirse?", "Despedirse", "Quedaros juntos",
     "Elige tu region", "Elige tu inicial",
@@ -69,6 +69,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "PASOS", "HOY %lu", "TOTAL %lu", "RANGO RUTA %u",
     "SHINY 1/%u", "CAPTURA +%u%%", "PASO %lu", "BONUS DE PASOS", "COSTA", "VOLCAN", "BOSQUE", "SELLOS %u/3", "PASOS %u/%u", "BONUS GANADO",
     "Vinculo 50+",
+    "VOLUMEN", "BRILLO", "IDIOMA", "ACERCA DE", "PRUEBA",
+    "VOZ MASCOTA", "INTERFAZ", "JUEGO Y COMBATE", "EVENTOS",
   },
   // ---------------- EN ----------------
   {
@@ -93,7 +95,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "PROGRESS", "Lv.%u", "%u min to Lv.%u", "EVOLUTION", "Final form",
     "Ready to evolve!", "3/4 needs >40 to evolve",
     "Evolves in %u lv.", "Slip-ups: %u",
-    "SND ALL", "SND MID", "SND LOW", "SND OFF", "SAVE ON", "SAVE OFF",
+    "ALL", "SOME", "FEW", "SAVE ON", "SAVE OFF",
     "EVOLVE!", "%s wants to tell you...", "%s feels abandoned...",
     "Evolve?", "Keep form", "Say goodbye?", "Goodbye", "Stay together",
     "Choose your region", "Choose your starter",
@@ -131,6 +133,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "STEPS", "TODAY %lu", "TOTAL %lu", "TRAIL RANK %u",
     "SHINY 1/%u", "CATCH +%u%%", "STEP %lu", "TRAIL REWARD", "COAST", "VOLCANO", "FOREST", "SEALS %u/3", "STEPS %u/%u", "WALK BONUS EARNED",
     "Need bond 50+",
+    "VOLUME", "BRIGHTNESS", "LANGUAGE", "ABOUT", "TEST",
+    "PET VOICE", "INTERFACE", "GAME & BATTLE", "EVENTS",
   },
   // ---------------- FR ----------------
   {
@@ -155,7 +159,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "PROGRES", "Niv.%u", "%u min pour Niv.%u", "EVOLUTION", "Forme finale",
     "Pret a evoluer!", "3/4 >40 pour evoluer",
     "Evolue dans %u niv.", "Negligences: %u",
-    "SON MAX", "SON MOY", "SON MIN", "SON OFF", "ECO ON", "ECO OFF",
+    "TOUT", "UN PEU", "PEU", "ECO ON", "ECO OFF",
     "EVOLUER", "%s veut te parler...", "%s se sent abandonne...",
     "Evoluer?", "Garder forme", "Dire adieu?", "Adieu", "Rester ensemble",
     "Choisis ta region", "Choisis ton starter",
@@ -193,6 +197,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "PAS", "AUJOURD'HUI %lu", "TOTAL %lu", "RANG TRAIL %u",
     "SHINY 1/%u", "CAPTURE +%u%%", "PAS %lu", "BONUS DE PAS", "COTE", "VOLCAN", "FORET", "SCEAUX %u/3", "PAS %u/%u", "BONUS DE MARCHE",
     "Lien 50 requis",
+    "VOLUME", "LUMINOSITE", "LANGUE", "INFOS", "TEST",
+    "VOIX PET", "INTERFACE", "JEU ET COMBAT", "EVENEMENTS",
   },
   // ---------------- DE ----------------
   {
@@ -217,7 +223,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "FORTSCHRITT", "Lv.%u", "%u min bis Lv.%u", "ENTWICKLUNG", "Endform",
     "Bereit zur Entwicklung!", "3/4 Werte >40 zur Entwicklung",
     "Entwickelt in %u Lv.", "Patzer: %u",
-    "TON VIEL", "TON MIT", "TON WEN", "TON AUS", "SPAREN AN", "SPAREN AUS",
+    "ALLES", "MITTEL", "WENIG", "SPAREN AN", "SPAREN AUS",
     "ENTWICKELN", "%s will dir etwas sagen...", "%s fuehlt sich verlassen...",
     "Entwickeln?", "Form behalten", "Abschied?", "Lebwohl", "Zusammen bleiben",
     "Region waehlen", "Starter waehlen",
@@ -255,6 +261,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "SCHRITTE", "HEUTE %lu", "GESAMT %lu", "TRAIL-RANG %u",
     "SHINY 1/%u", "FANG +%u%%", "SCHRITT %lu", "SCHRITT-BONUS", "KUESTE", "VULKAN", "WALD", "SIEGEL %u/3", "SCHRITTE %u/%u", "GEHBONUS VERDIENT",
     "Bindung 50 noetig",
+    "LAUTSTAERKE", "HELLIGKEIT", "SPRACHE", "INFO", "TEST",
+    "PET-STIMME", "OBERFLAECHE", "SPIEL & KAMPF", "EREIGNISSE",
   },
   // ---------------- IT ----------------
   {
@@ -279,7 +287,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "PROGRESSI", "Lv.%u", "%u min per Lv.%u", "EVOLUZIONE", "Forma finale",
     "Pronto a evolvere!", "3/4 >40 per evolvere",
     "Evolve tra %u liv.", "Disattenzioni: %u",
-    "AUD MAX", "AUD MED", "AUD MIN", "AUD OFF", "RISPARM ON", "RISPARM OFF",
+    "TUTTO", "MEDIO", "POCO", "RISPARM ON", "RISPARM OFF",
     "EVOLVI", "%s vuole dirti qualcosa...", "%s si sente abbandonato...",
     "Evolvere?", "Mantieni forma", "Salutare?", "Addio", "Restare insieme",
     "Scegli la regione", "Scegli l'iniziale",
@@ -317,6 +325,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "PASSI", "OGGI %lu", "TOTALE %lu", "RANGO TRAIL %u",
     "SHINY 1/%u", "PRESA +%u%%", "PASSO %lu", "BONUS PASSI", "COSTA", "VULCANO", "BOSCO", "SIGILLI %u/3", "PASSI %u/%u", "BONUS OTTENUTO",
     "Legame 50+",
+    "VOLUME", "LUMINOSITA", "LINGUA", "INFO", "PROVA",
+    "VOCE PET", "INTERFACCIA", "GIOCO E LOTTA", "EVENTI",
   },
   // ---------------- PT ----------------
   {
@@ -341,7 +351,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "PROGRESSO", "Niv.%u", "%u min para Niv.%u", "EVOLUCAO", "Forma final",
     "Pronto a evoluir!", "3/4 >40 para evoluir",
     "Evolui em %u niv.", "Descuidos: %u",
-    "SOM MAX", "SOM MED", "SOM MIN", "SOM OFF", "POUPA ON", "POUPA OFF",
+    "TUDO", "MEDIO", "POUCO", "POUPA ON", "POUPA OFF",
     "EVOLUIR", "%s quer dizer-te algo...", "%s sente-se abandonado...",
     "Evoluir?", "Manter forma", "Despedir?", "Adeus", "Ficar juntos",
     "Escolhe a regiao", "Escolhe o inicial",
@@ -379,6 +389,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "PASSOS", "HOJE %lu", "TOTAL %lu", "RANK TRILHA %u",
     "SHINY 1/%u", "CAPTURA +%u%%", "PASSO %lu", "BONUS PASSOS", "COSTA", "VULCAO", "FLORESTA", "SELOS %u/3", "PASSOS %u/%u", "BONUS GANHO",
     "Laco 50+",
+    "VOLUME", "BRILHO", "IDIOMA", "SOBRE", "TESTE",
+    "VOZ DO PET", "INTERFACE", "JOGO E BATALHA", "EVENTOS",
   },
 };
 

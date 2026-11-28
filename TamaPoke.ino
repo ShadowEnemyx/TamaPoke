@@ -28,6 +28,7 @@
 #include "dayphase.h"
 #include "idlepick.h"
 #include "scene_residents.h"
+#include "settings_ui.h"
 #include "imu.h"
 
 // Fork SemVer (see AGENTS.md, Versioning). The settings screen shows FW_VERSION
@@ -118,6 +119,10 @@ bool expeditionTrainChoiceOpen = false;
 ExpeditionSite expeditionSiteChoice = EXP_SITE_COAST;
 bool clockOpen = false;       // pantalla de ajuste de hora (deslizar abajo)
 int clockH = 12, clockM = 0;  // hora en edicion
+uint8_t clockPage = SETPAGE_TIME;  // settings page shown while clockOpen
+uint8_t brightPct = BRIGHT_PCT_DEFAULT;  // user brightness in percent (NVS "bright")
+uint8_t sliderDrag = 0;       // 0 none, 1 volume, 2 brightness: slider being dragged
+uint32_t sliderDrawAt = 0;    // last throttled redraw while dragging
 bool powerSave = false;       // ahorro opcional: off por defecto
 bool helpOpen = false;
 uint8_t helpPage = 0;
@@ -251,6 +256,14 @@ void loadPowerSave() {
   Preferences p;
   p.begin("tamapoke", true);
   powerSave = p.getBool("psave", false);
+  brightPct = brightClampPct(p.getUChar("bright", BRIGHT_PCT_DEFAULT));
+  p.end();
+}
+
+void saveBrightPct() {
+  Preferences p;
+  p.begin("tamapoke", false);
+  p.putUChar("bright", brightPct);
   p.end();
 }
 
@@ -517,6 +530,7 @@ uint16_t renderIntervalMs() {
   if (screenOff) return 5000;
   if (battleOpen) return battleResolved ? 320 : 190;
   if (gameOpen || sackOpen) return 115;
+  if (sliderDrag) return 70;
   if (galleryOpen || cardOpen || kbOpen || clockOpen || helpOpen || gameMenuOpen) return powerSave ? 650 : 320;
   if (!powerSave) return 100;
   if (dimStage >= 2) return 650;
@@ -732,10 +746,7 @@ void updateBrightness(uint32_t now) {
   }
   uint32_t idle = now - lastInteract;
   dimStage = (idle > 300000) ? 2 : (idle > 90000) ? 1 : 0;
-  uint8_t target = pet.sleeping ? 25 : (usbPresent() ? 180 : 145);
-  if (dimStage == 1) target = pet.sleeping ? 10 : 60;
-  else if (dimStage == 2) target = 8;
-  if (screenOff) target = 0;
+  uint8_t target = brightTarget(brightPct, usbPresent(), pet.sleeping, dimStage, screenOff);
   static uint8_t current = 255;
   if (target != current) {
     current = target;
@@ -1081,6 +1092,11 @@ void handleTouch() {
     return;
   }
 
+  if (clockOpen && settingsSliderTouch(pressed, x, y)) {
+    wasPressed = pressed;
+    return;
+  }
+
   if (pressed && !wasPressed) {  // empieza el gesto
     tX0 = tXl = x;
     tY0 = tYl = y;
@@ -1178,6 +1194,7 @@ void onSwipe(int dir) {
   if (wildPromptUntil && deadlineActive(millis(), wildPromptUntil)) return;
   if (wildPromptUntil) wildPromptUntil = 0;
   if (gameMenuOpen) return;
+  if (clockOpen) { settingsGoPage(dir > 0 ? -1 : 1); return; }
   if (gameOpen || kbOpen || clockOpen || battleOpen) return;
   if (cardOpen) {  // dentro de la ficha: cambiar paginas
     int p = (int)cardPage + (dir > 0 ? -1 : 1);  // izquierda avanza
@@ -3813,6 +3830,7 @@ void openClock() {
   clockH = (e / 3600) % 24;
   clockM = (e / 60) % 60;
   clockOpen = true;
+  clockPage = SETPAGE_TIME;
   clockDirty = true;
   lockTouchBrief();
   sfxPlay(SFX_MENU);
@@ -3837,46 +3855,20 @@ void drawClockBtn(int x, int y, const char *l) {
   gfx->print(l);
 }
 
-// pildoras de idioma centradas en y; rellena la activa
-#define LANG_PILL_Y 296
-#define LANG_PILL_H 30
-#define LANG_PILL_X 336          // pildora de idioma (cicla los 6 al tocar)
-#define LANG_PILL_W 96
-#define SOUND_PILL_X 24
-#define SOUND_PILL_W 116
-#define PSAVE_PILL_X 150
-#define PSAVE_PILL_W 176
-
-const char *soundModeLabel() {
-  switch (audioMode()) {
-    case SOUND_FULL: return T(S_SND_FULL);
-    case SOUND_MED: return T(S_SND_MED);
-    case SOUND_LOW: return T(S_SND_LOW);
-    default: return T(S_SND_OFF);
-  }
-}
-
-uint8_t nextSoundMode() {
-  switch (audioMode()) {
-    case SOUND_FULL: return SOUND_MED;
-    case SOUND_MED: return SOUND_LOW;
-    case SOUND_LOW: return SOUND_OFF;
-    default: return SOUND_FULL;
-  }
-}
 static const char *const LANG_CODES[LANG_COUNT] = { "ES", "EN", "FR", "DE", "IT", "PT" };
+static const char *const LANG_NAMES[LANG_COUNT] = { "Espanol", "English", "Francais", "Deutsch", "Italiano", "Portugues" };
 
 const char *powerSaveLabel() {
   return powerSave ? T(S_PSAVE_ON) : T(S_PSAVE_OFF);
 }
 
 void drawStatusLine(int y, const char *label, const char *value, uint16_t valueColor) {
-  gfx->setTextSize(1);
+  gfx->setTextSize(2);
   gfx->setTextColor(UI_TRACK);
-  gfx->setCursor(94, y);
+  gfx->setCursor(96, y);
   gfx->print(label);
   gfx->setTextColor(valueColor);
-  gfx->setCursor(172, y);
+  gfx->setCursor(168, y);
   gfx->print(value);
 }
 
@@ -4046,16 +4038,78 @@ void helpTap(int16_t x, int16_t y) {
   if (x < CX && helpPage > 0) { helpPage--; helpDirty = true; sfxPlay(SFX_MENU); return; }
 }
 
-void renderClock() {
-  clockDirty = false;
-  gfx->fillScreen(UI_BG_DAY);
-  gfx->setTextColor(UI_INK);
-  gfx->setTextSize(3);
-  gfx->setCursor(CX - strlen(T(S_SET_TIME)) * 9, 44);
-  gfx->print(T(S_SET_TIME));
+// ---- settings pages: layout kept inside the central circle of the round panel ----
+#define SET_NAV_Y 392      // bottom row: previous / OK / next
+#define SET_NAV_H 44
+#define SET_DOT_Y 372
+#define SET_SLIDER_X 83    // slider track: 300 px wide, 60 px tall touch area
+#define SET_SLIDER_W 300
+#define SET_SLIDER_HIT 60
+#define SET_VOL_SLIDER_Y 190   // vertical centre of the track
+#define SET_BRIGHT_SLIDER_Y 200
+#define SET_MODE_Y 250         // sound mode selector: 3 cells
+#define SET_MODE_W 96
+#define SET_MODE_STEP 104
+#define SET_MODE_H 52
+#define SET_TEST_X 173
+#define SET_TEST_Y 312
+#define SET_TEST_W 120
+#define SET_TEST_H 44
+#define SET_CAT_Y0 118         // category sliders (volume page 2): track centres
+#define SET_CAT_STEP 70
+#define SET_PSAVE_X 103
+#define SET_PSAVE_Y 318
+#define SET_PSAVE_W 260
+#define SET_PSAVE_H 40
+#define SET_LANG_X0 73     // language grid: 2 columns x 3 rows
+#define SET_LANG_X1 243
+#define SET_LANG_Y0 90
+#define SET_LANG_W 150
+#define SET_LANG_H 64
+#define SET_LANG_ROW 74
+#define SET_HELP_X 163
+#define SET_HELP_Y 308
+#define SET_HELP_W 140
+#define SET_HELP_H 42
 
+static bool inRect(int16_t x, int16_t y, int rx, int ry, int rw, int rh) {
+  return x >= rx && x < rx + rw && y >= ry && y < ry + rh;
+}
+
+void drawSettingsCell(int x, int y, int w, int h, uint16_t fill) {
+  gfx->fillRoundRect(x, y, w, h, 10, fill);
+  gfx->drawRoundRect(x, y, w, h, 10, UI_INK);
+}
+
+void drawSettingsLabel(int x, int y, int w, int h, const char *l, uint8_t size, uint16_t color) {
+  gfx->setTextSize(size);
+  gfx->setTextColor(color);
+  gfx->setCursor(x + (w - (int)strlen(l) * 6 * size) / 2, y + (h - 7 * size) / 2);
+  gfx->print(l);
+}
+
+void drawSettingsNav() {
+  for (int i = 0; i < SETPAGE_COUNT; i++) {
+    int dx = CX + (2 * i - (SETPAGE_COUNT - 1)) * 10;
+    if (i == clockPage) gfx->fillCircle(dx, SET_DOT_Y, 5, UI_INK);
+    else gfx->drawCircle(dx, SET_DOT_Y, 4, UI_TRACK);
+  }
+  if (clockPage > 0) {
+    drawSettingsCell(126, SET_NAV_Y, 56, SET_NAV_H, UI_WHITE);
+    drawSettingsLabel(126, SET_NAV_Y, 56, SET_NAV_H, "<", 3, UI_INK);
+  }
+  drawSettingsCell(190, SET_NAV_Y, 86, SET_NAV_H, UI_BAR_OK);
+  drawSettingsLabel(190, SET_NAV_Y, 86, SET_NAV_H, T(S_OK), 3, UI_BG_DAY);
+  if (clockPage + 1 < SETPAGE_COUNT) {
+    drawSettingsCell(284, SET_NAV_Y, 56, SET_NAV_H, UI_WHITE);
+    drawSettingsLabel(284, SET_NAV_Y, 56, SET_NAV_H, ">", 3, UI_INK);
+  }
+}
+
+void renderSettingsTime() {
   char t[8];
   snprintf(t, sizeof(t), "%02d:%02d", clockH, clockM);
+  gfx->setTextColor(UI_INK);
   gfx->setTextSize(7);
   gfx->setCursor(CX - 105, 108);
   gfx->print(t);
@@ -4070,42 +4124,84 @@ void renderClock() {
   gfx->print(T(S_HOUR));
   gfx->setCursor(276, 256);
   gfx->print(T(S_MIN));
+}
 
-  // selector de sonido: mucho / medio / poco / apagado
-  uint8_t sndMode = audioMode();
-  const char *sl = soundModeLabel();
-  gfx->fillRoundRect(SOUND_PILL_X, LANG_PILL_Y, SOUND_PILL_W, LANG_PILL_H, 8, sndMode ? UI_BAR_OK : UI_WHITE);
-  gfx->drawRoundRect(SOUND_PILL_X, LANG_PILL_Y, SOUND_PILL_W, LANG_PILL_H, 8, UI_INK);
-  gfx->setTextColor(sndMode ? UI_BG_DAY : UI_INK);
-  gfx->setTextSize(2);
-  gfx->setCursor(SOUND_PILL_X + (SOUND_PILL_W - (int)strlen(sl) * 12) / 2, LANG_PILL_Y + 8);
-  gfx->print(sl);
+// Volume shown on the slider: a legacy save with sound mode OFF reads as 0 (muted).
+uint8_t settingsVolumeShown() {
+  return audioMode() == SOUND_OFF ? 0 : audioVolume();
+}
 
-  // selector de ahorro opcional: apagado por defecto, persistente
-  const char *pl = powerSaveLabel();
-  gfx->fillRoundRect(PSAVE_PILL_X, LANG_PILL_Y, PSAVE_PILL_W, LANG_PILL_H, 8, powerSave ? UI_BAR_WARN : UI_WHITE);
-  gfx->drawRoundRect(PSAVE_PILL_X, LANG_PILL_Y, PSAVE_PILL_W, LANG_PILL_H, 8, UI_INK);
-  gfx->setTextColor(powerSave ? UI_BG_DAY : UI_INK);
-  gfx->setTextSize(2);
-  gfx->setCursor(PSAVE_PILL_X + (PSAVE_PILL_W - (int)strlen(pl) * 12) / 2, LANG_PILL_Y + 8);
-  gfx->print(pl);
+void drawSettingsSlider(int cy, int value, int minV, int maxV, uint16_t fill) {
+  int thumb = sliderThumbX(value, SET_SLIDER_X, SET_SLIDER_W, minV, maxV);
+  gfx->fillRoundRect(SET_SLIDER_X, cy - 7, SET_SLIDER_W, 14, 7, UI_TRACK);
+  if (thumb > SET_SLIDER_X) gfx->fillRoundRect(SET_SLIDER_X, cy - 7, thumb - SET_SLIDER_X, 14, 7, fill);
+  gfx->fillCircle(thumb, cy, 19, UI_WHITE);
+  gfx->drawCircle(thumb, cy, 19, UI_INK);
+  gfx->drawCircle(thumb, cy, 18, UI_INK);
+}
 
-  // selector de idioma: una pildora que cicla los 6 idiomas al tocar
-  gfx->fillRoundRect(LANG_PILL_X, LANG_PILL_Y, LANG_PILL_W, LANG_PILL_H, 8, UI_WHITE);
-  gfx->drawRoundRect(LANG_PILL_X, LANG_PILL_Y, LANG_PILL_W, LANG_PILL_H, 8, UI_INK);
-  char lp[10];
-  snprintf(lp, sizeof(lp), "%s >", LANG_CODES[gLang]);
-  gfx->setTextColor(UI_INK);
-  gfx->setTextSize(2);
-  gfx->setCursor(LANG_PILL_X + (LANG_PILL_W - (int)strlen(lp) * 12) / 2, LANG_PILL_Y + 8);
-  gfx->print(lp);
+void renderSettingsVolume() {
+  uint8_t shown = settingsVolumeShown();
+  char pc[8];
+  snprintf(pc, sizeof(pc), "%u%%", shown);
+  drawSettingsLabel(0, 96, 466, 40, pc, 5, UI_INK);
+  drawSettingsSlider(SET_VOL_SLIDER_Y, shown, 0, 100, UI_BAR_OK);
+  static const StrId modeLabels[3] = { S_SND_FEW, S_SND_SOME, S_SND_ALL };
+  for (int i = 0; i < 3; i++) {
+    int x = CX - (3 * SET_MODE_W + 2 * (SET_MODE_STEP - SET_MODE_W)) / 2 + i * SET_MODE_STEP;
+    bool on = (audioMode() == i + 1);
+    drawSettingsCell(x, SET_MODE_Y, SET_MODE_W, SET_MODE_H, on ? UI_BAR_OK : UI_WHITE);
+    drawSettingsLabel(x, SET_MODE_Y, SET_MODE_W, SET_MODE_H, T(modeLabels[i]), 2, on ? UI_BG_DAY : UI_INK);
+  }
+  drawSettingsCell(SET_TEST_X, SET_TEST_Y, SET_TEST_W, SET_TEST_H, UI_WHITE);
+  drawSettingsLabel(SET_TEST_X, SET_TEST_Y, SET_TEST_W, SET_TEST_H, T(S_TEST), 3, UI_INK);
+}
 
+void renderSettingsVolumeCats() {
+  static const StrId labels[VOLCAT_COUNT] = { S_VOL_PET, S_VOL_UI, S_VOL_GAME, S_VOL_EVENT };
+  for (int c = 0; c < VOLCAT_COUNT; c++) {
+    int cy = SET_CAT_Y0 + c * SET_CAT_STEP;
+    uint8_t v = audioCategoryVolume(c);
+    char pc[8];
+    snprintf(pc, sizeof(pc), "%u%%", v);
+    gfx->setTextSize(2);
+    gfx->setTextColor(UI_INK);
+    gfx->setCursor(SET_SLIDER_X, cy - 34);
+    gfx->print(T(labels[c]));
+    gfx->setCursor(SET_SLIDER_X + SET_SLIDER_W - (int)strlen(pc) * 12, cy - 34);
+    gfx->print(pc);
+    drawSettingsSlider(cy, v, 0, 100, UI_BAR_OK);
+  }
+}
+
+void renderSettingsBright() {
+  char pc[8];
+  snprintf(pc, sizeof(pc), "%u%%", brightPct);
+  drawSettingsLabel(0, 96, 466, 40, pc, 5, UI_INK);
+  drawSettingsSlider(SET_BRIGHT_SLIDER_Y, brightPct, BRIGHT_PCT_MIN, BRIGHT_PCT_MAX, UI_BAR_WARN);
+  drawSettingsCell(SET_PSAVE_X, SET_PSAVE_Y, SET_PSAVE_W, SET_PSAVE_H, powerSave ? UI_BAR_WARN : UI_WHITE);
+  drawSettingsLabel(SET_PSAVE_X, SET_PSAVE_Y, SET_PSAVE_W, SET_PSAVE_H, powerSaveLabel(), 2, powerSave ? UI_BG_DAY : UI_INK);
+}
+
+void renderSettingsLang() {
+  for (int i = 0; i < LANG_COUNT; i++) {
+    int x = (i % 2) ? SET_LANG_X1 : SET_LANG_X0;
+    int y = SET_LANG_Y0 + (i / 2) * SET_LANG_ROW;
+    bool on = (i == gLang);
+    drawSettingsCell(x, y, SET_LANG_W, SET_LANG_H, on ? UI_BAR_OK : UI_WHITE);
+    drawSettingsLabel(x, y + 4, SET_LANG_W, 30, LANG_CODES[i], 3, on ? UI_BG_DAY : UI_INK);
+    drawSettingsLabel(x, y + 38, SET_LANG_W, 18, LANG_NAMES[i], 2, on ? UI_BG_DAY : UI_TRACK);
+  }
+}
+
+void renderSettingsAbout() {
   char fwLine[34];
   snprintf(fwLine, sizeof(fwLine), "v%s", FW_VERSION);
-  drawStatusLine(334, "FW", fwLine, UI_INK);
-  drawStatusLine(348, "SAVE", pet.saveLoadedFromNvs ? T(S_OK) : T(S_STATUS_NEW), pet.saveLoadedFromNvs ? UI_BAR_OK : UI_BAR_WARN);
-  drawStatusLine(362, "SD", sdReady ? "OK" : "NO", sdReady ? UI_BAR_OK : UI_BAR_WARN);
-  drawStatusLine(376, "SPR", (pmd.loaded || mon.loaded) ? T(S_OK) : T(S_STATUS_FLASH_NO), (pmd.loaded || mon.loaded) ? UI_BAR_OK : UI_BAR_WARN);
+  drawStatusLine(96, "FW", fwLine, UI_INK);
+  drawStatusLine(126, "BASE", "v" FW_BASE_UPSTREAM, UI_INK);
+  drawStatusLine(156, "SAVE", pet.saveLoadedFromNvs ? T(S_OK) : T(S_STATUS_NEW), pet.saveLoadedFromNvs ? UI_BAR_OK : UI_BAR_WARN);
+  drawStatusLine(186, "SD", sdReady ? "OK" : "NO", sdReady ? UI_BAR_OK : UI_BAR_WARN);
+  drawStatusLine(216, "SPR", (pmd.loaded || mon.loaded) ? T(S_OK) : T(S_STATUS_FLASH_NO), (pmd.loaded || mon.loaded) ? UI_BAR_OK : UI_BAR_WARN);
   char petLine[32];
   if (pet.isEgg()) snprintf(petLine, sizeof(petLine), "%s", T(S_EGG_HDR));
   else {
@@ -4113,55 +4209,161 @@ void renderClock() {
     snprintf(level, sizeof(level), T(S_LEVEL_SHORT_FMT), pet.level());
     snprintf(petLine, sizeof(petLine), "#%d %s", pet.speciesId, level);
   }
-  drawStatusLine(390, "PET", petLine, UI_INK);
+  drawStatusLine(246, "PET", petLine, UI_INK);
 
-  gfx->fillRoundRect(96, 404, 110, 40, 13, UI_WHITE);
-  gfx->drawRoundRect(96, 404, 110, 40, 13, UI_INK);
+  drawSettingsCell(SET_HELP_X, SET_HELP_Y, SET_HELP_W, SET_HELP_H, UI_WHITE);
+  drawSettingsLabel(SET_HELP_X, SET_HELP_Y, SET_HELP_W, SET_HELP_H, HELP_WORD[gLang], 2, UI_INK);
+}
+
+void renderClock() {
+  clockDirty = false;
+  gfx->fillScreen(UI_BG_DAY);
+  if (clockPage >= SETPAGE_COUNT) clockPage = SETPAGE_TIME;
+  static const StrId titles[SETPAGE_COUNT] = { S_SET_TIME, S_SET_VOLUME, S_SET_VOLUME, S_SET_BRIGHT, S_SET_LANG, S_SET_ABOUT };
+  const char *title = T(titles[clockPage]);
   gfx->setTextColor(UI_INK);
-  gfx->setTextSize(2);
-  const char *hw = HELP_WORD[gLang];
-  gfx->setCursor(96 + (110 - (int)strlen(hw) * 12) / 2, 417);
-  gfx->print(hw);
-
-  gfx->fillRoundRect(230, 404, 156, 40, 13, UI_BAR_OK);
-  gfx->setTextColor(UI_BG_DAY);
   gfx->setTextSize(3);
-  gfx->setCursor(230 + (156 - 36) / 2, 414);
-  gfx->print(T(S_OK));
+  gfx->setCursor(CX - strlen(title) * 9, 44);
+  gfx->print(title);
+
+  switch (clockPage) {
+    case SETPAGE_VOLUME: renderSettingsVolume(); break;
+    case SETPAGE_VOLUME_CATS: renderSettingsVolumeCats(); break;
+    case SETPAGE_BRIGHT: renderSettingsBright(); break;
+    case SETPAGE_LANG: renderSettingsLang(); break;
+    case SETPAGE_ABOUT: renderSettingsAbout(); break;
+    default: renderSettingsTime(); break;
+  }
+  drawSettingsNav();
   flushStampedFrame();
 }
 
+void settingsGoPage(int dir) {
+  uint8_t np = settingsPageStep(clockPage, dir);
+  if (np == clockPage) return;
+  clockPage = np;
+  clockDirty = true;
+  sfxPlay(SFX_MENU);
+}
+
+void closeSettings() {
+  clockOpen = false;
+  markUiDirty();
+  lockTouchBrief();
+  sfxPlay(SFX_TAP);
+}
+
 void clockTap(int16_t x, int16_t y) {
-  if (y >= 190 && y <= 248) {  // fila de botones +/-
-    if (x >= 104 && x < 162) clockH = (clockH + 23) % 24;
-    else if (x >= 170 && x < 228) clockH = (clockH + 1) % 24;
-    else if (x >= 252 && x < 310) clockM = (clockM + 59) % 60;
-    else if (x >= 318 && x < 376) clockM = (clockM + 1) % 60;
-    clockDirty = true;
+  if (y >= SET_NAV_Y - 4) {  // bottom row: previous / OK / next
+    if (x < 190) settingsGoPage(-1);
+    else if (x >= 276) settingsGoPage(1);
+    else {
+      if (clockPage == SETPAGE_TIME) applyClock();
+      else closeSettings();
+    }
     return;
   }
-  if (y >= LANG_PILL_Y && y <= LANG_PILL_Y + LANG_PILL_H) {
-    if (x >= SOUND_PILL_X && x < SOUND_PILL_X + SOUND_PILL_W) {
-      audioSetMode(nextSoundMode());
+  if (clockPage == SETPAGE_TIME) {
+    if (y >= 190 && y <= 248) {  // fila de botones +/-
+      if (x >= 104 && x < 162) clockH = (clockH + 23) % 24;
+      else if (x >= 170 && x < 228) clockH = (clockH + 1) % 24;
+      else if (x >= 252 && x < 310) clockM = (clockM + 59) % 60;
+      else if (x >= 318 && x < 376) clockM = (clockM + 1) % 60;
       clockDirty = true;
-      if (audioEnabled()) sfxPlay(SFX_LEVEL);  // confirma el nuevo modo si no esta apagado
-      return;
     }
-    if (x >= PSAVE_PILL_X && x < PSAVE_PILL_X + PSAVE_PILL_W) {
+  } else if (clockPage == SETPAGE_VOLUME) {
+    for (int i = 0; i < 3; i++) {
+      int cx = CX - (3 * SET_MODE_W + 2 * (SET_MODE_STEP - SET_MODE_W)) / 2 + i * SET_MODE_STEP;
+      if (inRect(x, y, cx, SET_MODE_Y, SET_MODE_W, SET_MODE_H)) {
+        audioSetMode(i + 1);
+        if (audioVolume() == 0) audioSetVolume(30);  // choosing a sound mode must not stay silent
+        audioSaveVolume();
+        clockDirty = true;
+        sfxPlay(SFX_LEVEL);
+        return;
+      }
+    }
+    if (inRect(x, y, SET_TEST_X, SET_TEST_Y, SET_TEST_W, SET_TEST_H)) sfxPlayTest(SFX_LEVEL, true);
+  } else if (clockPage == SETPAGE_BRIGHT) {
+    if (inRect(x, y, SET_PSAVE_X, SET_PSAVE_Y, SET_PSAVE_W, SET_PSAVE_H)) {
       setPowerSave(!powerSave);
       clockDirty = true;
       sfxPlay(powerSave ? SFX_MENU : SFX_TAP);
-      return;
     }
-    if (x >= LANG_PILL_X && x < LANG_PILL_X + LANG_PILL_W) {  // cicla idioma
-      setLang((Lang)((gLang + 1) % LANG_COUNT));
-      clockDirty = true;
-      sfxPlay(SFX_TAP);
-      return;
+  } else if (clockPage == SETPAGE_LANG) {
+    for (int i = 0; i < LANG_COUNT; i++) {
+      int gx = (i % 2) ? SET_LANG_X1 : SET_LANG_X0;
+      int gy = SET_LANG_Y0 + (i / 2) * SET_LANG_ROW;
+      if (inRect(x, y, gx, gy, SET_LANG_W, SET_LANG_H)) {
+        if (gLang != i) setLang((Lang)i);
+        clockDirty = true;
+        sfxPlay(SFX_TAP);
+        return;
+      }
     }
+  } else if (inRect(x, y, SET_HELP_X, SET_HELP_Y, SET_HELP_W, SET_HELP_H)) {
+    openHelp();
   }
-  if (y >= 404 && y <= 444 && x >= 96 && x <= 206) { openHelp(); return; }
-  if (y >= 404 && y <= 444 && x >= 230 && x <= 386) { applyClock(); return; }
+}
+
+// Slider on the current settings page under (x, y): 1 master volume, 2 brightness,
+// 3 + VOLCAT_* category volume, 0 none.
+uint8_t settingsSliderAt(int16_t x, int16_t y) {
+  if (x < SET_SLIDER_X - 24 || x > SET_SLIDER_X + SET_SLIDER_W + 24) return 0;
+  if (clockPage == SETPAGE_VOLUME && abs(y - SET_VOL_SLIDER_Y) <= SET_SLIDER_HIT / 2) return 1;
+  if (clockPage == SETPAGE_BRIGHT && abs(y - SET_BRIGHT_SLIDER_Y) <= SET_SLIDER_HIT / 2) return 2;
+  if (clockPage == SETPAGE_VOLUME_CATS) {
+    for (int c = 0; c < VOLCAT_COUNT; c++)
+      if (abs(y - (SET_CAT_Y0 + c * SET_CAT_STEP)) <= SET_SLIDER_HIT / 2) return 3 + c;
+  }
+  return 0;
+}
+
+// Drag handling for the sliders: owns the whole touch (no page swipe, no tap).
+// Returns true while it consumed the sample.
+bool settingsSliderTouch(bool pressed, int16_t x, int16_t y) {
+  uint32_t now = millis();
+  if (pressed && !sliderDrag) {
+    if (wasPressed || dimStage > 0 || screenOff) return false;  // wake-up touches stay a plain wake
+    sliderDrag = settingsSliderAt(x, y);
+    if (!sliderDrag) return false;
+    lastInteract = now;
+    sliderDrawAt = 0;
+  }
+  if (!sliderDrag) return false;
+  if (pressed) {
+    lastInteract = now;
+    bool bright = (sliderDrag == 2);
+    int v = sliderValueFromX(x, SET_SLIDER_X, SET_SLIDER_W, bright ? BRIGHT_PCT_MIN : 0, bright ? BRIGHT_PCT_MAX : 100);
+    if (bright) {
+      brightPct = (uint8_t)v;
+    } else {
+      if (v > 0 && audioMode() == SOUND_OFF) audioSetMode(SOUND_LOW);  // raising a muted legacy save re-enables sound
+      if (sliderDrag == 1) {
+        if (v != settingsVolumeShown()) audioSetVolume((uint8_t)v);
+      } else {
+        audioSetCategoryVolume(sliderDrag - 3, (uint8_t)v);
+      }
+    }
+    static uint8_t lastDrawn = 255;
+    if (v != lastDrawn && now - sliderDrawAt >= 60) {
+      lastDrawn = (uint8_t)v;
+      sliderDrawAt = now;
+      clockDirty = true;
+    }
+    return true;
+  }
+  if (sliderDrag == 2) {
+    saveBrightPct();
+  } else {
+    static const uint8_t testSfx[VOLCAT_COUNT] = { SFX_PET_HAPPY, SFX_TAP, SFX_ATTACK_HEAVY, SFX_LEVEL };
+    audioSaveVolume();
+    if (sliderDrag == 1) sfxPlayTest(SFX_LEVEL, true);  // master: independent of the categories
+    else sfxPlayTest(testSfx[sliderDrag - 3]);          // a sound that belongs to that category
+  }
+  sliderDrag = 0;
+  clockDirty = true;
+  return true;
 }
 
 // llama + numero de racha arriba a la izquierda

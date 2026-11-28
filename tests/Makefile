@@ -6,10 +6,11 @@ BATTLE_TEST_OBJS = build/battle_tests.o build/battle.o
 
 .PHONY: test web-test clean
 
-test: build/pet_tests build/battle_tests build/idle_tests build/scene_tests web-test
+test: build/pet_tests build/battle_tests build/idle_tests build/settings_tests build/scene_tests web-test
 	./build/pet_tests
 	./build/battle_tests
 	./build/idle_tests
+	./build/settings_tests
 	./build/scene_tests
 
 web-test:
@@ -50,6 +51,12 @@ build/idle_tests: build/idle_tests.o
 
 build/idle_tests.o: idle_tests.cpp ../idlepick.h | build
 	$(CXX) $(CXXFLAGS) -c idle_tests.cpp -o $@
+
+build/settings_tests: build/settings_tests.o
+	$(CXX) $(CXXFLAGS) build/settings_tests.o -o $@
+
+build/settings_tests.o: settings_tests.cpp ../settings_ui.h ../audio.h | build
+	$(CXX) $(CXXFLAGS) -c settings_tests.cpp -o $@
 
 build/scene_tests: build/scene_tests.o
 	$(CXX) $(CXXFLAGS) build/scene_tests.o -o $@

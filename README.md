@@ -154,7 +154,7 @@ See [tools/emu/README.md](tools/emu/README.md).
 Build the local artifacts, serve the folder and open the required page:
 
 ```bash
-make build && make server   # build firmware (SPRITES=1 repacks sprites), then serve web/ on 127.0.0.1:8000 (PORT=)
+make build && make server   # build the GitHub Pages site into _site, then serve it on 127.0.0.1:8000 (PORT=)
 ```
 
 ### Flash the board locally (nothing is uploaded)
@@ -174,18 +174,20 @@ arduino-cli lib install "GFX Library for Arduino@<version>" "SensorLib@<version>
 
 Every time after that:
 
-1. `make build && make server`: builds the local test firmware, then serves `web/` on `127.0.0.1`
-   (`make server` alone is enough when the firmware is already built; it warns when the sources are newer).
-2. Open `http://127.0.0.1:8000/dev.html` in desktop **Chrome or Edge** with the board connected by USB.
+1. `make build && make server`: builds the same installer page and release firmware as GitHub Pages
+   into `_site`, then serves it on `127.0.0.1` (`make server` alone is enough when the site is already
+   built; it warns when the sources are newer). A build with uncommitted changes is tagged `-dirty`.
+2. Open `http://127.0.0.1:8000/` in desktop **Chrome or Edge** with the board connected by USB.
 3. Install the firmware with **Erase device off**, or the pet's save is lost. A first install also needs
    both sprite packs on the microSD (see Gen 3 above).
 
-`make build` and `make server` are separate. Sprite packing is skipped by default because the
-sprites stay on the microSD across firmware flashes; use `SPRITES=1` (or run
-`bash tools/build_web_local.sh` without `--no-sprites`) for a first install of a
-new SD card or after sprite data changed, then send the packs from dev.html.
-Without Make: `bash tools/build_web_local.sh --no-sprites` and
-`python3 -m http.server 8000 --directory web`. More detail in
+The sprite packs in `_site` are copied from `web/*.pak` and never repacked; the microSD keeps its
+sprites across firmware flashes, so send the packs from the page only on a first install or when
+they change.
+
+The debug build (`TAMAPOKE_LOCAL_TEST`, `TESTMON` etc.) is separate: `make build-dev && make server-dev`
+serves `web/` and you open `http://127.0.0.1:8000/dev.html`. `build-dev` skips sprite packing
+unless `SPRITES=1` (first SD card or changed sprite data). More detail in
 [.github/skills/firmware-development/SKILL.md](.github/skills/firmware-development/SKILL.md).
 
 - `http://127.0.0.1:8000/` — current public Gen‑3 installer

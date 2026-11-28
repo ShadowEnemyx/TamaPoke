@@ -49,6 +49,10 @@ fi
 
 COMMIT="${GITHUB_SHA:-$(git rev-parse HEAD)}"
 SHORT="${COMMIT:0:7}"
+# Local builds with uncommitted changes must not claim a clean commit (CI is unchanged).
+if [[ -z ${GITHUB_ACTIONS:-} ]] && git status --porcelain | grep -qv '^?? \.dev/'; then
+  SHORT="$SHORT-dirty"
+fi
 BRANCH="${GITHUB_REF_NAME:-$(git rev-parse --abbrev-ref HEAD)}"
 BRANCH_TAG="$(printf '%s' "$BRANCH" | tr -c 'A-Za-z0-9\n' '-' | sed -E 's/^-+|-+$//g')"
 BRANCH_TAG="${BRANCH_TAG:-local}"

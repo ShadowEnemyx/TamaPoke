@@ -23,14 +23,15 @@ bash tools/build_web_local.sh --check   # compile + validate, changes nothing; v
 bash tools/build_web_local.sh --no-sprites # firmware parts only (also valid with --check)
 bash tools/build_web_local.sh           # refresh the four local firmware parts and the Gen-3 pack
 python3 -m http.server 8000 --directory web
-make build                              # same build as --no-sprites, with an arduino-cli check (SPRITES=1 repacks too)
-make server                             # only serves web/ on 127.0.0.1:$PORT; refuses when the local firmware is not built, warns when it is older than the sources
-# everyday flow: make build && make server
+make build-dev                          # same build as --no-sprites, with an arduino-cli check (SPRITES=1 repacks too)
+make server-dev                         # serves web/ on 127.0.0.1:PORT; refuses when the local firmware is not built, warns when older than the sources
 ```
 
-The build writes the four `web/firmware/tamapoke-<version>-local-*.bin` parts (gitignored) and, only with `SPRITES=1` (or without `--no-sprites`), rewrites the tracked `web/sprites-gen3-update.pak`; check `git status` afterwards. Sprites are skipped by default because they stay on the microSD across firmware flashes; use `SPRITES=1` for a first install of a new SD card or after sprite data changed, then send the packs from dev.html separately. `make build` and `make server` are separate; `make server` runs in the foreground (developer use); agents start it detached and stop it when done. It needs the one-time arduino-cli setup (firmware-development skill).
+Everyday flow: `make build && make server` builds the same branded page and release firmware as GitHub Pages into `_site` (via `tools/build_pages.sh`; a tree with uncommitted changes is tagged `-dirty` in the page and firmware file names) and serves it at `http://127.0.0.1:PORT/`. The packs in `_site` are copied from `web/*.pak` (never repacked); the SD keeps its sprites, so send them from the page only on a first install or when they change. `make server` refuses when the site is not built and warns when it is older than the sources. Debug flow: `make build-dev && make server-dev` and `/dev.html`.
 
-Then the developer opens `http://127.0.0.1:8000/dev.html` in Chrome or Edge and flashes with **Erase device off** (erasing deletes the pet's save). The server must keep running while flashing. Start it as a detached background process and stop it when done.
+The dev build writes the four `web/firmware/tamapoke-<version>-local-*.bin` parts (gitignored) and, only with `SPRITES=1` (or without `--no-sprites`), rewrites the tracked `web/sprites-gen3-update.pak`; check `git status` afterwards. The servers run in the foreground (developer use); agents start them as a detached background process and stop them when done. They need the one-time arduino-cli setup (firmware-development skill).
+
+Then the developer opens `http://127.0.0.1:8000/` (`/dev.html` for the debug flow) in Chrome or Edge and flashes with **Erase device off** (erasing deletes the pet's save). The server must keep running while flashing. Start it as a detached background process and stop it when done.
 
 ## GitHub Pages
 

@@ -30,8 +30,9 @@ plain version.
 
 ### Changed
 
-- Dev tooling: `make build` builds the local test firmware and `make server` serves the local
-  installer. The build skips sprite packing unless `SPRITES=1` (the sprites stay on the microSD across firmware flashes).
+- Dev tooling: `make build && make server` builds the GitHub Pages site locally and serves it
+  for flashing (local builds with uncommitted changes are tagged `-dirty`);
+  `make build-dev && make server-dev` keep the debug `dev.html` flow.
 
 ## [0.2.0] - 2026-11-26
 

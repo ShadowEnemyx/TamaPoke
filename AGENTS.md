@@ -27,7 +27,8 @@ Everything runs on the host (WSL2, Ubuntu); there is no Docker. Use the `make` t
 | Fast checks without toolchain | `make validate` |
 | Build + run the desktop emulator | `make emu` (`make emu-fast` = 60× time) |
 | Headless emulator screenshot | `make emu-shot TAPS="233,145" MS=2000` |
-| Build the local test firmware / serve `web/` for flashing (needs Arduino CLI) | `make build` then `make server` (`PORT=`; `build` skips sprites unless `SPRITES=1`) |
+| Build the GitHub Pages site into `_site` and serve it for flashing (needs Arduino CLI) | `make build` then `make server` (`PORT=`; a dirty tree gives a `-dirty` tag) |
+| Debug firmware (`TAMAPOKE_LOCAL_TEST`) and `web/dev.html` | `make build-dev` then `make server-dev` (`SPRITES=1` also repacks sprites) |
 | Validate the Pages build and the local installer build (needs Arduino CLI) | `make web-check` |
 | Validate the GitHub Pages site build (needs Arduino CLI) | `make pages-check` |
 

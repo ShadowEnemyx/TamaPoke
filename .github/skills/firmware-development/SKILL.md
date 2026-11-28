@@ -26,7 +26,7 @@ A developer does this once per machine (Linux/WSL, no root needed):
 5. `arduino-cli core install "esp32:esp32@<ESP32_CORE>"` (several hundred MB)
 6. `arduino-cli lib install "<LIB_GFX>" "<LIB_SENSOR>" "<LIB_XPOWERS>"`
 
-`make build` (then `make server` to serve) skips sprite packing by default (the microSD keeps its sprites across firmware flashes); pass `SPRITES=1` for a first install of a new SD card or after sprite data changed.
+`make build` compiles the public release profile into `_site` like CI (then `make server` serves it); a tree with uncommitted changes gets a `-dirty` tag. It never repacks sprites (the microSD keeps them across firmware flashes). `make build-dev` / `make server-dev` are the `TAMAPOKE_LOCAL_TEST` debug flow and skip sprite packing unless `SPRITES=1` (first install of a new SD card or changed sprite data).
 
 The `<...>` values are the pins in the `env:` block at the top of `.github/workflows/pages.yml` (single source of truth, the same CI installs). Check with `arduino-cli core list` and `arduino-cli lib list`.
 

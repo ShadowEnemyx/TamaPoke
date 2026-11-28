@@ -22,7 +22,11 @@ The installer flashes firmware and copies sprites to the microSD over Web Serial
 bash tools/build_web_local.sh --check   # compile + validate, changes nothing; version comes from TamaPoke.ino
 bash tools/build_web_local.sh           # refresh the four local firmware parts and the Gen-3 pack
 python3 -m http.server 8000 --directory web
+make build-local                        # same build, with an arduino-cli check
+make server                             # build-local, then serve web/ on 127.0.0.1:$PORT (SKIP_BUILD=1 only serves)
 ```
+
+The build writes the four `web/firmware/tamapoke-<version>-local-*.bin` parts (gitignored) and rewrites the tracked `web/sprites-gen3-update.pak`; check `git status` afterwards. `make server` runs in the foreground (developer use); agents start it detached and stop it when done. It needs the one-time arduino-cli setup (firmware-development skill).
 
 Then the developer opens `http://127.0.0.1:8000/dev.html` in Chrome or Edge and flashes with **Erase device off** (erasing deletes the pet's save). The server must keep running while flashing. Start it as a detached background process and stop it when done.
 

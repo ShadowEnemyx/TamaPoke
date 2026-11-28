@@ -154,9 +154,15 @@ See [tools/emu/README.md](tools/emu/README.md).
 Build the local artifacts, serve the folder and open the required page:
 
 ```bash
-bash tools/build_web_local.sh
-python3 -m http.server 8000 --directory web
+make server        # build_web_local.sh, then serve web/ on 127.0.0.1:8000 (PORT=, SKIP_BUILD=1)
 ```
+
+Real builds need `arduino-cli` with the pinned ESP32 core and libraries (one-time
+setup, see "One-time setup (arduino-cli)" in
+[.github/skills/firmware-development/SKILL.md](.github/skills/firmware-development/SKILL.md);
+the pins are in the `env:` block of `.github/workflows/pages.yml`). `make build-local`
+only builds. Without Make: `bash tools/build_web_local.sh` and
+`python3 -m http.server 8000 --directory web`.
 
 - `http://127.0.0.1:8000/` — current public Gen‑3 installer
 - `http://127.0.0.1:8000/dev.html` — Gen‑3 hardware/debug installer

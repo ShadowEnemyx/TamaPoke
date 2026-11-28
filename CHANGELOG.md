@@ -28,6 +28,11 @@ plain version.
 
 ## [Unreleased]
 
+### Changed
+
+- Dev tooling: `make server` builds the local test firmware and serves the local
+  installer; `make build-local` only builds.
+
 ## [0.2.0] - 2026-11-26
 
 ### Added

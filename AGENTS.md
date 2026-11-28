@@ -17,7 +17,7 @@ Maintenance rule: when firmware behavior or the save format changes, say so in t
 
 ## Command execution
 
-Everything runs on the host (WSL2, Ubuntu); there is no Docker. Use the `make` targets below (`make help` lists them).
+Everything runs on the host (WSL2, Ubuntu); there is no Docker. Use the `make` targets below (`make help` lists them). `arduino-cli` for real builds is a one-time manual setup: see "One-time setup (arduino-cli)" in the `firmware-development` skill.
 
 | Task | Command (from the repository root) |
 | --- | --- |
@@ -27,6 +27,7 @@ Everything runs on the host (WSL2, Ubuntu); there is no Docker. Use the `make` t
 | Fast checks without toolchain | `make validate` |
 | Build + run the desktop emulator | `make emu` (`make emu-fast` = 60× time) |
 | Headless emulator screenshot | `make emu-shot TAPS="233,145" MS=2000` |
+| Build the local test firmware / serve `web/` for flashing (needs Arduino CLI) | `make build-local` / `make server` (`PORT=`, `SKIP_BUILD=1`) |
 | Validate the Pages build and the local installer build (needs Arduino CLI) | `make web-check` |
 | Validate the GitHub Pages site build (needs Arduino CLI) | `make pages-check` |
 

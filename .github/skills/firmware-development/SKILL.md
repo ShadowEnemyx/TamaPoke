@@ -13,7 +13,20 @@ Board: Waveshare ESP32-S3-Touch-AMOLED-1.75 (16 MB flash, OPI PSRAM, 466×466 CO
 FQBN="esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB"
 ```
 
-CI (`.github/workflows/pages.yml`) installs the same pinned core and libraries; keep both in sync when you change a version. Validated libraries: ESP32 Arduino core 3.3.10, GFX Library for Arduino 1.6.7, SensorLib 0.4.1, XPowersLib 0.3.3. `arduino-cli` is needed for real builds (`make web-check`, `tools/build_web*.sh`); it is not needed for native tests or the emulator. If it is missing, tell the developer instead of installing it.
+CI (`.github/workflows/pages.yml`) installs the same pinned core and libraries; keep both in sync when you change a version. Validated libraries: ESP32 Arduino core 3.3.10, GFX Library for Arduino 1.6.7, SensorLib 0.4.1, XPowersLib 0.3.3. `arduino-cli` is needed for real builds (`make web-check`, `tools/build_web*.sh`); it is not needed for native tests or the emulator. If it is missing, point the developer to the one-time setup below; never install it without their say-so.
+
+## One-time setup (arduino-cli)
+
+A developer does this once per machine (Linux/WSL, no root needed):
+
+1. Install `arduino-cli` for the platform from the official install docs (<https://arduino.github.io/arduino-cli/latest/installation/>) and make sure it is on `PATH`.
+2. `arduino-cli config init`
+3. `arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json`
+4. `arduino-cli core update-index`
+5. `arduino-cli core install "esp32:esp32@<ESP32_CORE>"` (several hundred MB)
+6. `arduino-cli lib install "<LIB_GFX>" "<LIB_SENSOR>" "<LIB_XPOWERS>"`
+
+The `<...>` values are the pins in the `env:` block at the top of `.github/workflows/pages.yml` (single source of truth, the same CI installs). Check with `arduino-cli core list` and `arduino-cli lib list`.
 
 ## Test ladder (cheapest first)
 

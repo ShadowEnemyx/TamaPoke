@@ -3,7 +3,10 @@
 FAST ?= 1
 SAVE ?= tamapoke.nvs
 
-.PHONY: help clean emu-setup emu-build emu emu-fast emu-shot test test-agent-tools ai-docs-check web-check pages-check validate
+PORT ?= 8000
+SKIP_BUILD ?= 0
+
+.PHONY: build-local server help clean emu-setup emu-build emu emu-fast emu-shot test test-agent-tools ai-docs-check web-check pages-check validate
 
 help: ## List the documented targets
 	@awk 'BEGIN {FS = ":[^#]*## "} /^[a-zA-Z_-]+:[^#]*## / {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -43,5 +46,15 @@ web-check: ## Validate the installer builds without replacing artifacts
 
 pages-check: ## Build the Pages site into a temporary directory and run its guards (needs Arduino CLI)
 	@bash tools/build_pages.sh --check
+
+build-local: ## Build the local test firmware into web/ (needs Arduino CLI; rewrites the tracked web/sprites-gen3-update.pak and the ignored web/firmware/*-local-*.bin)
+	@command -v arduino-cli >/dev/null 2>&1 || { echo "arduino-cli not found. Do the one-time setup first: see 'One-time setup (arduino-cli)' in .github/skills/firmware-development/SKILL.md." >&2; exit 1; }
+	@bash tools/build_web_local.sh
+
+server: ## Build the local test firmware and serve web/ for flashing from dev.html (PORT=<n>, SKIP_BUILD=1 to only serve)
+	@if [ "$(SKIP_BUILD)" != "1" ]; then $(MAKE) --no-print-directory build-local || exit 1; fi
+	@echo "Open http://127.0.0.1:$(PORT)/dev.html in Chrome or Edge (Ctrl+C stops the server)."
+	@echo "Erase device OFF or the save is lost."
+	@python3 -m http.server $(PORT) --bind 127.0.0.1 --directory web
 
 validate: test test-agent-tools ai-docs-check ## Fast checks that need no toolchain (use web-check for the Arduino build)

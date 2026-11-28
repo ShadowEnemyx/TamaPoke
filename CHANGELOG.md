@@ -40,8 +40,7 @@ plain version.
 
 - Livelier synthetic species chirps: every species gets its own phrase, shaped by
   type (trills, glides, rasps), body size and evolution stage. Still no game audio.
-- Mood sounds (happy, hungry, yawn, sad, purr) in the medium and full sound modes,
-  rate-limited and never during menus, battles or sleep.
+- Mood sounds (happy, hungry, yawn, sad, purr) rate-limited and never during menus, battles or sleep.
 - Animated scenery: drifting clouds, twinkling stars, a turning sun, and per-biome
   motion (grass, butterflies, gulls, swaying trees, embers and smoke, waterfall
   and fog, snow wind). A seventh, graveyard biome for Ghost and Dark Pokemon
@@ -59,8 +58,9 @@ plain version.
 - Separate settings pages for time, volume, brightness, language and about.
   Brightness (1-100 %) and volume (0-100 %) are sliders and are remembered; a
   second volume page has a slider per sound group (pet voice, interface, game and
-  battle, events). The sound mode (few / some / all sounds) stays a separate
-  choice next to the master volume.
+  battle, events). The first volume page has the master slider and a
+  test button; the old few / some / all sound mode selector is gone, and saves that
+  had it set are migrated to "everything on" (a muted save stays muted).
 
 ### Removed
 
@@ -69,8 +69,7 @@ plain version.
 
 ### Changed
 
-- The pet-tap reaction in the medium sound mode is the new happy sound instead of
-  the heart sound.
+- The pet-tap reaction is the new happy sound instead of the heart sound.
 - Instructions: all new code and comments are US English.
 
 ### Compatibility

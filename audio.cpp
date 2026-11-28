@@ -365,7 +365,7 @@ void audioBegin() {
     if (gCatVol[c] > 100) gCatVol[c] = 100;
   }
   p.end();
-  if (gMode > SOUND_FULL) gMode = SOUND_FULL;
+  gMode = soundModeMigrated(gMode);
   if (gVol > 100) gVol = 100;
 
   gReady = true;

@@ -4407,7 +4407,7 @@ static const char *const HELP_LINES[LANG_COUNT][HELP_PAGE_COUNT][HELP_LINE_COUNT
     { "Bola/Atrapa/Limpia: toca.", "Memo: repite secuencia.", "Tipo: elige ventaja.", "Carriles/Pesca: toca.", "Inclina: bola a la meta.", "Ritmo: toca al compas." },
     { "Rapido: menos dano.", "Rival esquiva poco.", "Recibes algo menos dano.", "Fuerte: mas dano.", "Riesgo y contra mayor.", "No siempre conviene." },
     { "Esquivar evita dano.", "Si sale: Contra listo.", "Prox ataque pega mas.", "Ruhe/Descanso cura 2x.", "Tambien da Guardia.", "Tipos suben/bajan dano." },
-    { "Pokedex: desliza lado.", "Criado y atrapado cuentan.", "10/25/50/100/151/160/200/251/300/386: marcos.", "Perfil: elige marco.", "Detalle conocido: chirp.", "SON TODO: toca pet." },
+    { "Pokedex: desliza lado.", "Criado y atrapado cuentan.", "10/25/50/100/151/160/200/251/300/386: marcos.", "Perfil: elige marco.", "Detalle conocido: chirp.", "Toca al pet: chirp." },
     { "Diario da metas diarias.", "Eventos salen raros.", "Batallas salvajes opc.", "Captura tras ganar.", "Rachas y medallas quedan.", "Agita: juega. Paseo da FEL." },
     { "Expedicion: 15/30/60 min.", "Cuesta energia al salir.", "El bicho sigue disponible.", "Buen cuidado mejora premio.", "Recoge 1 objeto al volver.", "Chip abre esta tarjeta." },
   },
@@ -4417,7 +4417,7 @@ static const char *const HELP_LINES[LANG_COUNT][HELP_PAGE_COUNT][HELP_LINE_COUNT
     { "Ball/Catch/Clean: tap.", "Memo: repeat sequence.", "Type: pick advantage.", "Lanes/Fish: swipe, tap.", "Tilt: roll to the goal.", "Rhythm: tap the beat." },
     { "Quick: lower damage.", "Enemy dodges less.", "You take less damage.", "Heavy: more damage.", "More risk/counterplay.", "Not always best." },
     { "Dodge avoids damage.", "Success: Counter ready.", "Next attack hits harder.", "Rest heals only 2x.", "Rest also gives Guard.", "Types change damage." },
-    { "Pokedex: side swipe.", "Raised and caught count.", "10/25/50/100/151/160/200/251/300/386: frames.", "Profile: choose frame.", "Known detail: species chirp.", "SND ALL: tap pet." },
+    { "Pokedex: side swipe.", "Raised and caught count.", "10/25/50/100/151/160/200/251/300/386: frames.", "Profile: choose frame.", "Known detail: species chirp.", "Tap the pet: chirp." },
     { "Daily gives small goals.", "Events appear rarely.", "Wild battles are optional.", "Catch after winning.", "Streaks/medals persist.", "Shake to play. Walk gives JOY." },
     { "Expedition: 15/30/60 min.", "Energy is spent at start.", "Pet stays available.", "Care and bond improve finds.", "Claim 1 item when back.", "Chip opens this card." },
   },
@@ -4427,7 +4427,7 @@ static const char *const HELP_LINES[LANG_COUNT][HELP_PAGE_COUNT][HELP_LINE_COUNT
     { "Balle/Attrape/Nettoie.", "Memo: repete sequence.", "Type: choisis avantage.", "Voies/Peche: glisse.", "Incline: balle au but.", "Rythme: touche le tempo." },
     { "Rapide: degats bas.", "Ennemi esquive moins.", "Tu subis moins.", "Fort: degats hauts.", "Risque plus grand.", "Pas toujours meilleur." },
     { "Esquive evite degats.", "Succes: Contre pret.", "Prochaine attaque plus.", "Repos soigne 2 fois.", "Repos donne Garde.", "Types changent degats." },
-    { "Pokedex: glisse cote.", "Eleve et capture comptent.", "10/25/50/100/151/160/200/251/300/386: cadres.", "Profil: choisis cadre.", "Detail connu: chirp.", "SON TOUT: touche pet." },
+    { "Pokedex: glisse cote.", "Eleve et capture comptent.", "10/25/50/100/151/160/200/251/300/386: cadres.", "Profil: choisis cadre.", "Detail connu: chirp.", "Touche le pet: cri." },
     { "Quotidien donne buts.", "Events rares.", "Combats sauvages option.", "Capture apres victoire.", "Series/medailles restent.", "Secoue: joue. Marche = JOIE." },
     { "Expedition: 15/30/60 min.", "Energie payee au depart.", "Le pet reste disponible.", "Soin/lien aide le butin.", "Prends 1 objet au retour.", "Chip ouvre cette carte." },
   },
@@ -4437,7 +4437,7 @@ static const char *const HELP_LINES[LANG_COUNT][HELP_PAGE_COUNT][HELP_LINE_COUNT
     { "Ball/Fangen/Putzen.", "Memo: Folge merken.", "Typ: Vorteil waehlen.", "Spuren/Angeln: wischen.", "Kippen: Ball ins Ziel.", "Rhythmus: Takt tippen." },
     { "Schnell: weniger Schaden.", "Gegner weicht selten aus.", "Du kassierst weniger.", "Stark: mehr Schaden.", "Mehr Risiko/Gegendruck.", "Nicht immer beste Wahl." },
     { "Ausweichen meidet Schaden.", "Klappt es: Konter bereit.", "Naechster Angriff staerker.", "Ruhen heilt nur 2x.", "Ruhen gibt auch Schutz.", "Typen aendern Schaden." },
-    { "Pokedex: seitlich wischen.", "Aufz./gefangen zaehlen.", "10/25/50/100/151/160/200/251/300/386: Rahmen.", "Profil: Rahmen waehlen.", "Bekanntes Detail: Chirp.", "TON VIEL: Pet tippen." },
+    { "Pokedex: seitlich wischen.", "Aufz./gefangen zaehlen.", "10/25/50/100/151/160/200/251/300/386: Rahmen.", "Profil: Rahmen waehlen.", "Bekanntes Detail: Chirp.", "Pet tippen: Chirp." },
     { "Taeglich gibt Ziele.", "Events sind selten.", "Wildkampf ist optional.", "Fangen nach Sieg.", "Serien/Medaillen bleiben.", "Schuetteln spielt. Gehen = JOY." },
     { "Expedition: 15/30/60 Min.", "Kostet beim Start Energie.", "Pet bleibt verfuegbar.", "Pflege/Bond verbessert Fund.", "Fund danach einsammeln.", "Chip oeffnet diese Karte." },
   },
@@ -4447,7 +4447,7 @@ static const char *const HELP_LINES[LANG_COUNT][HELP_PAGE_COUNT][HELP_LINE_COUNT
     { "Palla/Prendi/Pulisci.", "Memo: ripeti sequenza.", "Tipo: scegli vantaggio.", "Corsie/Pesca: scorri.", "Inclina: palla al goal.", "Ritmo: tocca a tempo." },
     { "Rapido: meno danni.", "Nemico schiva meno.", "Subisci meno danni.", "Forte: piu danni.", "Piu rischio.", "Non sempre migliore." },
     { "Schiva evita danni.", "Successo: contro pronto.", "Prox attacco piu forte.", "Riposo cura solo 2x.", "Riposo da Guardia.", "Tipi cambiano danni." },
-    { "Pokedex: scorri lato.", "Allevato e preso contano.", "10/25/50/100/151/160/200/251/300/386: cornici.", "Profilo: scegli cornice.", "Dettaglio noto: chirp.", "SON TUTTO: tocca pet." },
+    { "Pokedex: scorri lato.", "Allevato e preso contano.", "10/25/50/100/151/160/200/251/300/386: cornici.", "Profilo: scegli cornice.", "Dettaglio noto: chirp.", "Tocca il pet: verso." },
     { "Quotidiano da obiettivi.", "Eventi rari.", "Lotte selvatiche opz.", "Cattura dopo vittoria.", "Serie/medaglie restano.", "Scuoti: gioca. Cammina = GIO." },
     { "Spedizione: 15/30/60 min.", "Energia spesa alla partenza.", "Il pet resta disponibile.", "Cura/legame migliora premio.", "Ritira 1 oggetto al ritorno.", "Chip apre questa carta." },
   },
@@ -4457,7 +4457,7 @@ static const char *const HELP_LINES[LANG_COUNT][HELP_PAGE_COUNT][HELP_LINE_COUNT
     { "Bola/Apanha/Limpa.", "Memo: repita sequencia.", "Tipo: escolha vantagem.", "Faixas/Pesca: deslize.", "Incline: bola na meta.", "Ritmo: toque no tempo." },
     { "Rapido: dano menor.", "Rival desvia menos.", "Voce recebe menos.", "Forte: dano maior.", "Mais risco.", "Nem sempre melhor." },
     { "Desviar evita dano.", "Sucesso: contra pronto.", "Prox ataque mais forte.", "Descanso cura so 2x.", "Descanso da Guarda.", "Tipos mudam dano." },
-    { "Pokedex: deslize lado.", "Criado e apanhado contam.", "10/25/50/100/151/160/200/251/300/386: molduras.", "Perfil: escolha moldura.", "Detalhe conhecido: chirp.", "SOM TODO: toque pet." },
+    { "Pokedex: deslize lado.", "Criado e apanhado contam.", "10/25/50/100/151/160/200/251/300/386: molduras.", "Perfil: escolha moldura.", "Detalhe conhecido: chirp.", "Toque no pet: som." },
     { "Diario da metas.", "Eventos sao raros.", "Batalha selvagem opc.", "Captura apos vitoria.", "Series/medalhas ficam.", "Agita: joga. Andar da ALE." },
     { "Expedicao: 15/30/60 min.", "Energia gasta ao sair.", "Pet fica disponivel.", "Cuidado/laco melhora premio.", "Recolhe 1 item ao voltar.", "Chip abre este cartao." },
   },
@@ -4561,16 +4561,12 @@ void helpTap(int16_t x, int16_t y) {
 #define SET_SLIDER_X 83    // slider track: 300 px wide, 60 px tall touch area
 #define SET_SLIDER_W 300
 #define SET_SLIDER_HIT 60
-#define SET_VOL_SLIDER_Y 190   // vertical centre of the track
+#define SET_VOL_SLIDER_Y 200   // vertical centre of the track
 #define SET_BRIGHT_SLIDER_Y 200
-#define SET_MODE_Y 250         // sound mode selector: 3 cells
-#define SET_MODE_W 96
-#define SET_MODE_STEP 104
-#define SET_MODE_H 52
-#define SET_TEST_X 173
-#define SET_TEST_Y 312
-#define SET_TEST_W 120
-#define SET_TEST_H 44
+#define SET_TEST_X 163
+#define SET_TEST_Y 276
+#define SET_TEST_W 140
+#define SET_TEST_H 52
 #define SET_CAT_Y0 118         // category sliders (volume page 2): track centres
 #define SET_CAT_STEP 70
 #define SET_PSAVE_X 103
@@ -4798,13 +4794,6 @@ void renderSettingsVolume() {
   snprintf(pc, sizeof(pc), "%u%%", shown);
   drawSettingsLabel(0, 96, 466, 40, pc, 5, UI_INK);
   drawSettingsSlider(SET_VOL_SLIDER_Y, shown, 0, 100, UI_BAR_OK);
-  static const StrId modeLabels[3] = { S_SND_FEW, S_SND_SOME, S_SND_ALL };
-  for (int i = 0; i < 3; i++) {
-    int x = CX - (3 * SET_MODE_W + 2 * (SET_MODE_STEP - SET_MODE_W)) / 2 + i * SET_MODE_STEP;
-    bool on = (audioMode() == i + 1);
-    drawSettingsCell(x, SET_MODE_Y, SET_MODE_W, SET_MODE_H, on ? UI_BAR_OK : UI_WHITE);
-    drawSettingsLabel(x, SET_MODE_Y, SET_MODE_W, SET_MODE_H, T(modeLabels[i]), 2, on ? UI_BG_DAY : UI_INK);
-  }
   drawSettingsCell(SET_TEST_X, SET_TEST_Y, SET_TEST_W, SET_TEST_H, UI_WHITE);
   drawSettingsLabel(SET_TEST_X, SET_TEST_Y, SET_TEST_W, SET_TEST_H, T(S_TEST), 3, UI_INK);
 }
@@ -4924,17 +4913,6 @@ void clockTap(int16_t x, int16_t y) {
       clockDirty = true;
     }
   } else if (clockPage == SETPAGE_VOLUME) {
-    for (int i = 0; i < 3; i++) {
-      int cx = CX - (3 * SET_MODE_W + 2 * (SET_MODE_STEP - SET_MODE_W)) / 2 + i * SET_MODE_STEP;
-      if (inRect(x, y, cx, SET_MODE_Y, SET_MODE_W, SET_MODE_H)) {
-        audioSetMode(i + 1);
-        if (audioVolume() == 0) audioSetVolume(30);  // choosing a sound mode must not stay silent
-        audioSaveVolume();
-        clockDirty = true;
-        sfxPlay(SFX_LEVEL);
-        return;
-      }
-    }
     if (inRect(x, y, SET_TEST_X, SET_TEST_Y, SET_TEST_W, SET_TEST_H)) sfxPlayTest(SFX_LEVEL, true);
   } else if (clockPage == SETPAGE_BRIGHT) {
     if (inRect(x, y, SET_PSAVE_X, SET_PSAVE_Y, SET_PSAVE_W, SET_PSAVE_H)) {
@@ -4990,7 +4968,7 @@ bool settingsSliderTouch(bool pressed, int16_t x, int16_t y) {
     if (bright) {
       brightPct = (uint8_t)v;
     } else {
-      if (v > 0 && audioMode() == SOUND_OFF) audioSetMode(SOUND_LOW);  // raising a muted legacy save re-enables sound
+      if (v > 0 && audioMode() == SOUND_OFF) audioSetMode(SOUND_FULL);  // raising a muted legacy save re-enables sound
       if (sliderDrag == 1) {
         if (v != settingsVolumeShown()) audioSetVolume((uint8_t)v);
       } else {

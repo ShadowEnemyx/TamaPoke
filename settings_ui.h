@@ -39,6 +39,13 @@ inline int sliderThumbX(int value, int trackX, int trackW, int minV, int maxV) {
   return trackX + (value - minV) * trackW / (maxV - minV);
 }
 
+// The sound mode is no longer user-selectable: any stored audible mode
+// (LOW/MED/FULL) becomes FULL so the per-group sliders are the only filter;
+// OFF (a legacy muted save) stays OFF.
+inline uint8_t soundModeMigrated(uint8_t stored) {
+  return stored == SOUND_OFF ? (uint8_t)SOUND_OFF : (uint8_t)SOUND_FULL;
+}
+
 // Loudness: scales a base amplitude by pct (0..100, larger values count as 100),
 // so the result never exceeds the base amplitude.
 inline int32_t volumeScale(int32_t base, uint8_t pct) {

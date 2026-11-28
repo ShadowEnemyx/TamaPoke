@@ -135,8 +135,6 @@ bool gameMenuDirty = true;
 bool battleDirty = true;
 bool starterDirty = true;
 
-int8_t watermarkDrawnSlot = -1;
-
 // escena de bano: espuma sobre el bicho y limpieza al reventar
 uint32_t bathUntil = 0;
 bool bathPending = false;
@@ -235,7 +233,6 @@ uint8_t currentDayPhase();
 bool mainScreenReadyForShake();
 void maybeOfferMorning(uint32_t now);
 uint32_t pmdActTotalMs(const PmdAct &a);
-bool watermarkNeedsRedraw();
 void flushStampedFrame();
 void startBattleWith(int16_t forcedDex, uint8_t forcedLevel, int8_t forcedShiny = -1);
 void startBattle();
@@ -376,7 +373,6 @@ const char *screenName() {
 }
 
 bool staticScreenClean() {
-  if (watermarkNeedsRedraw()) return false;
   if (pet.awaitingStarter()) return !starterDirty;
   if (galleryOpen && !galleryDetail) return !galleryDirty;
   if (battleOpen && battleResolved) return !battleDirty;
@@ -1580,54 +1576,7 @@ uint16_t lerp565(uint16_t a, uint16_t b, int i, int n) {
                     (((ag + (bg - ag) * i / n) << 5)) | (ab + (bb - ab) * i / n));
 }
 
-static uint8_t watermarkSlot() {
-  return (uint8_t)((millis() / 20000UL) & 3U);
-}
-
-bool watermarkNeedsRedraw() {
-  return !screenOff && watermarkDrawnSlot != (int8_t)watermarkSlot();
-}
-
-static uint16_t watermarkPixel(uint16_t base) {
-  int r = ((base >> 11) & 31) * 255 / 31;
-  int g = ((base >> 5) & 63) * 255 / 63;
-  int b = (base & 31) * 255 / 31;
-  int luminance = (r * 30 + g * 59 + b * 11) / 100;
-  return lerp565(base, luminance > 145 ? 0x0000 : 0xFFFF, 1, 4);
-}
-
-static void drawWatermark(uint8_t slot) {
-  static const uint8_t GLYPHS[3][7] = {
-    { 0x0E, 0x11, 0x17, 0x15, 0x17, 0x10, 0x0E },  // @
-    { 0x1F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E },  // S
-    { 0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F },  // E
-  };
-  static const int16_t POS[4][2] = {
-    { 74, 74 }, { 374, 74 }, { 74, 384 }, { 374, 384 },
-  };
-  uint16_t *fb = gfx->getFramebuffer();
-  if (!fb) return;
-  int16_t ox = POS[slot][0];
-  int16_t oy = POS[slot][1];
-  for (uint8_t glyph = 0; glyph < 3; glyph++) {
-    for (uint8_t row = 0; row < 7; row++) {
-      uint8_t bits = GLYPHS[glyph][row];
-      for (uint8_t col = 0; col < 5; col++) {
-        if (!(bits & (1U << (4 - col)))) continue;
-        int16_t x = ox + glyph * 6 + col;
-        int16_t y = oy + row;
-        if (x < 0 || x >= LCD_WIDTH || y < 0 || y >= LCD_HEIGHT) continue;
-        uint32_t idx = (uint32_t)y * LCD_WIDTH + x;
-        fb[idx] = watermarkPixel(fb[idx]);
-      }
-    }
-  }
-}
-
 void flushStampedFrame() {
-  uint8_t slot = watermarkSlot();
-  drawWatermark(slot);
-  watermarkDrawnSlot = (int8_t)slot;
   gfx->flush();
 }
 

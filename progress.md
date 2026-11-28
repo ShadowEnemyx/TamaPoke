@@ -24,7 +24,6 @@ Stand: 2026-11-05
 - Evolution requires strictly three of four care values above 40 and supports
   branch, bond, day/night and stat conditions.
 - All normal and Shiny SpriteCollab files through #386 plus 386 thumbnails.
-- Moving `@SE` attribution watermark.
 - Persistent software step counter, top-left HUD and Steps/Trail card.
 - Daily rewards at 500/2,000/5,000 steps, lifetime trail ranks, walking
   JOY/BOND rewards and capped Shiny/catch bonuses.

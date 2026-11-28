@@ -56,7 +56,7 @@ build/idle_tests.o: idle_tests.cpp ../idlepick.h | build
 build/settings_tests: build/settings_tests.o
 	$(CXX) $(CXXFLAGS) build/settings_tests.o -o $@
 
-build/settings_tests.o: settings_tests.cpp ../settings_ui.h ../audio.h | build
+build/settings_tests.o: settings_tests.cpp ../settings_ui.h ../nav_ui.h ../audio.h | build
 	$(CXX) $(CXXFLAGS) -c settings_tests.cpp -o $@
 
 build/scene_tests: build/scene_tests.o

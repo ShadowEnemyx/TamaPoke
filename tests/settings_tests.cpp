@@ -1,6 +1,7 @@
 #include <iostream>
 
 #include "settings_ui.h"
+#include "nav_ui.h"
 
 static int failures = 0;
 
@@ -17,6 +18,32 @@ static void testPageStepClamps() {
   EXPECT_TRUE(settingsPageStep(SETPAGE_ABOUT, 1) == SETPAGE_ABOUT);
   EXPECT_TRUE(settingsPageStep(SETPAGE_LANG, -1) == SETPAGE_BRIGHT);
   EXPECT_TRUE(settingsPageStep(SETPAGE_VOLUME, 1) == SETPAGE_VOLUME_CATS);
+}
+
+static void testGalleryBackTarget() {
+  EXPECT_TRUE(galleryBackTarget(false, false) == GALLERY_BACK_TO_MAIN);
+  EXPECT_TRUE(galleryBackTarget(false, true) == GALLERY_BACK_TO_MAIN);
+  EXPECT_TRUE(galleryBackTarget(true, false) == GALLERY_BACK_TO_GRID);
+  EXPECT_TRUE(galleryBackTarget(true, true) == GALLERY_BACK_TO_CARD);
+}
+
+static void testWindowedDots() {
+  PageDots d = windowedDots(0, 5, 9);  // fits: plain dots
+  EXPECT_TRUE(d.first == 0 && d.count == 5 && !d.moreBefore && !d.moreAfter);
+  d = windowedDots(0, 25, 9);
+  EXPECT_TRUE(d.first == 0 && d.count == 9 && !d.moreBefore && d.moreAfter);
+  d = windowedDots(12, 25, 9);  // centered on the current page
+  EXPECT_TRUE(d.first == 8 && d.count == 9 && d.moreBefore && d.moreAfter);
+  d = windowedDots(24, 25, 9);
+  EXPECT_TRUE(d.first == 16 && d.count == 9 && d.moreBefore && !d.moreAfter);
+  for (int p = 0; p < 25; p++) {  // the current page is always inside the window
+    d = windowedDots(p, 25, 9);
+    EXPECT_TRUE(p >= d.first && p < d.first + d.count);
+  }
+  d = windowedDots(3, 0, 9);  // no pages: nothing to draw
+  EXPECT_TRUE(d.count == 0);
+  d = windowedDots(99, 3, 9);  // out of range page is clamped
+  EXPECT_TRUE(d.count == 3);
 }
 
 static void testSoundModeMigration() {
@@ -96,6 +123,8 @@ static void testDimmingOnlyGoesBelowChosenValue() {
 
 int main() {
   testPageStepClamps();
+  testGalleryBackTarget();
+  testWindowedDots();
   testSoundModeMigration();
   testSliderMapsXAndClampsAtEnds();
   testSliderThumbRoundTrips();

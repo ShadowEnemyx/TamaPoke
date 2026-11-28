@@ -29,6 +29,7 @@
 #include "idlepick.h"
 #include "scene_residents.h"
 #include "settings_ui.h"
+#include "nav_ui.h"
 #include "games_ui.h"
 #include "lanes.h"
 #include "fishing.h"
@@ -106,6 +107,7 @@ PmdMon galleryPmd;  // sprite grande de la vista detalle de la galeria (PMD/TPK2
 // galeria pokedex
 bool galleryOpen = false;
 bool galleryDirty = false;
+bool galleryFromBox = false;  // the detail view was opened from the Box card: back returns there
 int galleryPage = 0;        // 10 paginas de 16
 int16_t galleryDetail = 0;  // dex en vista detalle, 0 = rejilla
 uint8_t galleryFilter = 0;  // 0 todos, 1 criados, 2 capturados
@@ -858,6 +860,7 @@ void handleSerial() {
     Serial.println("DONE");
   } else if (line == "GAL") {
     galleryOpen = !galleryOpen;
+    galleryFromBox = false;
     galleryDetail = 0;
     galleryDirty = true;
     if (!galleryOpen) galleryPmd.unload();
@@ -1207,13 +1210,16 @@ bool inStepsHudHit(int16_t x, int16_t y);
 void openStepsCard();
 void drawStepsHud();
 
+void galleryBackStep();  // prototype
+
 void onSwipeV(int dir) {
   if (helpOpen) { helpOpen = false; clockOpen = true; clockDirty = true; lockTouchBrief(); sfxPlay(SFX_TAP); return; }
   if (pet.awaitingStarter()) return;  // bloqueado durante la eleccion de inicial
   if (wildPromptUntil && deadlineActive(millis(), wildPromptUntil)) return;
   if (wildPromptUntil) wildPromptUntil = 0;
   if (gameMenuOpen) return;
-  if (gameOpen || galleryOpen || kbOpen || sackOpen || battleOpen || pet.ceremony) return;
+  if (galleryOpen) { galleryBackStep(); return; }  // vertical swipe: one level back
+  if (gameOpen || kbOpen || sackOpen || battleOpen || pet.ceremony) return;
   if (clockOpen) { clockOpen = false; markUiDirty(); lockTouchBrief(); sfxPlay(SFX_TAP); return; }
   if (cardOpen) {
     if (dir < 0) { cardOpen = false; expeditionTrainChoiceOpen = false; markUiDirty(); lockTouchBrief(); sfxPlay(SFX_TAP); }  // arriba cierra la ficha
@@ -1254,6 +1260,7 @@ void onSwipe(int dir) {
   if (!galleryOpen) {
     if (!pet.ceremony && !confirmUntil) {
       galleryOpen = true;
+      galleryFromBox = false;
       galleryPage = 0;
       galleryDetail = 0;
       galleryDirty = true;
@@ -1262,10 +1269,8 @@ void onSwipe(int dir) {
     }
     return;
   }
-  if (galleryDetail) {  // en detalle: volver a la rejilla
-    galleryDetail = 0;
-    galleryPmd.unload();
-    galleryDirty = true;
+  if (galleryDetail) {  // in the detail view: back one level
+    galleryBackStep();
     lockTouchBrief();
     return;
   }
@@ -1419,6 +1424,7 @@ void onTap(int16_t x, int16_t y) {
           if (dex > 0) {
             cardOpen = false;
             galleryOpen = true;
+            galleryFromBox = true;
             galleryDetail = dex;
             galleryDirty = true;
             lockTouchBrief();
@@ -6231,6 +6237,16 @@ void keyboardTap(int16_t x, int16_t y) {
 #define GAL_X 73
 #define GAL_Y 116
 #define GAL_CELL 74
+#define GAL_DOTS_MAX 9
+#define GAL_DOT_STEP 12
+#define GAL_DOT_Y 418          // page dots: between the grid (ends y 412) and the back control
+#define GAL_BACK_X 177         // back control (drawn 124x30; corners stay inside the circle)
+#define GAL_BACK_Y 426
+#define GAL_BACK_W 112
+#define GAL_BACK_H 30
+#define GAL_BACK_HIT_X 153     // touch area: 160x52, bottom of the screen
+#define GAL_BACK_HIT_Y 414
+#define GAL_BACK_HIT_W 160
 
 bool galleryDexVisible(int16_t dex) {
   if (dex < 1 || dex > DEX_COUNT) return false;
@@ -6357,14 +6373,14 @@ void renderGallery() {
     int fx = 73 + i * 80;
     uint16_t fill = (galleryRegion == i) ? UI_INK : UI_WHITE;
     uint16_t text = (galleryRegion == i) ? UI_BG_DAY : UI_INK;
-    gfx->fillRoundRect(fx, 68, 76, 16, 5, fill);
-    gfx->drawRoundRect(fx, 68, 76, 16, 5, UI_INK);
+    gfx->fillRoundRect(fx, 68, 76, 18, 5, fill);
+    gfx->drawRoundRect(fx, 68, 76, 18, 5, UI_INK);
     gfx->setTextColor(text); gfx->setTextSize(1);
     gfx->setCursor(fx + (76 - (int)strlen(regions[i]) * 6) / 2, 73); gfx->print(regions[i]);
     fill = (galleryFilter == i) ? UI_INK : UI_WHITE;
     text = (galleryFilter == i) ? UI_BG_DAY : UI_INK;
-    gfx->fillRoundRect(fx, 88, 76, 16, 5, fill);
-    gfx->drawRoundRect(fx, 88, 76, 16, 5, UI_INK);
+    gfx->fillRoundRect(fx, 88, 76, 18, 5, fill);
+    gfx->drawRoundRect(fx, 88, 76, 18, 5, UI_INK);
     gfx->setTextColor(text); gfx->setTextSize(1);
     gfx->setCursor(fx + (76 - (int)strlen(filters[i]) * 6) / 2, 93); gfx->print(filters[i]);
   }
@@ -6414,28 +6430,50 @@ void renderGallery() {
       }
     }
   }
-  // puntos de pagina
-  int pages = galleryPageCount();
-  int dotX = CX - (pages - 1) * 7;
-  for (int i = 0; i < pages; i++) {
-    if (i == galleryPage) gfx->fillCircle(dotX + i * 14, 436, 4, UI_INK);
-    else gfx->drawCircle(dotX + i * 14, 436, 3, UI_INK);
+  // page indicator: at most 9 dots around the current page (always inside the circle)
+  PageDots pd = windowedDots(galleryPage, galleryPageCount(), GAL_DOTS_MAX);
+  int dotX = CX - ((int)pd.count - 1) * GAL_DOT_STEP / 2;
+  for (int i = 0; i < pd.count; i++) {
+    int px = dotX + i * GAL_DOT_STEP;
+    bool edgeBefore = pd.moreBefore && i == 0, edgeAfter = pd.moreAfter && i == pd.count - 1;
+    if (pd.first + i == galleryPage) gfx->fillCircle(px, GAL_DOT_Y, 4, UI_INK);
+    else if (edgeBefore || edgeAfter) gfx->fillCircle(px, GAL_DOT_Y, 2, UI_TRACK);
+    else gfx->drawCircle(px, GAL_DOT_Y, 3, UI_INK);
   }
+  drawSettingsCell(GAL_BACK_X, GAL_BACK_Y, GAL_BACK_W, GAL_BACK_H, UI_WHITE);
+  drawSettingsLabel(GAL_BACK_X, GAL_BACK_Y, GAL_BACK_W, GAL_BACK_H, "X", 2, UI_INK);
   flushStampedFrame();
 }
 
-void galleryTap(int16_t x, int16_t y) {
-  if (galleryDetail) {  // volver a la rejilla
-    galleryDetail = 0;
-    galleryPmd.unload();
+// One level back: detail -> grid (or the Box card it was opened from), grid -> main screen.
+void galleryBackStep() {
+  uint8_t target = galleryBackTarget(galleryDetail != 0, galleryFromBox);
+  galleryPmd.unload();
+  galleryDetail = 0;
+  if (target == GALLERY_BACK_TO_GRID) {
     galleryDirty = true;
-    sfxPlay(SFX_TAP);
+  } else if (target == GALLERY_BACK_TO_CARD) {
+    galleryFromBox = false;
+    galleryOpen = false;
+    cardOpen = true;
+    cardPage = 3;
+    cardDirty = true;
+  } else {
+    galleryFromBox = false;
+    galleryOpen = false;
+    markUiDirty();
+  }
+  lockTouchBrief();
+  sfxPlay(SFX_TAP);
+}
+
+void galleryTap(int16_t x, int16_t y) {
+  if (galleryDetail) {  // back to the grid, or to the Box card it was opened from
+    galleryBackStep();
     return;
   }
-  if (y < 46) {  // tocar la cabecera = salir
-    galleryOpen = false;
-    galleryPmd.unload();
-    sfxPlay(SFX_TAP);
+  if (y < 46 || (x >= GAL_BACK_HIT_X && x < GAL_BACK_HIT_X + GAL_BACK_HIT_W && y >= GAL_BACK_HIT_Y)) {  // header or back control = leave
+    galleryBackStep();
     return;
   }
   if (y >= 68 && y < GAL_Y) {

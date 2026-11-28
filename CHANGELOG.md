@@ -70,6 +70,7 @@ plain version.
 ### Changed
 
 - The pet-tap reaction is the new happy sound instead of the heart sound.
+- Pokedex: a visible back button at the bottom of the grid, an up or down swipe closes the grid or the detail view, a detail opened from the Box card returns to the Box, and the page indicator is a window of at most nine dots (the 25 page dots no longer run off the round edge).
 - Instructions: all new code and comments are US English.
 
 ### Compatibility

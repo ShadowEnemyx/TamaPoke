@@ -40,6 +40,16 @@ static void testSwipeHints() {
   EXPECT_TRUE(gallerySwipeHints(0, 1) == SWIPE_RIGHT);
 }
 
+static void testSwipeChevronsPointOutward() {
+  SwipeChevron t = swipeChevron(SWIPE_DOWN, 233), b = swipeChevron(SWIPE_UP, 233);
+  SwipeChevron l = swipeChevron(SWIPE_RIGHT, 233), r = swipeChevron(SWIPE_LEFT, 233);
+  EXPECT_TRUE(t.ty < t.w1y && t.ty < t.w2y && t.tx == 233);   // top: tip above the wings (points up)
+  EXPECT_TRUE(b.ty > b.w1y && b.ty > b.w2y && b.tx == 233);   // bottom: tip below the wings (points down)
+  EXPECT_TRUE(l.tx < l.w1x && l.tx < l.w2x);                  // left edge: points left
+  EXPECT_TRUE(r.tx > r.w1x && r.tx > r.w2x);                  // right edge: points right
+  EXPECT_TRUE(t.oy > 0 && b.oy < 0 && l.ox > 0 && r.ox < 0);  // second pass goes inward
+}
+
 static void testEvoChooserHit() {
   for (int i = 0; i < 3; i++) {
     int cy = EVOCH_ROW_Y0 + i * EVOCH_ROW_STEP + EVOCH_ROW_H / 2;
@@ -206,6 +216,7 @@ int main() {
   testBattleHitZones();
   testEvoChooserHit();
   testSwipeHints();
+  testSwipeChevronsPointOutward();
   testSoundModeMigration();
   testSliderMapsXAndClampsAtEnds();
   testSliderThumbRoundTrips();

@@ -43,10 +43,31 @@ inline PageDots windowedDots(int page, int pages, int maxDots) {
 }
 
 // ---- swipe hints ----
-// Bit = a swipe in this direction works. The chevron points the way the finger moves
-// and sits at the edge the finger starts from (UP at the bottom, DOWN at the top,
-// LEFT at the right edge, RIGHT at the left edge).
+// Bit = a swipe in this direction works. The chevron sits at the edge where the other
+// page or content lives and points OUT toward that edge ("there is more on this side"),
+// never along the finger: DOWN swipe -> top-centre chevron points UP, UP swipe ->
+// bottom-centre chevron points DOWN, RIGHT swipe -> left-edge chevron points LEFT,
+// LEFT swipe -> right-edge chevron points RIGHT. A pager that shows the right-edge
+// chevron therefore has a next page, one that shows the left-edge chevron a previous
+// page. The vertical "swipe up to leave" hint on settings/help/cards follows the same
+// rule (bottom-centre, pointing down); it only marks that the swipe leaves the page.
 enum : uint8_t { SWIPE_UP = 1, SWIPE_DOWN = 2, SWIPE_LEFT = 4, SWIPE_RIGHT = 8 };
+
+// One chevron: tip, two wing ends and the 1 px offset of the second pass that makes the
+// line 2 px wide (the offset points away from the screen edge).
+struct SwipeChevron {
+  int16_t tx, ty, w1x, w1y, w2x, w2y, ox, oy;
+};
+
+// Geometry of the chevron for one swipe bit (SWIPE_*), centred on cx.
+inline SwipeChevron swipeChevron(uint8_t dirBit, int cx) {
+  switch (dirBit) {
+    case SWIPE_DOWN:  return { (int16_t)cx, 3, (int16_t)(cx - 8), 10, (int16_t)(cx + 8), 10, 0, 1 };      // top, points up
+    case SWIPE_UP:    return { (int16_t)cx, 462, (int16_t)(cx - 8), 454, (int16_t)(cx + 8), 454, 0, -1 };  // bottom, points down
+    case SWIPE_RIGHT: return { 8, 200, 16, 192, 16, 208, 1, 0 };                                           // left edge, points left
+    default:          return { 458, 200, 450, 192, 450, 208, -1, 0 };                                      // right edge, points right
+  }
+}
 
 // Main screen: up = cards (not for the egg), down = settings, left/right = Pokedex.
 // Nothing while a modal prompt is up or during the farewell/runaway ceremony.

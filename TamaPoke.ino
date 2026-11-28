@@ -1695,13 +1695,12 @@ void drawGameCloseChip() {
 void drawSwipeHints(uint8_t mask, bool night) {
   if (!mask) return;
   uint16_t col = lerp565(night ? UI_INK_NIGHT : UI_INK, night ? UI_BG_NIGHT : UI_BG_DAY, 9, 16);
-  // each chevron: tip, and two wing ends 8 px away; a second pass 1 px inward makes the line 2 px wide
-  struct Chev { int tx, ty, w1x, w1y, w2x, w2y, ox, oy; };
-  Chev c[4]; int n = 0;
-  if (mask & SWIPE_DOWN)  c[n++] = { CX, 10, CX - 8, 3, CX + 8, 3, 0, -1 };
-  if (mask & SWIPE_UP)    c[n++] = { CX, 454, CX - 8, 462, CX + 8, 462, 0, 1 };
-  if (mask & SWIPE_RIGHT) c[n++] = { 16, 200, 8, 192, 8, 208, -1, 0 };
-  if (mask & SWIPE_LEFT)  c[n++] = { 450, 200, 458, 192, 458, 208, 1, 0 };
+  // chevrons point toward the edge where the other content is (see nav_ui.h)
+  SwipeChevron c[4]; int n = 0;
+  if (mask & SWIPE_DOWN)  c[n++] = swipeChevron(SWIPE_DOWN, CX);
+  if (mask & SWIPE_UP)    c[n++] = swipeChevron(SWIPE_UP, CX);
+  if (mask & SWIPE_RIGHT) c[n++] = swipeChevron(SWIPE_RIGHT, CX);
+  if (mask & SWIPE_LEFT)  c[n++] = swipeChevron(SWIPE_LEFT, CX);
   for (int i = 0; i < n; i++) {
     gfx->drawLine(c[i].w1x, c[i].w1y, c[i].tx, c[i].ty, col);
     gfx->drawLine(c[i].tx, c[i].ty, c[i].w2x, c[i].w2y, col);

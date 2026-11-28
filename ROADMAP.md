@@ -94,8 +94,9 @@ not in the minigame list. Idea from Mu-Muu's orchard; implementation is our own.
 
 ### Adventure (Expeditions V2): the Adventure hub
 
-Status: design agreed in outline (name, pet stays visible, badge replaces the step counter, treasures are
-collection only, supplies stay); next step is phase 1.
+Status: phase 1 (hub and badge, same rules) has shipped in 1.0.0; phases 2 to 4 are open. The design
+(name, pet stays visible, badge replaces the step counter, treasures are collection only, supplies stay)
+is agreed; the sections below describe the whole plan and mark what is already built.
 
 **Today (facts from the code).** Three sites (coast, volcano, forest), three durations (15 / 30 / 60
 min, energy cost 12 / 20 / 32). The single reward item is rolled when the trip starts; after the timer
@@ -253,9 +254,13 @@ field) suits the night; start it before bed and open the chest in the morning.
 
 #### 9. Phases (each ships and can be tested on its own)
 
-1. **Hub and badge, same rules.** New entry, destination pager with the three sites, clear trip and
-   ready states, the destination scenery and a busy pet on the main screen while away, chest reveal for
-   the one item, the bag. Fixes "buried and unclear" with no new saves.
+1. **Hub and badge, same rules (shipped in 1.0.0).** New entry, destination pager with the three sites,
+   clear trip and ready states, the destination scenery and a busy pet on the main screen while away,
+   chest reveal for the one item, the bag. Fixes "buried and unclear" with no new saves. Built as the
+   top-left badge, the hub pages (destinations, TRIP, BAG, JOURNAL), the destination scenery with a
+   matching background resident, an explore mood with `?`, `!` and sparkle emotes and a floating
+   pick-up icon, and the chest reveal (the walk bonus is a second opening, a full bag shows a message).
+   The old expedition and steps cards are gone. Pure logic and layout rows: `adventure_ui.h`.
 2. **A story while away.** Seeded events and postcard log, type fit, day and night spots, provisions.
 3. **Treasures and new places.** Hauls of 1 to 3, the treasure shelf and sets, three or four new
    destinations with seal unlocks, medals and tune unlocks.

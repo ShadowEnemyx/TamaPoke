@@ -62,9 +62,11 @@ plain version.
   volume 0 mutes).
 - Adventure hub: a small ADVENTURE badge at the top left of the main screen (it replaces the step counter and the tiny expedition icon; it shows the time left while the pet is away and a chest when it is back) opens a full-screen pager with the three destinations (coast, volcano, forest, drawn with their scenery, trip lengths and GO), the running trip, the bag of supplies and a journal (steps, trail rank, step goals, seals). The trip rules, rewards and supplies are unchanged.
 - The main screen shows the destination's scenery while the pet is away (and until you collect the find), with a background resident to match; the pet walks around more, sniffs, hops and strikes poses, shows small `?`, `!` and sparkle emotes, and the icon of the found item floats up shortly before it returns. The pet's idle behaviour also starts right after boot instead of waiting for the first touch.
+- Claiming an Adventure opens a chest: a short animation (the lid opens and the find pops up with a sparkle, the walk bonus is a second opening, a tap skips it) before the item goes into the bag, and a full bag now says "Bag full: use one first" instead of silently refusing. The in-game guide's expedition page is now the Adventure page.
 
 ### Removed
 
+- The Expedition and Steps/Trail cards of the swipe-up cards: the Adventure hub (TRIP, BAG and JOURNAL pages) shows everything they did.
 - Save compatibility code for older firmware (details under Compatibility below): the Pokedex reward key kept for downgrades, the flash-index species migration, old browser backup versions (a backup is only accepted in the current format), the legacy muted-save handling and the unused sound-mode levels (the master and per-group volume sliders are the only sound controls; loudness and which sounds play are unchanged).
 - The moving `@SE` attribution watermark on the screen. The copyright notice in
   `LICENSE` and the credits in `README.md` / `CREDITS.md` stay.

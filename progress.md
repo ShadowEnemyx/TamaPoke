@@ -24,7 +24,7 @@ Stand: 2026-11-05
 - Evolution requires strictly three of four care values above 40 and supports
   branch, bond, day/night and stat conditions.
 - All normal and Shiny SpriteCollab files through #386 plus 386 thumbnails.
-- Persistent software step counter, top-left HUD and Steps/Trail card.
+- Persistent software step counter, with its daily goals and trail rank in the Adventure journal (the ADVENTURE badge sits at the top left).
 - Daily rewards at 500/2,000/5,000 steps, lifetime trail ranks, walking
   JOY/BOND rewards and capped Shiny/catch bonuses.
 - Local browser controls for Pokémon, evolutions, battles and IMU/step

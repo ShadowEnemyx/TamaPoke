@@ -118,18 +118,22 @@ bool cardOpen = false;        // ficha del bicho (deslizar vertical)
 bool kbOpen = false;          // teclado para renombrar al bicho
 char nameBuf[12] = "";
 uint8_t nameLen = 0;
-#define CARD_COUNT 9
-uint8_t cardPage = 0;         // 0 perfil ... 7 expedicion, 8 pasos/trail
+#define CARD_COUNT 7
+uint8_t cardPage = 0;         // 0 perfil ... 6 progreso (expedition and steps live in the Adventure hub)
 uint8_t boxPage = 0;
 uint8_t boxSort = 0;          // 0 dex, 1 tipo, 2 criados primero
 bool expeditionTrainChoiceOpen = false;
-ExpeditionSite expeditionSiteChoice = EXP_SITE_COAST;
 bool adventureOpen = false;   // Adventure hub (full-screen pager opened from the badge)
 bool adventureDirty = true;
 uint8_t adventurePage = 0;    // index into the page list of the hub (adventure_ui.h)
 uint8_t adventureLastPage = ADV_PAGE_NONE;  // page the hub was left on
 uint8_t adventureChip = 0;    // selected trip length chip
 bool adventureTripWas = false;  // TRIP page existed at the last sync
+bool adventureRevealOn = false;  // chest reveal after a claim (drawn instead of the hub page)
+uint32_t adventureRevealT0 = 0;
+uint8_t adventureRevealCount = 0, adventureRevealIdx = 0, adventureRevealBiome = 0, adventureRevealSite = 0;
+bool adventureRevealPopped = false;  // the pop sound of the current opening has played
+AdvRevealEntry adventureRevealEntry[2];
 void adventureTick(uint32_t now);  // used by loop() before its definition
 uint8_t mainSceneBiome();          // used by residentsTick() before its definition
 bool clockOpen = false;       // pantalla de ajuste de hora (deslizar abajo)
@@ -419,7 +423,7 @@ bool staticScreenClean() {
   if (kbOpen) return !keyboardDirty;
   if (helpOpen) return !helpDirty;
   if (clockOpen) return !clockDirty;
-  if (adventureOpen) return !adventureDirty;
+  if (adventureOpen) return !adventureDirty && !adventureRevealOn;  // the reveal animates every frame
   if (cardOpen) return !cardDirty;
   if (gameMenuOpen) return !gameMenuDirty;
   return false;
@@ -568,6 +572,7 @@ uint16_t renderIntervalMs() {
   if (gameOpen) return (gameMode == 5 || gameMode == 7 || gameMode == 8) ? 85 : 115;
   if (sackOpen) return 115;
   if (sliderDrag) return 70;
+  if (adventureOpen && adventureRevealOn) return 60;
   if (galleryOpen || cardOpen || kbOpen || clockOpen || helpOpen || gameMenuOpen || adventureOpen) return powerSave ? 650 : 320;
   if (!powerSave) return 100;
   if (dimStage >= 2) return 650;
@@ -621,7 +626,7 @@ void loop() {
   uint32_t now = millis();
   uint32_t loopStart = now;
   bool petChanged = pet.update(now);
-  if (petChanged && cardOpen && cardPage != 7) cardDirty = true;
+  if (petChanged && cardOpen) cardDirty = true;
   if (petChanged && adventureOpen) adventureDirty = true;
 
   // avisa con un sonido cuando el bicho pasa a estar listo para evolucionar
@@ -666,11 +671,8 @@ void loop() {
   // VBUS-Status kann sonst bis zu zehn Sekunden echte Schritte verwerfen.
   if (walked) {
     pet.applyWalk(walked, rtcEpoch());
-    if (cardOpen && cardPage == 7) cardDirty = true;
     if (adventureOpen) adventureDirty = true;
   }
-  if ((pet.stepsToday != stepsBefore || pet.stepDay != stepDayBefore) &&
-      cardOpen && cardPage == 8) cardDirty = true;
   if (adventureOpen && (pet.stepsToday != stepsBefore || pet.stepDay != stepDayBefore)) adventureDirty = true;
   if (imuShakeEdge() && !screenOff) {
     if (pet.isEgg()) {
@@ -692,14 +694,6 @@ void loop() {
         sfxPlay(SFX_TAP);
       }
     }
-  }
-
-  // Die Expeditionskarte bleibt sonst als statischer Screen stehen. Ein
-  // sekundenweises Dirty-Render ist nur aktiv, waehrend ihr Countdown sichtbar ist.
-  static uint32_t lastExpeditionCardTick = 0;
-  if (cardOpen && cardPage == 7 && now - lastExpeditionCardTick >= 1000UL) {
-    lastExpeditionCardTick = now;
-    cardDirty = true;
   }
 
   // pulsacion corta del PWR: pantalla on/off
@@ -744,7 +738,6 @@ void loop() {
   bool expeditionActiveNow = pet.expeditionActive(pet.lastSeenEpoch);
   if (expeditionWasActive && !expeditionActiveNow && pet.expeditionEndEpoch) {
     sfxPlay(SFX_EXPEDITION_FOUND);
-    if (cardOpen && cardPage == 7) cardDirty = true;
     adventureDirty = true;
   }
   expeditionWasActive = expeditionActiveNow;
@@ -1225,7 +1218,6 @@ void startCleanGame();
 void startTypeGame();
 void cleanTap(int16_t x, int16_t y);
 void typeTap(int16_t x, int16_t y);
-void expeditionCardTap(int16_t x, int16_t y);
 uint32_t expeditionNowEpoch();
 bool inAdventureBadgeHit(int16_t x, int16_t y);
 void openAdventure();
@@ -1254,7 +1246,7 @@ void onSwipeV(int dir) {
   if (clockOpen) { clockOpen = false; markUiDirty(); lockTouchBrief(); sfxPlay(SFX_TAP); return; }
   if (adventureOpen) { if (dir < 0) closeAdventure(); return; }  // up leaves the hub
   if (cardOpen) {
-    if (dir < 0) { cardOpen = false; expeditionTrainChoiceOpen = false; markUiDirty(); lockTouchBrief(); sfxPlay(SFX_TAP); }  // arriba cierra la ficha
+    if (dir < 0) { cardOpen = false; markUiDirty(); lockTouchBrief(); sfxPlay(SFX_TAP); }  // arriba cierra la ficha
     return;
   }
   if (dir > 0) {                    // deslizar abajo: ajustar hora
@@ -1287,7 +1279,7 @@ void onSwipe(int dir) {
     int p = (int)cardPage + (dir > 0 ? -1 : 1);  // izquierda avanza
     uint8_t old = cardPage;
     cardPage = p < 0 ? 0 : (p >= CARD_COUNT ? CARD_COUNT - 1 : p);
-    if (cardPage != old) { expeditionTrainChoiceOpen = false; cardDirty = true; sfxPlay(SFX_MENU); }
+    if (cardPage != old) { cardDirty = true; sfxPlay(SFX_MENU); }
     return;
   }
   if (!galleryOpen) {
@@ -1492,8 +1484,6 @@ void onTap(int16_t x, int16_t y) {
       markUiDirty();
       lockTouchBrief();
       startSack();
-    } else if (cardPage == 7) {
-      expeditionCardTap(x, y);
     } else if (y >= 400) {
       cardOpen = false;
       markUiDirty();
@@ -5696,68 +5686,6 @@ StrId stepRewardTextId(uint8_t index) {
   return S_ITEM_TRAIN;
 }
 
-void renderCardSteps() {
-  gfx->setTextColor(UI_INK);
-  gfx->setTextSize(3);
-  gfx->setCursor(CX - strlen(T(S_STEPS)) * 9, 44);
-  gfx->print(T(S_STEPS));
-
-  char today[28], total[28];
-  snprintf(today, sizeof(today), T(S_STEPS_TODAY_FMT), (unsigned long)pet.stepsToday);
-  snprintf(total, sizeof(total), T(S_STEPS_TOTAL_FMT), (unsigned long)pet.stepsTotal);
-  gfx->fillRoundRect(62, 84, 158, 58, 14, UI_WHITE);
-  gfx->drawRoundRect(62, 84, 158, 58, 14, UI_BAR_OK);
-  gfx->fillRoundRect(246, 84, 158, 58, 14, UI_WHITE);
-  gfx->drawRoundRect(246, 84, 158, 58, 14, UI_BAR_WARN);
-  gfx->setTextColor(UI_INK);
-  gfx->setTextSize(2);
-  gfx->setCursor(62 + (158 - (int)strlen(today) * 12) / 2, 107);
-  gfx->print(today);
-  gfx->setCursor(246 + (158 - (int)strlen(total) * 12) / 2, 107);
-  gfx->print(total);
-
-  char rank[24], shiny[24], catchBuf[24];
-  snprintf(rank, sizeof(rank), T(S_TRAIL_RANK_FMT), pet.stepTrailRank());
-  uint16_t units = pet.stepShinyChancePer4096();
-  uint16_t denominator = units ? (uint16_t)((4096U + units / 2U) / units) : 0;
-  snprintf(shiny, sizeof(shiny), T(S_SHINY_LUCK_FMT), denominator);
-  snprintf(catchBuf, sizeof(catchBuf), T(S_CATCH_BONUS_FMT), pet.stepCatchBonus());
-  gfx->setTextColor(UI_BAR_WARN);
-  gfx->setCursor(CX - (int)strlen(rank) * 6, 158);
-  gfx->print(rank);
-  gfx->setTextColor(UI_TRACK);
-  gfx->setTextSize(1);
-  gfx->setCursor(76, 184);
-  gfx->print(shiny);
-  gfx->setCursor(300, 184);
-  gfx->print(catchBuf);
-
-  gfx->setTextColor(UI_INK);
-  gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(T(S_DAILY)) * 6, 208);
-  gfx->print(T(S_DAILY));
-  for (uint8_t i = 0; i < STEP_DAILY_GOAL_COUNT; i++) {
-    uint32_t goal = pet.stepGoal(i);
-    uint32_t progress = pet.stepsToday < goal ? pet.stepsToday : goal;
-    bool done = pet.stepGoalComplete(i);
-    int y = 224 + i * 48;
-    uint16_t col = i == 0 ? UI_BAR_OK : (i == 1 ? UI_BAR_WARN : UI_BAR_BAD);
-    gfx->fillRoundRect(48, y, 370, 38, 10, done ? col : UI_WHITE);
-    gfx->drawRoundRect(48, y, 370, 38, 10, col);
-    gfx->setTextColor(done ? UI_BG_DAY : UI_INK);
-    gfx->setTextSize(1);
-    char goalText[18], prog[18];
-    snprintf(goalText, sizeof(goalText), T(S_STEP_GOAL_FMT), (unsigned long)goal);
-    snprintf(prog, sizeof(prog), "%lu/%lu", (unsigned long)progress, (unsigned long)goal);
-    gfx->setCursor(66, y + 9);
-    gfx->print(goalText);
-    gfx->setCursor(232, y + 9);
-    gfx->print(T(stepRewardTextId(i)));
-    gfx->setCursor(354, y + 9);
-    gfx->print(done ? T(S_DONE) : prog);
-  }
-}
-
 StrId expeditionItemText(ExpeditionItem item) {
   switch (item) {
     case EXP_ITEM_SNACK: return S_ITEM_SNACK;
@@ -5766,12 +5694,6 @@ StrId expeditionItemText(ExpeditionItem item) {
     case EXP_ITEM_TRAIN: return S_ITEM_TRAIN;
     default: return S_WAIT;
   }
-}
-
-StrId expeditionSiteText(ExpeditionSite site) {
-  if (site == EXP_SITE_VOLCANO) return S_EXP_VOLCANO;
-  if (site == EXP_SITE_FOREST) return S_EXP_FOREST;
-  return S_EXP_COAST;
 }
 
 uint16_t expeditionSiteColor(ExpeditionSite site) {
@@ -5892,29 +5814,6 @@ void drawAdventureBadge() {
   gfx->print(label);
 }
 
-void drawExpeditionItem(int x, int y, ExpeditionItem item) {
-  const int w = 172, h = 54;
-  uint8_t count = pet.itemCounts[item];
-  uint16_t col = expeditionItemColor(item);
-  gfx->fillRoundRect(x, y, w, h, 9, count ? UI_WHITE : C565(0xe4, 0xe8, 0xee));
-  gfx->drawRoundRect(x, y, w, h, 9, count ? col : UI_TRACK);
-  gfx->fillCircle(x + 22, y + 27, 12, count ? col : UI_TRACK);
-  if (item == EXP_ITEM_ENERGY) gfx->fillRect(x + 20, y + 17, 5, 20, UI_WHITE);
-  else if (item == EXP_ITEM_CARE) gfx->fillCircle(x + 22, y + 22, 4, UI_WHITE);
-  else if (item == EXP_ITEM_TRAIN) gfx->fillRect(x + 16, y + 25, 12, 4, UI_WHITE);
-
-  const char *label = T(expeditionItemText(item));
-  gfx->setTextSize(1);
-  gfx->setTextColor(count ? UI_INK : UI_TRACK);
-  gfx->setCursor(x + 42, y + 16);
-  gfx->print(label);
-  char amount[6];
-  snprintf(amount, sizeof(amount), "x%u", count);
-  gfx->setTextSize(2);
-  gfx->setCursor(x + 136, y + 29);
-  gfx->print(amount);
-}
-
 void renderExpeditionTrainChoice() {
   gfx->fillRoundRect(58, 118, 350, 190, 14, UI_WHITE);
   gfx->drawRoundRect(58, 118, 350, 190, 14, UI_INK);
@@ -5953,196 +5852,20 @@ void renderExpeditionTrainChoice() {
   gfx->print(T(S_BACK));
 }
 
-void renderCardExpedition() {
-  uint32_t nowEpoch = expeditionNowEpoch();
-  gfx->setTextColor(UI_INK);
-  gfx->setTextSize(3);
-  gfx->setCursor(CX - strlen(T(S_EXPEDITION)) * 9, 34);  // clear of the site chips at y 60
-  gfx->print(T(S_EXPEDITION));
-
-  if (pet.expeditionReady(nowEpoch)) {
-    char found[34];
-    snprintf(found, sizeof(found), T(S_FOUND_ITEM_FMT), T(expeditionItemText((ExpeditionItem)pet.expeditionRewardItem)));
-    gfx->setTextColor(UI_BAR_OK);
-    gfx->setTextSize(2);
-    gfx->setCursor(CX - strlen(found) * 6, 78);
-    gfx->print(found);
-    gfx->setTextColor(expeditionSiteColor((ExpeditionSite)pet.expeditionSite));
-    gfx->setTextSize(1);
-    gfx->setCursor(CX - (int)strlen(T(expeditionSiteText((ExpeditionSite)pet.expeditionSite))) * 3, 92);
-    gfx->print(T(expeditionSiteText((ExpeditionSite)pet.expeditionSite)));
-    gfx->fillRoundRect(98, 98, 270, 48, 11, UI_BAR_OK);
-    gfx->setTextColor(UI_BG_DAY);
-    gfx->setTextSize(2);
-    gfx->setCursor(CX - strlen(T(S_EXP_CLAIM)) * 6, 111);
-    gfx->print(T(S_EXP_CLAIM));
-  } else if (pet.expeditionActive(nowEpoch)) {
-    uint32_t left = (pet.expeditionEndEpoch - nowEpoch + 59UL) / 60UL;
-    char back[28];
-    snprintf(back, sizeof(back), T(S_EXP_IN_FMT), (unsigned)left);
-    gfx->setTextColor(0x4C98);
-    gfx->setTextSize(3);
-    gfx->setCursor(CX - strlen(back) * 9, 86);
-    gfx->print(back);
-    gfx->setTextColor(UI_TRACK);
-    gfx->setTextSize(1);
-    gfx->setCursor(CX - 90, 116);
-    gfx->print(T(S_WAIT));
-  } else {
-    const ExpeditionSite sites[3] = { EXP_SITE_COAST, EXP_SITE_VOLCANO, EXP_SITE_FOREST };
-    const int siteXs[3] = { 50, 180, 310 };
-    for (uint8_t i = 0; i < 3; i++) {
-      bool selected = expeditionSiteChoice == sites[i];
-      uint16_t col = expeditionSiteColor(sites[i]);
-      gfx->fillRoundRect(siteXs[i], 60, 106, 28, 8, selected ? col : UI_WHITE);
-      gfx->drawRoundRect(siteXs[i], 60, 106, 28, 8, col);
-      gfx->setTextColor(selected ? UI_BG_DAY : UI_INK); gfx->setTextSize(1);
-      const char *name = T(expeditionSiteText(sites[i]));
-      gfx->setCursor(siteXs[i] + (106 - (int)strlen(name) * 6) / 2, 70); gfx->print(name);
-    }
-    char seals[20]; snprintf(seals, sizeof(seals), T(S_EXP_SEALS_FMT), pet.hoennSealCount());
-    gfx->setTextColor(pet.hoennSealCount() == 3 ? UI_BAR_WARN : UI_TRACK); gfx->setTextSize(1);
-    gfx->setCursor(CX - (int)strlen(seals) * 3, 90); gfx->print(seals);
-    const uint8_t minutes[3] = { 15, 30, 60 };
-    const StrId labels[3] = { S_EXP_15, S_EXP_30, S_EXP_60 };
-    const int xs[3] = { 50, 180, 310 };
-    for (uint8_t i = 0; i < 3; i++) {
-      uint8_t cost = Pet::expeditionEnergyCost(minutes[i]);
-      bool available = pet.canStartExpedition(minutes[i], nowEpoch);
-      uint16_t col = i == 0 ? UI_BAR_OK : i == 1 ? 0x4C98 : UI_BAR_BAD;
-      gfx->fillRoundRect(xs[i], 100, 106, 54, 9, available ? col : UI_TRACK);
-      gfx->setTextColor(UI_BG_DAY);
-      gfx->setTextSize(2);
-      const char *label = T(labels[i]);
-      gfx->setCursor(xs[i] + (106 - (int)strlen(label) * 12) / 2, 110);
-      gfx->print(label);
-      char costText[12];
-      snprintf(costText, sizeof(costText), "-%u ENE", cost);
-      gfx->setTextSize(1);
-      gfx->setCursor(xs[i] + (106 - (int)strlen(costText) * 6) / 2, 136);
-      gfx->print(costText);
-      char goalText[24]; snprintf(goalText, sizeof(goalText), T(S_EXP_WALK_PROGRESS), 0, Pet::expeditionStepGoal(minutes[i]));
-      gfx->setCursor(xs[i] + (106 - (int)strlen(goalText) * 6) / 2, 146); gfx->print(goalText);
-    }
-    if (pet.expeditionInventoryFull()) {
-      gfx->setTextColor(UI_BAR_BAD);
-      gfx->setTextSize(1);
-      gfx->setCursor(CX - strlen(T(S_INV_FULL)) * 3, 164);
-      gfx->print(T(S_INV_FULL));
-    } else if (pet.energy < 12) {
-      char need[24];
-      snprintf(need, sizeof(need), T(S_NEED_ENE_FMT), 12);
-      gfx->setTextColor(UI_BAR_BAD);
-      gfx->setTextSize(1);
-      gfx->setCursor(CX - strlen(need) * 3, 164);
-      gfx->print(need);
-    }
-  }
-
-  gfx->setTextColor(UI_INK);
-  gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(T(S_INVENTORY)) * 6, 184);
-  gfx->print(T(S_INVENTORY));
-  if (pet.expeditionEndEpoch && pet.expeditionMinutes) {
-    char progress[48];
-    if (pet.expeditionWalkBonusEarned()) snprintf(progress, sizeof(progress), "%s", T(S_EXP_WALK_EARNED));
-    else snprintf(progress, sizeof(progress), T(S_EXP_WALK_PROGRESS), pet.expeditionSteps, Pet::expeditionStepGoal(pet.expeditionMinutes));
-    gfx->setTextSize(1); gfx->setTextColor(pet.expeditionWalkBonusEarned() ? UI_BAR_OK : UI_INK);
-    gfx->setCursor(CX - (int)strlen(progress) * 3, 160); gfx->print(progress);
-  }
-  drawExpeditionItem(50, 200, EXP_ITEM_SNACK);
-  drawExpeditionItem(244, 200, EXP_ITEM_ENERGY);
-  drawExpeditionItem(50, 264, EXP_ITEM_CARE);
-  drawExpeditionItem(244, 264, EXP_ITEM_TRAIN);
-  if (expeditionTrainChoiceOpen) renderExpeditionTrainChoice();
-}
-
-int8_t expeditionItemAt(int16_t x, int16_t y) {
-  if ((y < 200 || y > 254) && (y < 264 || y > 318)) return -1;
-  bool left = x >= 50 && x <= 222;
-  bool right = x >= 244 && x <= 416;
-  if (!left && !right) return -1;
-  uint8_t row = y >= 264 ? 1 : 0;
-  return row * 2 + (right ? 1 : 0);
-}
-
-// Tap while the training-token stat chooser is up (card and hub share it): picks a stat or
-// dismisses the chooser.
+// Tap while the training-token stat chooser is up: picks a stat or dismisses the chooser.
 void expeditionTrainChoiceTap(int16_t x, int16_t y) {
   if (y >= 172 && y <= 238 && x >= 74 && x <= 398) {
     int8_t stat = (x - 74) / 108;
     if (stat > TRAIN_STAT_SPE || !pet.useExpeditionItem(EXP_ITEM_TRAIN, stat)) sfxPlay(SFX_DENY);
     else sfxPlay(SFX_ITEM_USE);
     expeditionTrainChoiceOpen = false;
-    cardDirty = true;
     adventureDirty = true;
     lockTouchBrief();
     return;
   }
   expeditionTrainChoiceOpen = false;
-  cardDirty = true;
   adventureDirty = true;
   sfxPlay(SFX_TAP);
-}
-
-void expeditionCardTap(int16_t x, int16_t y) {
-  if (expeditionTrainChoiceOpen) {
-    expeditionTrainChoiceTap(x, y);
-    return;
-  }
-  if (y >= 396) {
-    cardOpen = false;
-    markUiDirty();
-    lockTouchBrief();
-    sfxPlay(SFX_TAP);
-    return;
-  }
-
-  uint32_t nowEpoch = expeditionNowEpoch();
-  if (pet.expeditionReady(nowEpoch)) {
-    if (x >= 98 && x <= 368 && y >= 98 && y <= 146) {
-      ExpeditionItem item = pet.claimExpedition(nowEpoch);
-      if (item != EXP_ITEM_NONE) sfxPlay(SFX_EXPEDITION_CLAIM);
-      else sfxPlay(SFX_DENY);
-      cardDirty = true;
-      lockTouchBrief();
-    }
-    return;
-  }
-  if (!pet.expeditionActive(nowEpoch) && y >= 60 && y <= 88) {
-    int idx = x >= 50 && x <= 156 ? 0 : x >= 180 && x <= 286 ? 1 : x >= 310 && x <= 416 ? 2 : -1;
-    if (idx >= 0) { expeditionSiteChoice = (ExpeditionSite)idx; cardDirty = true; sfxPlay(SFX_TAP); lockTouchBrief(); }
-    return;
-  }
-  if (!pet.expeditionActive(nowEpoch) && y >= 100 && y <= 154) {
-    const uint8_t minutes[3] = { 15, 30, 60 };
-    int idx = x >= 50 && x <= 156 ? 0 : x >= 180 && x <= 286 ? 1 : x >= 310 && x <= 416 ? 2 : -1;
-    if (idx >= 0 && pet.startExpedition(minutes[idx], nowEpoch, (uint8_t)random(100), (uint8_t)random(4), expeditionSiteChoice, (uint8_t)random(100))) {
-      sfxPlay(SFX_EXPEDITION_START);
-      cardDirty = true;
-      lockTouchBrief();
-    } else {
-      sfxPlay(SFX_DENY);
-    }
-    return;
-  }
-
-  int8_t item = expeditionItemAt(x, y);
-  if (item < 0) return;
-  ExpeditionItem selected = (ExpeditionItem)item;
-  if (pet.itemCounts[selected] == 0) {
-    sfxPlay(SFX_DENY);
-    return;
-  }
-  if (selected == EXP_ITEM_TRAIN) {
-    expeditionTrainChoiceOpen = true;
-    cardDirty = true;
-    sfxPlay(SFX_MENU);
-  } else if (pet.useExpeditionItem(selected)) {
-    cardDirty = true;
-    sfxPlay(SFX_ITEM_USE);
-    lockTouchBrief();
-  }
 }
 
 // ---------- Adventure hub: destinations, trip, bag and journal pages ----------
@@ -6293,11 +6016,12 @@ static void drawAdventureTripPage(uint32_t epoch) {
   drawAdventurePlateText(R[ADV_T_WALK], walk, earned ? UI_BAR_OK : UI_INK);
 
   if (ready) {
+    bool blocked = pet.expeditionClaimBlocked();  // the bag cannot take the find yet
     const AdvRect &c = R[ADV_T_CLAIM];
-    drawSettingsCell(c.x, c.y, c.w, c.h, UI_BAR_OK);
-    drawSettingsLabel(c.x, c.y, c.w, c.h, T(S_EXP_CLAIM), 3, UI_BG_DAY);
-    drawAdventurePlate(R[ADV_T_NOTE], UI_INK);
-    drawAdventurePlateText(R[ADV_T_NOTE], T(S_ADV_BACK), UI_INK);
+    drawSettingsCell(c.x, c.y, c.w, c.h, blocked ? UI_TRACK : UI_BAR_OK);
+    drawSettingsLabel(c.x, c.y, c.w, c.h, T(S_EXP_CLAIM), 3, blocked ? UI_WHITE : UI_BG_DAY);
+    drawAdventurePlate(R[ADV_T_NOTE], blocked ? UI_BAR_BAD : UI_INK);
+    drawAdventurePlateText(R[ADV_T_NOTE], T(blocked ? S_ADV_BAG_FULL : S_ADV_BACK), blocked ? UI_BAR_BAD : UI_INK);
   }
 }
 
@@ -6389,7 +6113,82 @@ static void drawAdventureJournalPage() {
   }
 }
 
+static void adventureRevealNext() {
+  adventureRevealIdx++;
+  adventureRevealPopped = false;
+  adventureRevealT0 = millis();
+  if (adventureRevealIdx >= adventureRevealCount) adventureRevealOn = false;
+  adventureDirty = true;
+}
+
+static void adventureRevealPopSound() {
+  sfxPlay(adventureRevealEntry[adventureRevealIdx].bonus ? SFX_EXPEDITION_FOUND : SFX_EXPEDITION_CLAIM);
+  adventureRevealPopped = true;
+}
+
+// One frame of the chest reveal: the closed chest, the lid opening, the item popping up.
+static void drawAdventureReveal(uint32_t now, uint32_t el) {
+  const AdvRect *R = ADV_RECTS_REVEAL;
+  const AdvRevealEntry &e = adventureRevealEntry[adventureRevealIdx];
+  gNight = isVisualNight(sceneHour(), pet.sleeping);
+  drawScene(adventureRevealBiome, now, gNight);
+
+  if (!e.bonus) {
+    drawAdventureRibbon(R[ADV_R_TITLE], adventureRevealSite);
+  } else {
+    drawSettingsCell(R[ADV_R_TITLE].x, R[ADV_R_TITLE].y, R[ADV_R_TITLE].w, R[ADV_R_TITLE].h, UI_BAR_WARN);
+    drawSettingsLabel(R[ADV_R_TITLE].x, R[ADV_R_TITLE].y, R[ADV_R_TITLE].w, R[ADV_R_TITLE].h, T(S_EXP_WALK_EARNED), 2, UI_INK);
+  }
+
+  const int cx = R[ADV_R_CHEST].x + R[ADV_R_CHEST].w / 2, cy = R[ADV_R_CHEST].y + 14;
+  uint8_t lid = adventureRevealLid(el);
+  if (el > ADV_REVEAL_CLOSED_MS) {  // light rays from the opening chest
+    int len = 36 + (int)(70UL * (el < ADV_REVEAL_POP_MS ? el - ADV_REVEAL_CLOSED_MS : ADV_REVEAL_POP_MS - ADV_REVEAL_CLOSED_MS) /
+                         (ADV_REVEAL_POP_MS - ADV_REVEAL_CLOSED_MS));
+    uint16_t ray = lerp565(UI_BAR_WARN, UI_WHITE, 1, 3);
+    for (int k = 0; k < 10; k++) {
+      float a = -3.1415927f + k * 0.34906585f + 0.17f;  // upper half-plane fan
+      int ex = cx + (int)(cosf(a) * len), ey = cy + (int)(sinf(a) * len);
+      gfx->drawLine(cx, cy, ex, ey, ray);
+      gfx->drawLine(cx + 1, cy, ex + 1, ey, ray);
+    }
+  }
+  gfx->fillRoundRect(R[ADV_R_CHEST].x - 8, R[ADV_R_CHEST].y + R[ADV_R_CHEST].h, R[ADV_R_CHEST].w + 16, 10, 5, C565(0x6a, 0x60, 0x48));
+  int shake = el < ADV_REVEAL_CLOSED_MS ? (((el / 45) % 2) ? 2 : -2) : 0;  // the closed chest rattles
+  drawAdventureChest(R[ADV_R_CHEST].x + shake, R[ADV_R_CHEST].y, ADV_REVEAL_CHEST_SCALE, lid);
+
+  uint16_t pop = adventureRevealPop(el);
+  if (pop) {
+    int rise = (int)(80UL * (pop > 1000 ? 1000 : pop) / 1000UL);
+    int r = (int)(36UL * pop / 1000UL), iy = R[ADV_R_CHEST].y - rise;
+    gfx->fillCircle(cx, iy, r + 5, UI_WHITE);
+    gfx->drawCircle(cx, iy, r + 5, UI_INK);
+    drawAdventureItemIcon(cx, iy, e.item, r, false);
+    for (int k = 0; k < 4; k++) {  // sparkles around the item
+      if (((el / 110) + k) % 3 == 0) continue;
+      int sx = cx + (k & 1 ? 56 : -56) + (k & 2 ? 6 : -6), sy = iy - 34 + (k >> 1) * 48;
+      gfx->fillRect(sx - 1, sy - 6, 3, 13, UI_BAR_WARN);
+      gfx->fillRect(sx - 6, sy - 1, 13, 3, UI_BAR_WARN);
+    }
+    char label[28];
+    if (e.kind == ADV_BONUS_ENERGY) snprintf(label, sizeof(label), "+%u %s", ADV_BONUS_ENERGY_GAIN, T(S_BAR_ENE));
+    else snprintf(label, sizeof(label), T(S_FOUND_ITEM_FMT), T(expeditionItemText((ExpeditionItem)e.item)));
+    drawAdventurePlate(R[ADV_R_LABEL], UI_INK);
+    drawAdventurePlateText(R[ADV_R_LABEL], label, UI_INK);
+  }
+}
+
 void renderAdventure() {
+  if (adventureRevealOn) {
+    uint32_t now = millis(), el = now - adventureRevealT0;
+    if (!adventureRevealPopped && el >= ADV_REVEAL_OPEN_MS) adventureRevealPopSound();
+    if (adventureRevealDone(el)) adventureRevealNext();
+    if (adventureRevealOn) {
+      drawAdventureReveal(now, millis() - adventureRevealT0);
+      flushStampedFrame();
+      return;
+    }
+  }
   adventureDirty = false;
   uint32_t epoch = expeditionNowEpoch();
   bool trip = adventureTripVisible(pet, epoch);
@@ -6445,6 +6244,7 @@ void openAdventure() {
 }
 
 void closeAdventure() {
+  if (adventureRevealOn) return;
   adventureLastPage = adventurePage;
   adventureOpen = false;
   expeditionTrainChoiceOpen = false;
@@ -6454,6 +6254,7 @@ void closeAdventure() {
 }
 
 void adventureGoPage(int dir) {
+  if (adventureRevealOn) return;
   uint8_t np = pagerStep(adventurePage, dir, adventurePageCount(adventureTripWas));
   if (np == adventurePage) return;
   adventurePage = np;
@@ -6464,6 +6265,13 @@ void adventureGoPage(int dir) {
 }
 
 void adventureTap(int16_t x, int16_t y) {
+  if (adventureRevealOn) {  // a tap skips the opening that is playing
+    if (adventureRevealSkippable(millis() - adventureRevealT0)) {
+      if (!adventureRevealPopped) adventureRevealPopSound();
+      adventureRevealNext();
+    }
+    return;
+  }
   if (expeditionTrainChoiceOpen) {
     expeditionTrainChoiceTap(x, y);
     return;
@@ -6504,9 +6312,28 @@ void adventureTap(int16_t x, int16_t y) {
     }
   } else if (pg.kind == ADV_PAGE_TRIP) {
     if (pet.expeditionReady(epoch) && advRectHit(ADV_RECTS_TRIP[ADV_T_CLAIM], x, y)) {
+      if (pet.expeditionClaimBlocked()) {  // the page shows why (bag full); nothing changes
+        sfxPlay(SFX_DENY);
+        return;
+      }
+      uint8_t before[EXP_ITEM_COUNT];
+      for (uint8_t i = 0; i < EXP_ITEM_COUNT; i++) before[i] = pet.itemCounts[i];
+      bool bonusEarned = pet.expeditionWalkBonusEarned();
+      uint8_t bonusItem = pet.expeditionBonusItem;
+      uint8_t site = pet.expeditionSite < EXPEDITION_SITE_COUNT ? pet.expeditionSite : EXP_SITE_COAST;
       ExpeditionItem item = pet.claimExpedition(epoch);
-      if (item != EXP_ITEM_NONE) sfxPlay(SFX_EXPEDITION_CLAIM);
-      else sfxPlay(SFX_DENY);
+      if (item == EXP_ITEM_NONE) {
+        sfxPlay(SFX_DENY);
+      } else {
+        uint8_t outcome = adventureBonusOutcome(bonusEarned, bonusItem, item, before, pet.itemCounts);
+        adventureRevealCount = adventureRevealEntries(item, outcome, bonusItem, adventureRevealEntry);
+        adventureRevealIdx = 0;
+        adventureRevealSite = site;
+        adventureRevealBiome = adventureDest(site).biome;
+        adventureRevealPopped = false;
+        adventureRevealT0 = millis();
+        adventureRevealOn = true;
+      }
       adventureSyncTrip();
       adventureDirty = true;
       lockTouchBrief();
@@ -6539,9 +6366,7 @@ void renderCard() {
   else if (cardPage == 3) renderCardBox();
   else if (cardPage == 4) renderCardStats();
   else if (cardPage == 5) renderCardMedals();
-  else if (cardPage == 6) renderCardProgress();
-  else if (cardPage == 7) renderCardExpedition();
-  else renderCardSteps();
+  else renderCardProgress();
 
   // indicador de paginas + ayuda
   int dotsX = CX - ((CARD_COUNT - 1) * 24) / 2;

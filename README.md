@@ -72,15 +72,18 @@ hardware diagnostics.
 - evolution care gate: strictly three of four needs above 40
 - persistent Pokédex/Box with raised and caught markers
 - wild battles, catching, training, nine minigames and daily goals
-- expeditions with a small persistent item inventory, Hoenn tour sites and optional
-  walking goals (250 / 500 / 1,000 steps) that earn one extra item
+- Adventure: a badge at the top left opens a hub with three destinations (coast, volcano,
+  forest) and trips of 15 / 30 / 60 minutes; the pet is visibly away (the destination's
+  scenery, exploring, emotes), comes back with a chest, and the finds fill a small
+  persistent item bag; Hoenn seals and optional walking goals (250 / 500 / 1,000 steps)
+  that earn one extra item
 - profile, personality, medals, collector ranks and cosmetic frames
 - RTC-based day/night and offline progression
 - synthetic species chirps (shaped by type, body size and evolution stage), mood
   sounds and sound effects; no game audio or ROM samples
 - animated day/night scenery per biome and a pet that idles, hops and shows mood
   emotes depending on how it feels
-- persistent step counter visible at top left and on the Steps/Trail card
+- persistent step counter, daily step goals and trail rank (in the Adventure journal)
 - complete browser save backup/restore with an automatic safety backup
 - Pokédex filters for region, raised, caught and Shiny Pokémon
 
@@ -98,13 +101,16 @@ the cadence filter confirms real rhythmic steps. Single bumps are rejected.
 
 - Tap the Pokémon: pet it and play its synthetic chirp.
 - Swipe sideways: Pokédex/gallery.
-- Swipe up: Profile, Personality, Daily, Box, Battle, Medals, Progress,
-  Expedition and Steps/Trail cards.
+- Swipe up: Profile, Personality, Daily, Box, Battle, Medals and Progress cards.
+- Tap the ADVENTURE badge (top left): the Adventure hub. Swipe sideways or use the arrows
+  for the pages: one per destination (pick a trip length, then GO), TRIP (path, time left,
+  walk bonus, CLAIM the chest), BAG (use the supplies) and JOURNAL (steps, daily step
+  goals, trail rank, seals). The X button or a swipe up closes it.
 - Swipe down: settings with a page each for time, volume (master slider plus a second page with sliders per sound group), brightness (including
   power saving), language and about. Swipe sideways or use the
   arrows to change page; swipe up closes without applying the time.
 - In-game guide: the Help button on the About settings page opens 17 short pages (main screen and
-  gestures, pet, care, growth, wild battles, catching, Pokédex, daily goals, minigames, steps, expedition,
+  gestures, pet, care, growth, wild battles, catching, Pokédex, daily goals, minigames, steps, adventure,
   settings, buttons) in all six languages.
   The chevrons at the screen edges point toward the side where more pages are.
 - Hold the Pokémon for three seconds: release dialog.

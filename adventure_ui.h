@@ -208,6 +208,75 @@ inline uint8_t adventurePickupRise(uint32_t elapsedMs) {
   return (uint8_t)(ADV_PICKUP_RISE_PX * eased / 1000UL);
 }
 
+// ---- claim reveal ----
+// What the walk bonus turned into when the trip was claimed (mirrors Pet::claimExpedition:
+// one more item of the bonus kind when the bag can take it, otherwise +10 energy).
+enum : uint8_t { ADV_BONUS_NONE = 0, ADV_BONUS_ITEM, ADV_BONUS_ENERGY };
+#define ADV_BONUS_ENERGY_GAIN 10
+
+// countsBefore/countsAfter: itemCounts around the claim; reward: the item the claim returned.
+inline uint8_t adventureBonusOutcome(bool bonusEarned, uint8_t bonusItem, uint8_t reward,
+                                     const uint8_t *countsBefore, const uint8_t *countsAfter) {
+  if (!bonusEarned || bonusItem >= EXP_ITEM_COUNT) return ADV_BONUS_NONE;
+  int gained = (int)countsAfter[bonusItem] - (int)countsBefore[bonusItem] - (bonusItem == reward ? 1 : 0);
+  return gained > 0 ? ADV_BONUS_ITEM : ADV_BONUS_ENERGY;
+}
+
+// One chest opening: the main find, then the walk bonus when earned.
+struct AdvRevealEntry {
+  uint8_t kind;  // ADV_BONUS_ITEM (an item icon) or ADV_BONUS_ENERGY (+10 energy, shown with the tonic icon)
+  uint8_t item;  // ExpeditionItem to draw
+  bool bonus;    // true for the walk bonus entry
+};
+
+inline uint8_t adventureRevealEntries(uint8_t reward, uint8_t bonusOutcome, uint8_t bonusItem, AdvRevealEntry out[2]) {
+  out[0] = { ADV_BONUS_ITEM, reward, false };
+  if (bonusOutcome == ADV_BONUS_ITEM) { out[1] = { ADV_BONUS_ITEM, bonusItem, true }; return 2; }
+  if (bonusOutcome == ADV_BONUS_ENERGY) { out[1] = { ADV_BONUS_ENERGY, EXP_ITEM_ENERGY, true }; return 2; }
+  return 1;
+}
+
+// Timeline of one opening (ms): the chest sits closed, the lid opens, the item pops up with
+// a small overshoot, then the finished picture holds for a moment. A tap skips it.
+#define ADV_REVEAL_CLOSED_MS 350
+#define ADV_REVEAL_OPEN_MS 800
+#define ADV_REVEAL_POP_MS 1500
+#define ADV_REVEAL_HOLD_MS 700
+#define ADV_REVEAL_SKIP_AFTER_MS 150
+#define ADV_REVEAL_LID_MAX 4  // lid lift in chest units
+
+enum : uint8_t { ADV_REVEAL_CLOSED = 0, ADV_REVEAL_OPENING, ADV_REVEAL_POP, ADV_REVEAL_SETTLED };
+
+inline uint8_t adventureRevealStage(uint32_t elapsedMs) {
+  if (elapsedMs < ADV_REVEAL_CLOSED_MS) return ADV_REVEAL_CLOSED;
+  if (elapsedMs < ADV_REVEAL_OPEN_MS) return ADV_REVEAL_OPENING;
+  if (elapsedMs < ADV_REVEAL_POP_MS) return ADV_REVEAL_POP;
+  return ADV_REVEAL_SETTLED;
+}
+
+// Lid lift in chest units: 0 while closed, ADV_REVEAL_LID_MAX once open.
+inline uint8_t adventureRevealLid(uint32_t elapsedMs) {
+  if (elapsedMs <= ADV_REVEAL_CLOSED_MS) return 0;
+  if (elapsedMs >= ADV_REVEAL_OPEN_MS) return ADV_REVEAL_LID_MAX;
+  return (uint8_t)(ADV_REVEAL_LID_MAX * (elapsedMs - ADV_REVEAL_CLOSED_MS) / (ADV_REVEAL_OPEN_MS - ADV_REVEAL_CLOSED_MS));
+}
+
+// Size of the popping item in permille (0 before the pop, a 1150 overshoot, then 1000).
+inline uint16_t adventureRevealPop(uint32_t elapsedMs) {
+  if (elapsedMs < ADV_REVEAL_OPEN_MS) return 0;
+  uint32_t t = elapsedMs - ADV_REVEAL_OPEN_MS;  // 0..700 is the pop phase
+  if (t < 400) return (uint16_t)(1150UL * t / 400UL);
+  if (t < 700) return (uint16_t)(1150UL - 150UL * (t - 400UL) / 300UL);
+  return 1000;
+}
+
+inline bool adventureRevealDone(uint32_t elapsedMs) {
+  return elapsedMs >= ADV_REVEAL_POP_MS + ADV_REVEAL_HOLD_MS;
+}
+inline bool adventureRevealSkippable(uint32_t elapsedMs) {
+  return elapsedMs >= ADV_REVEAL_SKIP_AFTER_MS;
+}
+
 // ---- layout ----
 struct AdvRect {
   int16_t x, y, w, h;
@@ -284,6 +353,16 @@ static const AdvRect ADV_RECTS_JOURNAL[ADV_J_COUNT] = {
   { 186, 288, 94, 36 },
   { 290, 288, 94, 36 },
 };
+
+// Claim reveal (full-screen): title ribbon, the popping item, the chest and the label.
+enum : uint8_t { ADV_R_TITLE = 0, ADV_R_ITEM, ADV_R_CHEST, ADV_R_LABEL, ADV_R_COUNT };
+static const AdvRect ADV_RECTS_REVEAL[ADV_R_COUNT] = {
+  { 124, 34, 218, 34 },   // site name, or the walk bonus title
+  { 173, 76, 120, 108 },  // the item pops up here
+  { 184, 200, 98, 84 },   // chest at scale 7 (14 x 12 units)
+  { 83, 300, 300, 30 },   // what was found
+};
+#define ADV_REVEAL_CHEST_SCALE 7
 
 // Pager row (the settings/picker pager): previous / close / next.
 static const AdvRect ADV_NAV_PREV = { 126, 392, 56, 44 };

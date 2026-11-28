@@ -292,6 +292,99 @@ static void testPickupFloatsOnceNearTheEnd() {
   EXPECT_TRUE(adventurePickupRise(600) <= adventurePickupRise(1200));
 }
 
+static void testBonusOutcomeMatchesTheRealClaim() {
+  // walk bonus earned and room in the bag: one more item of the bonus kind
+  Pet pet = hatchedPet(4);
+  EXPECT_TRUE(pet.startExpedition(15, 1000, 99, 2, EXP_SITE_COAST));  // reward: care kit, bonus kind: tonic
+  pet.expeditionSteps = Pet::expeditionStepGoal(15);
+  uint8_t before[EXP_ITEM_COUNT], after[EXP_ITEM_COUNT];
+  uint8_t bonusItem = pet.expeditionBonusItem;
+  bool earned = pet.expeditionWalkBonusEarned();
+  EXPECT_TRUE(earned);
+  for (uint8_t i = 0; i < EXP_ITEM_COUNT; i++) before[i] = pet.itemCounts[i];
+  ExpeditionItem reward = pet.claimExpedition(1900);
+  for (uint8_t i = 0; i < EXP_ITEM_COUNT; i++) after[i] = pet.itemCounts[i];
+  EXPECT_EQ(adventureBonusOutcome(earned, bonusItem, reward, before, after), ADV_BONUS_ITEM);
+
+  // the bonus kind is already at the cap: it turns into energy, as claimExpedition does
+  Pet full = hatchedPet(4);
+  EXPECT_TRUE(full.startExpedition(15, 1000, 99, 2, EXP_SITE_COAST));
+  full.expeditionSteps = Pet::expeditionStepGoal(15);
+  full.itemCounts[EXP_ITEM_ENERGY] = EXP_ITEM_MAX;
+  full.energy = 50;
+  bonusItem = full.expeditionBonusItem;
+  earned = full.expeditionWalkBonusEarned();
+  for (uint8_t i = 0; i < EXP_ITEM_COUNT; i++) before[i] = full.itemCounts[i];
+  reward = full.claimExpedition(1900);
+  for (uint8_t i = 0; i < EXP_ITEM_COUNT; i++) after[i] = full.itemCounts[i];
+  EXPECT_EQ(adventureBonusOutcome(earned, bonusItem, reward, before, after), ADV_BONUS_ENERGY);
+  EXPECT_EQ(full.energy, 50 + ADV_BONUS_ENERGY_GAIN);
+
+  // the reward and the bonus are the same kind: the extra one is still counted
+  Pet same = hatchedPet(4);
+  EXPECT_TRUE(same.startExpedition(15, 1000, 99, 0, EXP_SITE_COAST));  // reward: tonic, bonus kind: tonic
+  same.expeditionSteps = Pet::expeditionStepGoal(15);
+  bonusItem = same.expeditionBonusItem;
+  earned = same.expeditionWalkBonusEarned();
+  for (uint8_t i = 0; i < EXP_ITEM_COUNT; i++) before[i] = same.itemCounts[i];
+  reward = same.claimExpedition(1900);
+  for (uint8_t i = 0; i < EXP_ITEM_COUNT; i++) after[i] = same.itemCounts[i];
+  EXPECT_EQ(reward, EXP_ITEM_ENERGY);
+  EXPECT_EQ(same.itemCounts[EXP_ITEM_ENERGY], 2);
+  EXPECT_EQ(adventureBonusOutcome(earned, bonusItem, reward, before, after), ADV_BONUS_ITEM);
+
+  EXPECT_EQ(adventureBonusOutcome(false, EXP_ITEM_ENERGY, EXP_ITEM_CARE, before, after), ADV_BONUS_NONE);
+}
+
+static void testRevealEntries() {
+  AdvRevealEntry e[2];
+  EXPECT_EQ(adventureRevealEntries(EXP_ITEM_CARE, ADV_BONUS_NONE, EXP_ITEM_NONE, e), 1);
+  EXPECT_EQ(e[0].item, EXP_ITEM_CARE);
+  EXPECT_TRUE(!e[0].bonus);
+  EXPECT_EQ(adventureRevealEntries(EXP_ITEM_CARE, ADV_BONUS_ITEM, EXP_ITEM_TRAIN, e), 2);
+  EXPECT_TRUE(e[1].bonus && e[1].kind == ADV_BONUS_ITEM && e[1].item == EXP_ITEM_TRAIN);
+  EXPECT_EQ(adventureRevealEntries(EXP_ITEM_CARE, ADV_BONUS_ENERGY, EXP_ITEM_TRAIN, e), 2);
+  EXPECT_TRUE(e[1].bonus && e[1].kind == ADV_BONUS_ENERGY && e[1].item == EXP_ITEM_ENERGY);
+}
+
+static void testRevealTimeline() {
+  EXPECT_EQ(adventureRevealStage(0), ADV_REVEAL_CLOSED);
+  EXPECT_EQ(adventureRevealStage(349), ADV_REVEAL_CLOSED);
+  EXPECT_EQ(adventureRevealStage(350), ADV_REVEAL_OPENING);
+  EXPECT_EQ(adventureRevealStage(800), ADV_REVEAL_POP);
+  EXPECT_EQ(adventureRevealStage(1500), ADV_REVEAL_SETTLED);
+  EXPECT_EQ(adventureRevealLid(0), 0);
+  EXPECT_EQ(adventureRevealLid(350), 0);   // closed until the lid starts to move
+  EXPECT_EQ(adventureRevealLid(800), ADV_REVEAL_LID_MAX);
+  EXPECT_EQ(adventureRevealLid(5000), ADV_REVEAL_LID_MAX);
+  uint8_t last = 0;
+  bool monotonic = true;
+  for (uint32_t t = 0; t <= 900; t += 10) {
+    uint8_t lid = adventureRevealLid(t);
+    if (lid < last) monotonic = false;
+    last = lid;
+  }
+  EXPECT_TRUE(monotonic);
+  EXPECT_EQ(adventureRevealPop(799), 0);   // nothing pops before the lid is open
+  EXPECT_EQ(adventureRevealPop(1200), 1150);  // overshoot
+  EXPECT_EQ(adventureRevealPop(1500), 1000);
+  EXPECT_EQ(adventureRevealPop(9000), 1000);
+  EXPECT_TRUE(!adventureRevealSkippable(100) && adventureRevealSkippable(150));
+  EXPECT_TRUE(!adventureRevealDone(2199) && adventureRevealDone(2200));
+  EXPECT_TRUE(ADV_REVEAL_POP_MS <= 1500);  // the animation itself stays near 1.5 s
+}
+
+static void testRevealLayoutFitsTheRoundPanel() {
+  const AdvRect *R = ADV_RECTS_REVEAL;
+  for (int i = 0; i < ADV_R_COUNT; i++) {
+    EXPECT_TRUE(rectInside(R[i], 228));
+    for (int j = i + 1; j < ADV_R_COUNT; j++) EXPECT_TRUE(!overlap(R[i], R[j]));
+  }
+  EXPECT_EQ(R[ADV_R_CHEST].w, 14 * ADV_REVEAL_CHEST_SCALE);
+  EXPECT_EQ(R[ADV_R_CHEST].h, 12 * ADV_REVEAL_CHEST_SCALE);
+  EXPECT_TRUE(R[ADV_R_TITLE].w - 12 >= 17 * 12);  // "WALK BONUS EARNED" fits at text size 2
+}
+
 static void testNavHit() {
   EXPECT_EQ(advNavHit(150, 410), -1);
   EXPECT_EQ(advNavHit(233, 410), 0);
@@ -319,6 +412,10 @@ int main() {
   testAwayOnlyWhileTheTimerRuns();
   testExploreEmotesStayInRange();
   testPickupFloatsOnceNearTheEnd();
+  testBonusOutcomeMatchesTheRealClaim();
+  testRevealEntries();
+  testRevealTimeline();
+  testRevealLayoutFitsTheRoundPanel();
   if (failures) {
     std::cerr << failures << " adventure test(s) failed\n";
     return 1;

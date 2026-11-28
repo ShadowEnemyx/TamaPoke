@@ -802,6 +802,21 @@ static void testExpeditionStartAndClaim() {
   EXPECT_EQ(pet.expeditionRewardItem, EXP_ITEM_NONE);
 }
 
+static void testClaimIsBlockedWhileTheBagCannotTakeTheFind() {
+  Pet pet = hatchedPet(4);
+  pet.energy = 100;
+  EXPECT_TRUE(pet.startExpedition(15, 1000, 99, 2));  // care kit
+  EXPECT_EQ(pet.expeditionRewardItem, EXP_ITEM_CARE);
+  EXPECT_TRUE(!pet.expeditionClaimBlocked());
+  pet.itemCounts[EXP_ITEM_CARE] = EXP_ITEM_MAX;  // filled up by step rewards during the trip
+  EXPECT_TRUE(pet.expeditionClaimBlocked());
+  EXPECT_EQ(pet.claimExpedition(1900), EXP_ITEM_NONE);
+  EXPECT_EQ(pet.expeditionEndEpoch, 1900u);  // nothing was consumed: the trip waits
+  EXPECT_TRUE(pet.useExpeditionItem(EXP_ITEM_CARE));
+  EXPECT_TRUE(!pet.expeditionClaimBlocked());
+  EXPECT_EQ(pet.claimExpedition(1900), EXP_ITEM_CARE);
+}
+
 static void testHoennExpeditionSitesSealsAndMedal() {
   Pet pet = hatchedPet(252);
   pet.energy = 100;
@@ -1394,6 +1409,7 @@ int main() {
   testSaveFormatMissingKeyStartsFresh();
   testWrongSizedDexBitmapIsIgnored();
   testExpeditionWalkingBonus();
+  testClaimIsBlockedWhileTheBagCannotTakeTheFind();
   testEggHatchesChosenStarter();
   testBattleStatsUseBaseGenesLevelAndTraining();
   testEvolutionRequiresLevelAndHealthyStats();

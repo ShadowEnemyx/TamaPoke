@@ -1507,6 +1507,10 @@ bool Pet::startExpedition(uint8_t minutes, uint32_t nowEpoch, uint8_t luckRoll, 
   return true;
 }
 
+bool Pet::expeditionClaimBlocked() const {
+  return expeditionRewardItem >= EXP_ITEM_COUNT || !canReceiveExpeditionItem((ExpeditionItem)expeditionRewardItem);
+}
+
 ExpeditionItem Pet::claimExpedition(uint32_t nowEpoch) {
   if (!expeditionReady(nowEpoch) || expeditionRewardItem >= EXP_ITEM_COUNT ||
       !canReceiveExpeditionItem((ExpeditionItem)expeditionRewardItem)) return EXP_ITEM_NONE;

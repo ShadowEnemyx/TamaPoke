@@ -239,6 +239,7 @@ public:
   bool startExpedition(uint8_t minutes, uint32_t nowEpoch, uint8_t luckRoll, uint8_t itemRoll = 0,
                        ExpeditionSite site = EXP_SITE_COAST, uint8_t bonusRoll = 99);
   ExpeditionItem claimExpedition(uint32_t nowEpoch);
+  bool expeditionClaimBlocked() const;  // the find cannot go into the bag (cap reached or no training stat left)
   bool useExpeditionItem(ExpeditionItem item, int8_t trainingStat = -1);
   uint8_t hoennSealCount() const;
   bool hasHoennSeal(ExpeditionSite site) const;

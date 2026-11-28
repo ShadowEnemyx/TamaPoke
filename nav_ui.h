@@ -86,11 +86,45 @@ inline uint8_t cardSwipeHints(uint8_t page, uint8_t count) {
   return m;
 }
 
-// Pokedex grid: left = next page; right = previous page (or leaves from page 0).
+// Pokedex grid: left = next page (stops at the last); right = previous page, or leaves from
+// page 0 (the previous button is hidden there, the swipe still exits).
 inline uint8_t gallerySwipeHints(int page, int pages) {
   uint8_t m = SWIPE_RIGHT;
   if (page + 1 < pages) m |= SWIPE_LEFT;
   return m;
+}
+
+// Shared bottom pager row of every paged screen (settings, picker, guide, Adventure, cards,
+// Pokedex): dots (at most PAGER_DOTS_MAX, windowed) at y 372, previous / close / next buttons at y 392..436. A tap in the row
+// returns -1 previous page, +1 next page, 0 close, 2 none (above the row).
+#define PAGER_NAV_Y 392
+#define PAGER_DOT_TOP 367         // dots are drawn at y 372 with radius 5
+#define PAGER_DOTS_MAX 9
+inline int pagerNavHit(int x, int y) {
+  if (y < PAGER_NAV_Y - 4) return 2;
+  if (x < 190) return -1;
+  if (x >= 276) return 1;
+  return 0;
+}
+
+// Content that shares a screen with the pager must end above PAGER_DOT_TOP (tests check it).
+#define BOX_PAGER_Y 330        // inner list pager of the Box card (its own pages), ends y 362
+#define BOX_PAGER_H 32
+#define STATS_WILD_Y 286       // Battle card buttons, the last one ends y 360
+#define STATS_TRAIN_Y 324
+#define STATS_BTN_H 36
+#define GAL_X 105              // Pokedex grid: 4 x 4 cells of 64 px, ends y 364
+#define GAL_Y 108
+#define GAL_CELL 64
+#define THUMB_CELL_REF 74      // drawThumb's centring box for the starter, battle and detail fallbacks (the grid passes GAL_CELL)
+#define CLOCK_APPLY_X 143      // Time page: the only control that applies the time (X and swipes cancel)
+#define CLOCK_APPLY_Y 306
+#define CLOCK_APPLY_W 180
+#define CLOCK_APPLY_H 40
+// Thumbnail scale in a grid cell: 2x only if it stays at least 2 px inside the cell, else 1x.
+inline int galleryThumbScale(int w, int h) {
+  int m = w > h ? w : h;
+  return (m * 2 <= GAL_CELL - 4) ? 2 : 1;
 }
 
 // ---- evolution target chooser (modal list of evolutions plus a cancel button) ----
@@ -186,14 +220,21 @@ inline uint8_t medalTextSize(int chars) {
 }
 
 // Profile card rows below the portrait frame (the frame's bottom edge is at y 302, its
-// ornaments reach y 317): info line, rename hint (size 1), then three size-1 collection
-// lines. The frame buttons and label sit at 374..392.
+// ornaments reach y 317): info line, the size-1 collection title, then one
+// rank + known-count line that ends at y 360, above the pager dots (y 372). The rename hint (size 1) sits at the top inside
+// the portrait frame, the frame buttons beside it (see PROFILE_FRAME_*).
+#define PROFILE_FRAME_BTN_Y 190      // frame previous / next buttons: left and right of the portrait
+#define PROFILE_FRAME_BTN_W 44
+#define PROFILE_FRAME_BTN_H 36
+#define PROFILE_FRAME_PREV_X 36
+#define PROFILE_FRAME_NEXT_X 386
+#define PROFILE_FRAME_LABEL_Y 230    // "FRAME n/m" under the previous button (the sprite animates over the frame top)
 struct ProfileRows {
   int16_t infoY, hintY, collectionY, rankY, knownY;
 };
 
 inline ProfileRows profileRows() {
-  return { 322, 338, 349, 358, 367 };
+  return { 318, 100, 340, 352, 352 };  // rank and known count share the line at 352
 }
 
 // True when the whole rectangle lies inside the circle of radius r around (233, 233).

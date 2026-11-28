@@ -28,6 +28,12 @@ plain version.
 
 ## [Unreleased]
 
+### Changed
+
+- Every paged screen now shares one pager: the Pokédex grid and the swipe-up cards (Profile to Progress) get the same previous / X / next buttons and page dots as Adventure and settings (long Pokédex lists show a window of dots; the previous button is hidden on the first page and next on the last, sideways swipes stop at the last page, and a swipe right from the first Pokédex page still leaves). To make room the Pokédex grid cells are a little smaller and large thumbnails are drawn at 1x so none touches its neighbours, the card frame buttons moved beside the portrait on the Profile card, and the Box list pager and the Battle card buttons moved up a little; settings and the guide also show X in the middle (it used to be a green OK); the time page has its own APPLY button, X and the swipe still cancel. Saves are unchanged.
+
+- The brightness page explains the power save button in three short lines (the button, now labeled PWR SAVE ON/OFF, is power saving, not brightness: longer battery with slower screen updates, versus normal speed); behavior and saves are unchanged, and the guide's settings line says the same.
+
 ### Fixed
 
 - Short sounds (taps, menu, attacks, hits) were inaudible on the board: every sound now starts after a short run of silence so the amplifier has settled, the shortest sounds are a bit longer (the tap is a two-note blip), the Heart sound now plays all three of its notes, and the Interface and Game volume test sounds are longer, clearer phrases.

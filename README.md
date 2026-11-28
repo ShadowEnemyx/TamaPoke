@@ -100,15 +100,18 @@ the cadence filter confirms real rhythmic steps. Single bumps are rejected.
 ## Basic controls
 
 - Tap the Pokémon: pet it and play its synthetic chirp.
-- Swipe sideways: Pokédex/gallery.
+- Swipe sideways: Pokédex/gallery. Every paged screen (Pokédex, cards, Adventure, settings, guide, minigames) has the same
+  bottom row: previous, X (close) and next buttons with page dots; a button is hidden at the first or last page.
+  Swiping sideways changes page too (a swipe right from the first Pokédex page still leaves), and a swipe up or down (or X) leaves.
 - Swipe up: Profile, Personality, Daily, Box, Battle, Medals and Progress cards.
 - Tap the ADVENTURE badge (top left): the Adventure hub. Swipe sideways or use the arrows
   for the pages: one per destination (pick a trip length, then GO), TRIP (path, time left,
   walk bonus, CLAIM the chest), BAG (use the supplies) and JOURNAL (steps, daily step
   goals, trail rank, seals). The X button or a swipe up closes it.
 - Swipe down: settings with a page each for time, volume (master slider plus a second page with sliders per sound group), brightness (including
-  power saving), language and about. Swipe sideways or use the
-  arrows to change page; swipe up closes without applying the time.
+  the PWR SAVE ON/OFF power saving button, explained on the page: longer battery with slower screen updates, not a brightness setting), language and about. Swipe sideways or use the
+  arrows to change page. Like every pager the middle button is X and only closes; on the time page
+  the separate green APPLY button sets the clock, while X or a swipe up closes without applying it.
 - In-game guide: the Help button on the About settings page opens 19 short pages (main screen and
   gestures, pet, care, growth, wild battles, catching, Pokédex, daily goals, minigames, steps, supplies with icons, adventure,
   settings, buttons) in all six languages.

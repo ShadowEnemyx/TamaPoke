@@ -1277,10 +1277,7 @@ void onSwipe(int dir) {
   if (adventureOpen) { adventureGoPage(dir > 0 ? -1 : 1); return; }
   if (gameOpen || kbOpen || clockOpen || battleOpen) return;
   if (cardOpen) {  // dentro de la ficha: cambiar paginas
-    int p = (int)cardPage + (dir > 0 ? -1 : 1);  // izquierda avanza
-    uint8_t old = cardPage;
-    cardPage = p < 0 ? 0 : (p >= CARD_COUNT ? CARD_COUNT - 1 : p);
-    if (cardPage != old) { cardDirty = true; sfxPlay(SFX_MENU); }
+    cardGoPage(dir > 0 ? -1 : 1);  // left advances
     return;
   }
   if (!galleryOpen) {
@@ -1300,9 +1297,7 @@ void onSwipe(int dir) {
     lockTouchBrief();
     return;
   }
-  int np = galleryPage - dir;  // deslizar a la izquierda avanza pagina
-  int maxPage = galleryPageCount() - 1;
-  if (np < 0) {                // retroceder desde la primera = salir
+  if (dir > 0 && galleryPage == 0) {  // swipe right from the first page = leave (as before)
     galleryOpen = false;
     galleryPmd.unload();
     markUiDirty();
@@ -1310,12 +1305,7 @@ void onSwipe(int dir) {
     sfxPlay(SFX_TAP);
     return;
   }
-  if (np > maxPage) np = maxPage;
-  if (np != galleryPage) {
-    galleryPage = np;
-    galleryDirty = true;
-    sfxPlay(SFX_MENU);
-  }
+  galleryGoPage(dir > 0 ? -1 : 1);  // left advances; stops at the last page
 }
 
 // ---------- minigame picker: one game per page, same navigation as the settings ----------
@@ -1425,15 +1415,21 @@ void onTap(int16_t x, int16_t y) {
   }
   if (pet.ceremony) return;  // durante la despedida no hay botones
   if (cardOpen) {
+    int nav = pagerNavHit(x, y);
+    if (nav != 2) {  // bottom row: previous / close / next
+      if (nav == 0) closeCards();
+      else cardGoPage(nav);
+      return;
+    }
     if (cardPage == 0 && inProfilePetPortrait(x, y)) {
       speciesChirpPlay(pet.speciesId, true);
     }
     else if (cardPage == 0 && y < 84) openKeyboard();  // tocar el nombre = renombrar
-    else if (cardPage == 0 && y >= 366 && y <= 398) {
+    else if (cardPage == 0 && y >= PROFILE_FRAME_BTN_Y - 8 && y < PROFILE_FRAME_BTN_Y + PROFILE_FRAME_BTN_H + 8) {
       uint8_t count = pet.unlockedCollectionFrameCount();
       uint8_t next = pet.collectionFrame;
-      if (x >= 62 && x <= 146) next = pet.collectionFrame == 0 ? count - 1 : pet.collectionFrame - 1;
-      else if (x >= 320 && x <= 404) next = (uint8_t)((pet.collectionFrame + 1) % count);
+      if (x < PROFILE_FRAME_PREV_X + PROFILE_FRAME_BTN_W + 12) next = pet.collectionFrame == 0 ? count - 1 : pet.collectionFrame - 1;
+      else if (x >= PROFILE_FRAME_NEXT_X - 12) next = (uint8_t)((pet.collectionFrame + 1) % count);
       else return;
       if (pet.setCollectionFrame(next)) {
         cardDirty = true;
@@ -1447,10 +1443,10 @@ void onTap(int16_t x, int16_t y) {
         boxPage = 0;
         cardDirty = true;
         sfxPlay(SFX_TAP);
-      } else if (x >= 76 && x <= 170 && y >= 348 && y <= 386) {
+      } else if (x >= 76 && x <= 170 && y >= BOX_PAGER_Y - 4 && y < BOX_PAGER_Y + BOX_PAGER_H + 4) {
         if (boxPage > 0) { boxPage--; cardDirty = true; }
         sfxPlay(SFX_TAP);
-      } else if (x >= 296 && x <= 390 && y >= 348 && y <= 386) {
+      } else if (x >= 296 && x <= 390 && y >= BOX_PAGER_Y - 4 && y < BOX_PAGER_Y + BOX_PAGER_H + 4) {
         uint8_t pages = boxPageCount();
         if (boxPage + 1 < pages) { boxPage++; cardDirty = true; }
         sfxPlay(SFX_TAP);
@@ -1469,27 +1465,18 @@ void onTap(int16_t x, int16_t y) {
             sfxPlay(SFX_TAP);
             speciesChirpPlay(dex);
           }
-        } else if (y >= 400) {
-          cardOpen = false;
-          markUiDirty();
-          lockTouchBrief();
         }
       }
-    } else if (cardPage == 4 && y >= 286 && y <= 336 && x >= 82 && x <= 384) {
+    } else if (cardPage == 4 && y >= STATS_WILD_Y - 4 && y < STATS_WILD_Y + STATS_BTN_H + 3 && x >= 82 && x <= 384) {
       cardOpen = false;
       markUiDirty();
       lockTouchBrief();
       startBattle();
-    } else if (cardPage == 4 && y >= 330 && y <= 388 && x >= 82 && x <= 384) {
+    } else if (cardPage == 4 && y >= STATS_TRAIN_Y - 3 && y < STATS_TRAIN_Y + STATS_BTN_H + 4 && x >= 82 && x <= 384) {
       cardOpen = false;            // boton ENTRENAR FUERZA
       markUiDirty();
       lockTouchBrief();
       startSack();
-    } else if (y >= 400) {
-      cardOpen = false;
-      markUiDirty();
-      lockTouchBrief();
-      sfxPlay(SFX_TAP);
     }
     return;
   }
@@ -2136,7 +2123,7 @@ void renderStarterSelect() {
     gfx->fillRoundRect(70, ry, 326, STARTER_ROW_H, 14, lerp565(de.accent, UI_WHITE, 6, 8));
     gfx->drawRoundRect(70, ry, 326, STARTER_ROW_H, 14, de.accent);
     const uint8_t *th = thumbs.get(d);     // miniatura del inicial (si la SD esta lista)
-    if (th) drawThumb(th, 76, ry - 5, 3, false);
+    if (th) drawThumb(th, 76, ry - 5, 3, false, THUMB_CELL_REF);
     gfx->setTextColor(UI_INK);
     gfx->setTextSize(3);
     gfx->setCursor(178, ry + 24);
@@ -4350,12 +4337,12 @@ void renderBattle() {
   if (pmd.loaded) drawPmdAct(PMD_IDLE, 142, 286, millis(), true, false, 3);
   else {
     const uint8_t *th = thumbs.get(pet.speciesId);
-    if (th) drawThumb(th, 94, 166, 3, false);
+    if (th) drawThumb(th, 94, 166, 3, false, THUMB_CELL_REF);
   }
   if (wildPmd.loaded) drawPmdActM(wildPmd, PMD_IDLE, 328, 286, millis(), true, false, 3);
   else {
     const uint8_t *th = thumbs.get(battleDex);
-    if (th) drawThumb(th, 280, 166, 3, false);
+    if (th) drawThumb(th, 280, 166, 3, false, THUMB_CELL_REF);
   }
 
   if (battleResolved) {
@@ -4524,7 +4511,6 @@ void drawStatusLine(int y, const char *label, const char *value, uint16_t valueC
 }
 
 static const char *const HELP_WORD[LANG_COUNT] = { "AYUDA", "HELP", "AIDE", "HILFE", "AIUTO", "AJUDA" };
-static const char *const HELP_OK[LANG_COUNT] = { "OK", "OK", "OK", "OK", "OK", "OK" };
 
 // Pages come from HELP_TOPICS (help_guide.h); the strings live in i18n.cpp.
 void renderHelp() {
@@ -4566,7 +4552,7 @@ void renderHelp() {
   gfx->setCursor(CX - strlen(pg) * 6, 340);
   gfx->print(pg);
 
-  drawPagerNav(helpPage, HELP_PAGE_COUNT, HELP_OK[lang], UI_BAR_OK, UI_BG_DAY);  // same pager as settings and picker
+  drawPagerNav(helpPage, HELP_PAGE_COUNT, "X", UI_WHITE, UI_INK);  // same pager as settings and picker
   drawSwipeHints(SWIPE_UP, false);  // a vertical swipe returns to the settings
   flushStampedFrame();
 }
@@ -4581,7 +4567,7 @@ void openHelp() {
 }
 
 void helpTap(int16_t x, int16_t y) {
-  if (y >= 388) {  // bottom row (SET_NAV_Y - 4), same split as the settings: previous / OK / next
+  if (y >= 388) {  // bottom row (SET_NAV_Y - 4), same split as the settings: previous / X / next
     if (x < 190) {
       if (helpPage > 0) { helpPage--; helpDirty = true; sfxPlay(SFX_MENU); }
     } else if (x >= 276) {
@@ -4618,6 +4604,8 @@ void helpTap(int16_t x, int16_t y) {
 #define SET_PSAVE_Y 318
 #define SET_PSAVE_W 260
 #define SET_PSAVE_H 40
+#define SET_PSAVE_HINT_Y 240      // three 16 px lines above the power save button
+#define SET_PSAVE_HINT_STEP 22
 #define SET_LANG_X0 73     // language grid: 2 columns x 3 rows
 #define SET_LANG_X1 243
 #define SET_LANG_Y0 90
@@ -4645,11 +4633,14 @@ void drawSettingsLabel(int x, int y, int w, int h, const char *l, uint8_t size, 
   gfx->print(l);
 }
 
-// Dots plus previous / center / next buttons of a pager (settings pages, minigame picker).
+// Dots plus previous / center / next buttons of a pager (settings, picker, guide, Adventure, cards, Pokedex).
 void drawPagerNav(uint8_t page, uint8_t count, const char *centerLabel, uint16_t centerFill, uint16_t centerText) {
-  for (int i = 0; i < count; i++) {
-    int dx = CX + (2 * i - (count - 1)) * 10;
-    if (i == page) gfx->fillCircle(dx, SET_DOT_Y, 5, UI_INK);
+  PageDots pd = windowedDots(page, count, PAGER_DOTS_MAX);  // long pagers (Pokedex) show a window
+  for (int i = 0; i < pd.count; i++) {
+    int dx = CX + (2 * i - (pd.count - 1)) * 10;
+    bool edge = (pd.moreBefore && i == 0) || (pd.moreAfter && i == pd.count - 1);
+    if (pd.first + i == page) gfx->fillCircle(dx, SET_DOT_Y, 5, UI_INK);
+    else if (edge) gfx->fillCircle(dx, SET_DOT_Y, 2, UI_TRACK);
     else gfx->drawCircle(dx, SET_DOT_Y, 4, UI_TRACK);
   }
   if (page > 0) {
@@ -4665,7 +4656,7 @@ void drawPagerNav(uint8_t page, uint8_t count, const char *centerLabel, uint16_t
 }
 
 void drawSettingsNav() {
-  drawPagerNav(clockPage, SETPAGE_COUNT, T(S_OK), UI_BAR_OK, UI_BG_DAY);
+  drawPagerNav(clockPage, SETPAGE_COUNT, "X", UI_WHITE, UI_INK);
 }
 
 // ---- minigame picker: procedural icons (80x80 box centered on cx, cy) ----
@@ -4817,7 +4808,9 @@ void renderSettingsTime() {
   gfx->print(T(S_HOUR));
   gfx->setCursor(276, 256);
   gfx->print(T(S_MIN));
-  drawSettingsLabel(0, 296, 466, 16, T(S_CLOCK_CANCEL), 2, UI_TRACK);  // a vertical swipe leaves without applying
+  drawSettingsLabel(0, 282, 466, 16, T(S_CLOCK_CANCEL), 2, UI_TRACK);  // X and a vertical swipe leave without applying
+  drawSettingsCell(CLOCK_APPLY_X, CLOCK_APPLY_Y, CLOCK_APPLY_W, CLOCK_APPLY_H, UI_BAR_OK);  // only this applies the time
+  drawSettingsLabel(CLOCK_APPLY_X, CLOCK_APPLY_Y, CLOCK_APPLY_W, CLOCK_APPLY_H, T(S_CLOCK_APPLY), 2, UI_BG_DAY);
 }
 
 void drawSettingsSlider(int cy, int value, int minV, int maxV, uint16_t fill) {
@@ -4861,6 +4854,18 @@ void renderSettingsBright() {
   snprintf(pc, sizeof(pc), "%u%%", brightPct);
   drawSettingsLabel(0, 96, 466, 40, pc, 5, UI_INK);
   drawSettingsSlider(SET_BRIGHT_SLIDER_Y, brightPct, BRIGHT_PCT_MIN, BRIGHT_PCT_MAX, UI_BAR_WARN);
+  // Three-line hint (lines split by '\n') between the slider and the power save button.
+  const char *hint = T(S_PSAVE_HINT);
+  for (int y = SET_PSAVE_HINT_Y; *hint; y += SET_PSAVE_HINT_STEP) {
+    const char *end = strchr(hint, '\n');
+    char buf[40];
+    size_t n = end ? (size_t)(end - hint) : strlen(hint);
+    if (n >= sizeof(buf)) n = sizeof(buf) - 1;
+    memcpy(buf, hint, n);
+    buf[n] = 0;
+    drawSettingsLabel(0, y, 466, 16, buf, 2, UI_INK);
+    hint = end ? end + 1 : hint + n;
+  }
   drawSettingsCell(SET_PSAVE_X, SET_PSAVE_Y, SET_PSAVE_W, SET_PSAVE_H, powerSave ? UI_BAR_WARN : UI_WHITE);
   drawSettingsLabel(SET_PSAVE_X, SET_PSAVE_Y, SET_PSAVE_W, SET_PSAVE_H, powerSaveLabel(), 2, powerSave ? UI_BG_DAY : UI_INK);
 }
@@ -4937,16 +4942,18 @@ void closeSettings() {
 }
 
 void clockTap(int16_t x, int16_t y) {
-  if (y >= SET_NAV_Y - 4) {  // bottom row: previous / OK / next
-    if (x < 190) settingsGoPage(-1);
-    else if (x >= 276) settingsGoPage(1);
-    else {
-      if (clockPage == SETPAGE_TIME) applyClock();
-      else closeSettings();
-    }
+  int nav = pagerNavHit(x, y);  // bottom row: previous / X (close, never applies the time) / next
+  if (nav != 2) {
+    if (nav < 0) settingsGoPage(-1);
+    else if (nav > 0) settingsGoPage(1);
+    else closeSettings();
     return;
   }
   if (clockPage == SETPAGE_TIME) {
+    if (inRect(x, y, CLOCK_APPLY_X, CLOCK_APPLY_Y, CLOCK_APPLY_W, CLOCK_APPLY_H)) {
+      applyClock();
+      return;
+    }
     if (y >= 190 && y <= 248) {  // fila de botones +/-
       if (x >= 104 && x < 162) clockH = (clockH + 23) % 24;
       else if (x >= 170 && x < 228) clockH = (clockH + 1) % 24;
@@ -5227,25 +5234,22 @@ void renderCardProfile() {
   gfx->setTextSize(1);
   gfx->setCursor(CX - (int)strlen(T(S_COLLECTION)) * 3, pr.collectionY);
   gfx->print(T(S_COLLECTION));
+  // rank and known count share one centred line so the small rows never crowd each other
+  int rankLen = (int)strlen(rank), totalLen = rankLen + 2 + (int)strlen(known);
   gfx->setTextColor(collectionFrameColor(pet.collectionFrame));
-  gfx->setCursor(CX - (int)strlen(rank) * 3, pr.rankY);
+  gfx->setCursor(CX - totalLen * 3, pr.rankY);
   gfx->print(rank);
   gfx->setTextColor(UI_TRACK);
-  gfx->setCursor(CX - (int)strlen(known) * 3, pr.knownY);
+  gfx->setCursor(CX - totalLen * 3 + (rankLen + 2) * 6, pr.rankY);
   gfx->print(known);
 
-  gfx->fillRoundRect(74, 374, 52, 18, 6, UI_WHITE);
-  gfx->drawRoundRect(74, 374, 52, 18, 6, UI_INK);
-  gfx->fillRoundRect(340, 374, 52, 18, 6, UI_WHITE);
-  gfx->drawRoundRect(340, 374, 52, 18, 6, UI_INK);
-  gfx->setTextColor(UI_INK);
-  gfx->setTextSize(2);
-  gfx->setCursor(94, 376);
-  gfx->print("<");
-  gfx->setCursor(360, 376);
-  gfx->print(">");
+  drawSettingsCell(PROFILE_FRAME_PREV_X, PROFILE_FRAME_BTN_Y, PROFILE_FRAME_BTN_W, PROFILE_FRAME_BTN_H, UI_WHITE);
+  drawSettingsLabel(PROFILE_FRAME_PREV_X, PROFILE_FRAME_BTN_Y, PROFILE_FRAME_BTN_W, PROFILE_FRAME_BTN_H, "<", 3, UI_INK);
+  drawSettingsCell(PROFILE_FRAME_NEXT_X, PROFILE_FRAME_BTN_Y, PROFILE_FRAME_BTN_W, PROFILE_FRAME_BTN_H, UI_WHITE);
+  drawSettingsLabel(PROFILE_FRAME_NEXT_X, PROFILE_FRAME_BTN_Y, PROFILE_FRAME_BTN_W, PROFILE_FRAME_BTN_H, ">", 3, UI_INK);
+  gfx->setTextColor(UI_TRACK);
   gfx->setTextSize(1);
-  gfx->setCursor(CX - (int)strlen(frame) * 3, 380);
+  gfx->setCursor(PROFILE_FRAME_PREV_X + PROFILE_FRAME_BTN_W / 2 - (int)strlen(frame) * 3, PROFILE_FRAME_LABEL_Y);
   gfx->print(frame);
   gfx->setTextSize(2);
 }
@@ -5540,19 +5544,19 @@ void renderCardBox() {
       gfx->print(T(S_RAISED_MARK));
     }
   }
-  gfx->fillRoundRect(76, 348, 94, 38, 11, boxPage > 0 ? UI_TRACK : C565(0xe4, 0xe8, 0xee));
-  gfx->fillRoundRect(296, 348, 94, 38, 11, boxPage + 1 < pages ? UI_TRACK : C565(0xe4, 0xe8, 0xee));
+  gfx->fillRoundRect(76, BOX_PAGER_Y, 94, BOX_PAGER_H, 11, boxPage > 0 ? UI_TRACK : C565(0xe4, 0xe8, 0xee));
+  gfx->fillRoundRect(296, BOX_PAGER_Y, 94, BOX_PAGER_H, 11, boxPage + 1 < pages ? UI_TRACK : C565(0xe4, 0xe8, 0xee));
   gfx->setTextColor(UI_BG_DAY);
   gfx->setTextSize(3);
-  gfx->setCursor(111, 357);
+  gfx->setCursor(111, BOX_PAGER_Y + 5);
   gfx->print("<");
-  gfx->setCursor(331, 357);
+  gfx->setCursor(331, BOX_PAGER_Y + 5);
   gfx->print(">");
   char pg[12];
   snprintf(pg, sizeof(pg), T(S_PAGE_FMT), boxPage + 1, pages);
   gfx->setTextColor(UI_TRACK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(pg) * 6, 360);
+  gfx->setCursor(CX - strlen(pg) * 6, BOX_PAGER_Y + 9);
   gfx->print(pg);
 }
 
@@ -5581,17 +5585,17 @@ void renderCardStats() {
   gfx->setCursor(334, 266);
   gfx->print(bb);
 
-  gfx->fillRoundRect(96, 294, 274, 36, 11, 0x4C98);
+  gfx->fillRoundRect(96, STATS_WILD_Y, 274, STATS_BTN_H, 11, 0x4C98);
   gfx->setTextColor(UI_BG_DAY);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(T(S_WILD_BATTLE)) * 6, 305);
+  gfx->setCursor(CX - strlen(T(S_WILD_BATTLE)) * 6, STATS_WILD_Y + 11);
   gfx->print(T(S_WILD_BATTLE));
 
   // boton: saco de entrenamiento de fuerza
-  gfx->fillRoundRect(96, 338, 274, 36, 11, UI_BAR_BAD);
+  gfx->fillRoundRect(96, STATS_TRAIN_Y, 274, STATS_BTN_H, 11, UI_BAR_BAD);
   gfx->setTextColor(UI_BG_DAY);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(T(S_TRAIN_STR)) * 6, 349);
+  gfx->setCursor(CX - strlen(T(S_TRAIN_STR)) * 6, STATS_TRAIN_Y + 11);
   gfx->print(T(S_TRAIN_STR));
 }
 
@@ -6464,6 +6468,21 @@ void adventureTap(int16_t x, int16_t y) {
   }
 }
 
+void closeCards() {
+  cardOpen = false;
+  markUiDirty();
+  lockTouchBrief();
+  sfxPlay(SFX_TAP);
+}
+
+void cardGoPage(int dir) {
+  uint8_t np = pagerStep(cardPage, dir, CARD_COUNT);
+  if (np == cardPage) return;
+  cardPage = np;
+  cardDirty = true;
+  sfxPlay(SFX_MENU);
+}
+
 void renderCard() {
   cardDirty = false;
   gfx->fillScreen(UI_BG_DAY);
@@ -6475,16 +6494,7 @@ void renderCard() {
   else if (cardPage == 5) renderCardMedals();
   else renderCardProgress();
 
-  // indicador de paginas + ayuda
-  int dotsX = CX - ((CARD_COUNT - 1) * 24) / 2;
-  for (int i = 0; i < CARD_COUNT; i++) {
-    if (i == cardPage) gfx->fillCircle(dotsX + i * 24, 400, 5, UI_INK);
-    else gfx->drawCircle(dotsX + i * 24, 400, 4, UI_INK);
-  }
-  gfx->setTextColor(UI_TRACK);
-  gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(T(S_BACK)) * 6, 420);
-  gfx->print(T(S_BACK));
+  drawPagerNav(cardPage, CARD_COUNT, "X", UI_WHITE, UI_INK);  // same pager as settings and Adventure
   drawSwipeHints(cardSwipeHints(cardPage, CARD_COUNT), false);
   flushStampedFrame();
 }
@@ -6578,19 +6588,6 @@ void keyboardTap(int16_t x, int16_t y) {
 
 // ---------- galeria pokedex ----------
 
-#define GAL_X 73
-#define GAL_Y 116
-#define GAL_CELL 74
-#define GAL_DOTS_MAX 9
-#define GAL_DOT_STEP 12
-#define GAL_DOT_Y 418          // page dots: between the grid (ends y 412) and the back control
-#define GAL_BACK_X 177         // back control (drawn 124x30; corners stay inside the circle)
-#define GAL_BACK_Y 426
-#define GAL_BACK_W 112
-#define GAL_BACK_H 30
-#define GAL_BACK_HIT_X 153     // touch area: 160x52, bottom of the screen
-#define GAL_BACK_HIT_Y 414
-#define GAL_BACK_HIT_W 160
 
 bool galleryDexVisible(int16_t dex) {
   if (dex < 1 || dex > DEX_COUNT) return false;
@@ -6627,12 +6624,12 @@ int16_t galleryDexAt(uint16_t index) {
 }
 
 // dibuja una miniatura centrada en su celda; sil=true la pinta en tinta
-void drawThumb(const uint8_t *b, int x, int y, int s, bool sil) {
+void drawThumb(const uint8_t *b, int x, int y, int s, bool sil, int cell) {
   uint8_t w = b[0], h = b[1], n = b[2];
   const uint8_t *pal = b + 3;
   const uint8_t *d = pal + n * 2;
-  int ox = x + (GAL_CELL - w * s) / 2;
-  int oy = y + (GAL_CELL - h * s) / 2;
+  int ox = x + (cell - w * s) / 2;
+  int oy = y + (cell - h * s) / 2;
   for (int r = 0; r < h; r++) {
     for (int c = 0; c < w; c++) {
       uint8_t idx = d[r * w + c];
@@ -6672,7 +6669,7 @@ void renderGallery() {
       drawPmdActM(galleryPmd, PMD_IDLE, CX, 300, known ? millis() : 0, true, !known, 6);
     } else {
       const uint8_t *t = thumbs.get(galleryDetail);
-      if (t) drawThumb(t, CX - GAL_CELL, 135, 4, !known);
+      if (t) drawThumb(t, CX - THUMB_CELL_REF / 2, 135, 4, !known, THUMB_CELL_REF);
     }
     if (reg) {
       const char *mark = T(S_RAISED_MARK);
@@ -6752,16 +6749,18 @@ void renderGallery() {
         bool reg = pet.isRegistered(dex);
         bool caught = pet.isCaught(dex);
         bool known = reg || caught;
-        drawThumb(t, x, y, 2, !known);
+        // 2x only while the sprite fits the cell with a margin; bigger ones are drawn 1x so
+        // no thumbnail ever touches a neighbouring cell
+        drawThumb(t, x, y, galleryThumbScale(t[0], t[1]), !known, GAL_CELL);
         if (pet.isShinyRegistered(dex)) {
           gfx->setTextColor(UI_BAR_WARN);
           gfx->setTextSize(2);
-          gfx->setCursor(x + 62, y + 4);
+          gfx->setCursor(x + 52, y + 4);
           gfx->print("*");
         } else if (caught && !reg) {
           gfx->setTextColor(UI_BAR_WARN);
           gfx->setTextSize(1);
-          gfx->setCursor(x + 60, y + 6);
+          gfx->setCursor(x + 50, y + 6);
           gfx->print("C");
         }
       } else {
@@ -6769,25 +6768,22 @@ void renderGallery() {
         snprintf(num, sizeof(num), "%d", dex);
         gfx->setTextColor(UI_TRACK);
         gfx->setTextSize(2);
-        gfx->setCursor(x + 24, y + 32);
+        gfx->setCursor(x + 19, y + 25);
         gfx->print(num);
       }
     }
   }
-  // page indicator: at most 9 dots around the current page (always inside the circle)
-  PageDots pd = windowedDots(galleryPage, galleryPageCount(), GAL_DOTS_MAX);
-  int dotX = CX - ((int)pd.count - 1) * GAL_DOT_STEP / 2;
-  for (int i = 0; i < pd.count; i++) {
-    int px = dotX + i * GAL_DOT_STEP;
-    bool edgeBefore = pd.moreBefore && i == 0, edgeAfter = pd.moreAfter && i == pd.count - 1;
-    if (pd.first + i == galleryPage) gfx->fillCircle(px, GAL_DOT_Y, 4, UI_INK);
-    else if (edgeBefore || edgeAfter) gfx->fillCircle(px, GAL_DOT_Y, 2, UI_TRACK);
-    else gfx->drawCircle(px, GAL_DOT_Y, 3, UI_INK);
-  }
-  drawSettingsCell(GAL_BACK_X, GAL_BACK_Y, GAL_BACK_W, GAL_BACK_H, UI_WHITE);
-  drawSettingsLabel(GAL_BACK_X, GAL_BACK_Y, GAL_BACK_W, GAL_BACK_H, "X", 2, UI_INK);
+  drawPagerNav(galleryPage, galleryPageCount(), "X", UI_WHITE, UI_INK);  // same pager as settings and Adventure
   drawSwipeHints(gallerySwipeHints(galleryPage, galleryPageCount()), false);
   flushStampedFrame();
+}
+
+void galleryGoPage(int dir) {
+  int np = galleryPage + dir;
+  if (np < 0 || np >= galleryPageCount()) return;
+  galleryPage = np;
+  galleryDirty = true;
+  sfxPlay(SFX_MENU);
 }
 
 // One level back: detail -> grid (or the Box card it was opened from), grid -> main screen.
@@ -6817,8 +6813,13 @@ void galleryTap(int16_t x, int16_t y) {
     galleryBackStep();
     return;
   }
-  if (y < 46 || (x >= GAL_BACK_HIT_X && x < GAL_BACK_HIT_X + GAL_BACK_HIT_W && y >= GAL_BACK_HIT_Y)) {  // header or back control = leave
+  int nav = pagerNavHit(x, y);
+  if (y < 46 || nav == 0) {  // header or close button = leave
     galleryBackStep();
+    return;
+  }
+  if (nav != 2) {  // previous / next page (nothing at the ends)
+    galleryGoPage(nav);
     return;
   }
   if (y >= 68 && y < GAL_Y) {

@@ -35,9 +35,10 @@ static void testSwipeHints() {
   EXPECT_TRUE(cardSwipeHints(0, 7) == (SWIPE_UP | SWIPE_LEFT));
   EXPECT_TRUE(cardSwipeHints(4, 7) == (SWIPE_UP | SWIPE_LEFT | SWIPE_RIGHT));
   EXPECT_TRUE(cardSwipeHints(6, 7) == (SWIPE_UP | SWIPE_RIGHT));
-  EXPECT_TRUE(gallerySwipeHints(0, 25) == (SWIPE_RIGHT | SWIPE_LEFT));
-  EXPECT_TRUE(gallerySwipeHints(24, 25) == SWIPE_RIGHT);
-  EXPECT_TRUE(gallerySwipeHints(0, 1) == SWIPE_RIGHT);
+  EXPECT_TRUE(gallerySwipeHints(0, 25) == (SWIPE_RIGHT | SWIPE_LEFT));    // right from page 0 still leaves
+  EXPECT_TRUE(gallerySwipeHints(12, 25) == (SWIPE_RIGHT | SWIPE_LEFT));
+  EXPECT_TRUE(gallerySwipeHints(24, 25) == SWIPE_RIGHT);                  // last page: no left swipe
+  EXPECT_TRUE(gallerySwipeHints(0, 1) == SWIPE_RIGHT);               // single page: only the leaving swipe
 }
 
 static void testSwipeChevronsPointOutward() {
@@ -129,10 +130,54 @@ static void testBoxAndProfileRows() {
   EXPECT_TRUE(rectInsideCircle(100, b.infoY, 266, 8, 228));
   EXPECT_TRUE(rectInsideCircle(b.chipX, b.chipY, b.chipW, b.chipH, 228));
   ProfileRows p = profileRows();
-  EXPECT_TRUE(p.infoY > 317 && p.infoY + 14 < p.hintY && p.hintY + 8 < p.collectionY);  // clear of the frame
-  EXPECT_TRUE(p.collectionY + 8 < p.rankY && p.rankY + 8 < p.knownY && p.knownY + 8 < 380);
+  EXPECT_TRUE(p.infoY > 317 && p.infoY + 14 < p.collectionY);                         // clear of the frame
+  EXPECT_TRUE(p.collectionY + 8 < p.rankY && p.rankY == p.knownY);                  // rank and known share a line
+  EXPECT_TRUE(rectInsideCircle(CX_RES - 90, p.rankY, 180, 8, 228));    // 30 chars at size 1
+  EXPECT_TRUE(p.rankY + 8 < PAGER_DOT_TOP);                                           // clear of the card pager dots
+  EXPECT_TRUE(p.hintY > 94 + 4 && p.hintY + 8 < 113);                                  // inside the frame, above the sprite
+  EXPECT_TRUE(PROFILE_FRAME_LABEL_Y >= PROFILE_FRAME_BTN_Y + PROFILE_FRAME_BTN_H && PROFILE_FRAME_LABEL_Y + 8 < p.infoY);  // label under the button
+  EXPECT_TRUE(rectInsideCircle(PROFILE_FRAME_PREV_X + PROFILE_FRAME_BTN_W / 2 - 27, PROFILE_FRAME_LABEL_Y, 54, 8, 228));
   EXPECT_TRUE(rectInsideCircle(CX_RES - 132, p.infoY, 264, 14, 228));
   EXPECT_TRUE(medalTextSize(12) == 2 && medalTextSize(13) == 1);
+}
+
+static void testClockApplyButton() {
+  // the Time page's own APPLY button: clear of the +/- row (ends 248), the HOUR/MIN labels, the cancel hint
+  // (y 282..298) and the pager dots, inside the round panel, and not a pager tap
+  EXPECT_TRUE(CLOCK_APPLY_Y >= 298 + 4 && CLOCK_APPLY_Y + CLOCK_APPLY_H < PAGER_DOT_TOP);
+  EXPECT_TRUE(rectInsideCircle(CLOCK_APPLY_X, CLOCK_APPLY_Y, CLOCK_APPLY_W, CLOCK_APPLY_H, 228));
+  EXPECT_TRUE(CLOCK_APPLY_X + CLOCK_APPLY_W / 2 == 233);                    // centred
+  EXPECT_TRUE(pagerNavHit(233, CLOCK_APPLY_Y + CLOCK_APPLY_H / 2) == 2);   // taps on it never reach the X / close row
+  EXPECT_TRUE(pagerNavHit(233, 410) == 0);                                  // X closes (cancels) instead of applying
+  EXPECT_TRUE(THUMB_CELL_REF == 74 && galleryThumbScale(40, 40) == 1);      // starter/battle fallbacks keep their reference box
+}
+
+static void testPagerNavHit() {
+  EXPECT_TRUE(pagerNavHit(150, 410) == -1);
+  EXPECT_TRUE(pagerNavHit(233, 410) == 0);
+  EXPECT_TRUE(pagerNavHit(320, 410) == 1);
+  EXPECT_TRUE(pagerNavHit(189, 392) == -1);   // zone edges: previous / close / next
+  EXPECT_TRUE(pagerNavHit(190, 392) == 0);
+  EXPECT_TRUE(pagerNavHit(276, 392) == 1);
+  EXPECT_TRUE(pagerNavHit(233, 387) == 2);    // above the row: not a pager tap
+  EXPECT_TRUE(pagerNavHit(233, 388) == 0);
+}
+
+static void testPagedContentClearsThePager() {
+  EXPECT_TRUE(BOX_PAGER_Y + BOX_PAGER_H < PAGER_DOT_TOP);
+  EXPECT_TRUE(BOX_PAGER_Y > 122 + 4 * 42 + 34);                           // below the last of the 5 Box rows
+  EXPECT_TRUE(STATS_WILD_Y + STATS_BTN_H < STATS_TRAIN_Y);
+  EXPECT_TRUE(STATS_TRAIN_Y + STATS_BTN_H < PAGER_DOT_TOP);
+  EXPECT_TRUE(GAL_Y + 4 * GAL_CELL < PAGER_DOT_TOP);
+  for (int w = 1; w <= 40; w++)                                            // a thumbnail never leaves its cell
+    EXPECT_TRUE(w * galleryThumbScale(w, w) <= GAL_CELL - 4);
+  EXPECT_TRUE(GAL_Y > 106);                                               // below the filter chips
+  EXPECT_TRUE(rectInsideCircle(GAL_X, GAL_Y, 4 * GAL_CELL, 4 * GAL_CELL, 228));
+  EXPECT_TRUE(rectInsideCircle(PROFILE_FRAME_PREV_X, PROFILE_FRAME_BTN_Y, PROFILE_FRAME_BTN_W, PROFILE_FRAME_BTN_H, 228));
+  EXPECT_TRUE(rectInsideCircle(PROFILE_FRAME_NEXT_X, PROFILE_FRAME_BTN_Y, PROFILE_FRAME_BTN_W, PROFILE_FRAME_BTN_H, 228));
+  EXPECT_TRUE(PROFILE_FRAME_PREV_X + PROFILE_FRAME_BTN_W < 108 - 4);      // beside the portrait frame, not on it
+  EXPECT_TRUE(PROFILE_FRAME_NEXT_X > 358 + 4);
+  EXPECT_TRUE(rectInsideCircle(126, PAGER_NAV_Y, 214, 44, 233));          // the pager row fits the round panel
 }
 
 static void testBattleHitZones() {
@@ -257,6 +302,9 @@ int main() {
   testPageStepClamps();
   testGalleryBackTarget();
   testWindowedDots();
+  testPagerNavHit();
+  testClockApplyButton();
+  testPagedContentClearsThePager();
   testGameCloseAndResultSkip();
   testBattleButtonsInsideCircle();
   testBattleHitZones();

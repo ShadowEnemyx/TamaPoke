@@ -1428,7 +1428,7 @@ void onTap(int16_t x, int16_t y) {
       }
     }
     else if (cardPage == 3) {
-      if (x >= 302 && x <= 408 && y >= 62 && y <= 92) {
+      if (x >= 170 && x <= 296 && y >= 84 && y <= 120) {
         boxSort = (boxSort + 1) % 3;
         boxPage = 0;
         cardDirty = true;
@@ -5204,11 +5204,13 @@ void renderCardProfile() {
            (unsigned long)(pet.ageMinutes / 1440));
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(info) * 6, 296);
+  ProfileRows pr = profileRows();
+  gfx->setCursor(CX - strlen(info) * 6, pr.infoY);
   gfx->print(info);
 
   gfx->setTextColor(UI_TRACK);
-  gfx->setCursor(CX - strlen(T(S_RENAME_HINT)) * 6, 326);
+  gfx->setTextSize(1);
+  gfx->setCursor(CX - (int)strlen(T(S_RENAME_HINT)) * 3, pr.hintY);
   gfx->print(T(S_RENAME_HINT));
 
   const char *rank = T((StrId)(S_RANK_TRAINER + pet.collectionRank()));
@@ -5217,13 +5219,13 @@ void renderCardProfile() {
   snprintf(frame, sizeof(frame), T(S_FRAME_FMT), pet.collectionFrame + 1, pet.unlockedCollectionFrameCount());
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(1);
-  gfx->setCursor(CX - (int)strlen(T(S_COLLECTION)) * 3, 344);
+  gfx->setCursor(CX - (int)strlen(T(S_COLLECTION)) * 3, pr.collectionY);
   gfx->print(T(S_COLLECTION));
   gfx->setTextColor(collectionFrameColor(pet.collectionFrame));
-  gfx->setCursor(CX - (int)strlen(rank) * 3, 356);
+  gfx->setCursor(CX - (int)strlen(rank) * 3, pr.rankY);
   gfx->print(rank);
   gfx->setTextColor(UI_TRACK);
-  gfx->setCursor(CX - (int)strlen(known) * 3, 368);
+  gfx->setCursor(CX - (int)strlen(known) * 3, pr.knownY);
   gfx->print(known);
 
   gfx->fillRoundRect(74, 374, 52, 18, 6, UI_WHITE);
@@ -5463,15 +5465,16 @@ void renderCardBox() {
 
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(3);
-  gfx->setCursor(CX - strlen(T(S_BOX)) * 9, 42);
+  BoxHeaderRows bh = boxHeaderRows();
+  gfx->setCursor(CX - strlen(T(S_BOX)) * 9, bh.titleY);
   gfx->print(T(S_BOX));
 
   const char *sort = boxSortLabel();
-  gfx->fillRoundRect(302, 62, 106, 28, 9, UI_WHITE);
-  gfx->drawRoundRect(302, 62, 106, 28, 9, UI_INK);
+  gfx->fillRoundRect(bh.chipX, bh.chipY, bh.chipW, bh.chipH, 9, UI_WHITE);
+  gfx->drawRoundRect(bh.chipX, bh.chipY, bh.chipW, bh.chipH, 9, UI_INK);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(1);
-  gfx->setCursor(302 + (106 - (int)strlen(sort) * 6) / 2, 73);
+  gfx->setCursor(bh.chipX + (bh.chipW - (int)strlen(sort) * 6) / 2, bh.chipY + 8);
   gfx->print(sort);
 
   char caught[24], known[24], goal[22];
@@ -5480,13 +5483,15 @@ void renderCardBox() {
   snprintf(goal, sizeof(goal), T(S_DEX_GOAL_FMT), pet.nextDexGoal());
   gfx->setTextSize(2);
   gfx->setTextColor(UI_INK);
-  gfx->setCursor(72, 70);
+  gfx->setCursor(CX - (int)strlen(caught) * 6, bh.caughtY);
   gfx->print(caught);
+  gfx->setTextSize(1);
   gfx->setTextColor(UI_TRACK);
-  gfx->setCursor(72, 92);
+  gfx->setCursor(100, bh.infoY);
   gfx->print(known);
-  gfx->setCursor(258, 92);
+  gfx->setCursor(366 - (int)strlen(goal) * 6, bh.infoY);
   gfx->print(goal);
+  gfx->setTextSize(2);
 
   if (pet.caughtCount() == 0) {
     gfx->fillRoundRect(82, 178, 302, 72, 16, UI_WHITE);
@@ -5608,8 +5613,9 @@ void renderCardMedals() {
       gfx->print("v");
     }
     gfx->setTextColor(g ? UI_BG_DAY : 0x8410);
-    gfx->setTextSize(2);
-    gfx->setCursor(x + 44, y + 14);
+    int mts = medalTextSize((int)strlen(medalDesc(i)));
+    gfx->setTextSize(mts);
+    gfx->setCursor(x + 44, y + (mts == 2 ? 14 : 18));
     gfx->print(medalDesc(i));
   }
 }
@@ -5691,15 +5697,15 @@ void renderCardSteps() {
   char today[28], total[28];
   snprintf(today, sizeof(today), T(S_STEPS_TODAY_FMT), (unsigned long)pet.stepsToday);
   snprintf(total, sizeof(total), T(S_STEPS_TOTAL_FMT), (unsigned long)pet.stepsTotal);
-  gfx->fillRoundRect(42, 76, 184, 58, 14, UI_WHITE);
-  gfx->drawRoundRect(42, 76, 184, 58, 14, UI_BAR_OK);
-  gfx->fillRoundRect(240, 76, 184, 58, 14, UI_WHITE);
-  gfx->drawRoundRect(240, 76, 184, 58, 14, UI_BAR_WARN);
+  gfx->fillRoundRect(62, 84, 158, 58, 14, UI_WHITE);
+  gfx->drawRoundRect(62, 84, 158, 58, 14, UI_BAR_OK);
+  gfx->fillRoundRect(246, 84, 158, 58, 14, UI_WHITE);
+  gfx->drawRoundRect(246, 84, 158, 58, 14, UI_BAR_WARN);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(2);
-  gfx->setCursor(42 + (184 - (int)strlen(today) * 12) / 2, 99);
+  gfx->setCursor(62 + (158 - (int)strlen(today) * 12) / 2, 107);
   gfx->print(today);
-  gfx->setCursor(240 + (184 - (int)strlen(total) * 12) / 2, 99);
+  gfx->setCursor(246 + (158 - (int)strlen(total) * 12) / 2, 107);
   gfx->print(total);
 
   char rank[24], shiny[24], catchBuf[24];
@@ -6358,13 +6364,13 @@ void renderGallery() {
   gfx->fillScreen(UI_BG_DAY);
   gfx->setTextColor(UI_INK);
   gfx->setTextSize(3);
-  gfx->setCursor(CX - 7 * 9, 28);
+  gfx->setCursor(CX - 7 * 9, 24);
   gfx->print("POKEDEX");
 
   char head[28];
   snprintf(head, sizeof(head), T(S_RAISED_CAUGHT_FMT), pet.registeredCount(), pet.caughtCount());
   gfx->setTextSize(2);
-  gfx->setCursor(CX - strlen(head) * 6, 54);
+  gfx->setCursor(CX - strlen(head) * 6, 49);
   gfx->print(head);
 
   const char *regions[4] = { T(S_FILTER_ALL), "KANTO", "JOHTO", "HOENN" };

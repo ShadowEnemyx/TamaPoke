@@ -3,6 +3,8 @@
 #include <string.h>
 
 #include "help_guide.h"
+#include "nav_ui.h"
+#include "pet.h"
 
 static int failures = 0;
 
@@ -82,7 +84,22 @@ static void testLineCountStopsAtTheFirstUnusedSlot() {
   EXPECT_TRUE(helpTopicLineCount(full) == HELP_MAX_LINES);
 }
 
+// Every medal label fits its chip (text starts 44 px in) at the size the card picks.
+static void testMedalLabelsFitTheirChip() {
+  bool ok = true;
+  for (uint8_t l = 0; l < LANG_COUNT; l++) {
+    setLang((Lang)l);
+    for (int i = 0; i < MED_COUNT; i++) {
+      const char *d = medalDesc(i);
+      int n = (int)strlen(d);
+      if (n * (medalTextSize(n) == 2 ? 12 : 6) > MEDAL_TEXT_W) ok = false;
+    }
+  }
+  EXPECT_TRUE(ok);
+}
+
 int main() {
+  testMedalLabelsFitTheirChip();
   testGuideTable();
   testLineCountStopsAtTheFirstUnusedSlot();
   if (failures) return 1;

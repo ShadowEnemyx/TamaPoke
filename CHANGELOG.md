@@ -73,6 +73,7 @@ plain version.
 - The pet-tap reaction is the new happy sound instead of the heart sound.
 - Wild battle result screen: the WIN / LOSS title moved up under the health bars and the other lines sit above the ground line, so the reward and catch lines are readable.
 - Wild battle result screen: the training reward line and the catch result (caught or escaped) no longer overlap.
+- Box, Medals and Profile cards: the Box header rows no longer collide, long medal labels shrink to fit their chip, and the profile info and collection text keep clear of the portrait frame; the Steps chips and the Pokedex counter line also keep inside the round screen.
 - Personality card: the age line sits above the bond and joy bars and no longer overlaps the records block (the Expedition card title also clears the site chips).
 - Tilt balance: the ball now rolls the way you tilt the board (the axes were mirrored on the hardware) and the game is gentler: slower ball that stops soon after you level the board, one hole at the start, bigger goal ring.
 - Swipe hint chevrons now point toward the side where the other page is (up for settings, down for cards, outwards for the Pokedex and the pager pages) instead of along the swipe.

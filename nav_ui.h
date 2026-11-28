@@ -168,6 +168,34 @@ inline PersonalityRows personalityRows() {
   return { 170, 196, 226, 260, { 284, 324 } };
 }
 
+// Box card header: title, caught count (size 2, centred), then a size-1 info row (known
+// left, dex goal right) and the sort chip centred below it. The list rows start at 122.
+struct BoxHeaderRows {
+  int16_t titleY, caughtY, infoY, chipX, chipY, chipW, chipH;
+};
+
+inline BoxHeaderRows boxHeaderRows() {
+  return { 30, 56, 78, 180, 92, 106, 24 };
+}
+
+// Medal chips are 196 px wide with the label starting 44 px in: a label that does not fit
+// at text size 2 (12 px per character) drops to size 1.
+#define MEDAL_TEXT_W 148
+inline uint8_t medalTextSize(int chars) {
+  return chars * 12 <= MEDAL_TEXT_W ? 2 : 1;
+}
+
+// Profile card rows below the portrait frame (the frame's bottom edge is at y 302, its
+// ornaments reach y 317): info line, rename hint (size 1), then three size-1 collection
+// lines. The frame buttons and label sit at 374..392.
+struct ProfileRows {
+  int16_t infoY, hintY, collectionY, rankY, knownY;
+};
+
+inline ProfileRows profileRows() {
+  return { 322, 338, 349, 358, 367 };
+}
+
 // True when the whole rectangle lies inside the circle of radius r around (233, 233).
 inline bool rectInsideCircle(int x, int y, int w, int h, int r) {
   const int xs[2] = { x, x + w }, ys[2] = { y, y + h };

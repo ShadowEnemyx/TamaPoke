@@ -75,7 +75,7 @@ build/minigame_tests.o: minigame_tests.cpp ../lanes.h ../fishing.h ../tilt.h ../
 build/help_tests: build/help_tests.o build/i18n.o
 	$(CXX) $(CXXFLAGS) build/help_tests.o build/i18n.o -o $@
 
-build/help_tests.o: help_tests.cpp ../help_guide.h ../i18n.h | build
+build/help_tests.o: help_tests.cpp ../help_guide.h ../i18n.h ../nav_ui.h ../pet.h | build
 	$(CXX) $(CXXFLAGS) -c help_tests.cpp -o $@
 
 build/i18n.o: ../i18n.cpp ../i18n.h ../dex.h ../pet.h | build

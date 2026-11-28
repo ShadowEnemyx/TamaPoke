@@ -120,6 +120,21 @@ static void testPersonalityRowsDoNotOverlap() {
   EXPECT_TRUE(rectInsideCircle(CX_RES - 144, r.ageY, 288, 14, 228));
 }
 
+static void testBoxAndProfileRows() {
+  BoxHeaderRows b = boxHeaderRows();
+  EXPECT_TRUE(b.titleY + 21 < b.caughtY && b.caughtY + 14 < b.infoY && b.infoY + 8 < b.chipY);
+  EXPECT_TRUE(b.chipY + b.chipH < 122);                                   // list rows start at 122
+  EXPECT_TRUE(rectInsideCircle(CX_RES - 27, b.titleY, 54, 21, 228));       // 3-char title at size 3
+  EXPECT_TRUE(rectInsideCircle(CX_RES - 108, b.caughtY, 216, 14, 228));    // 18 chars at size 2
+  EXPECT_TRUE(rectInsideCircle(100, b.infoY, 266, 8, 228));
+  EXPECT_TRUE(rectInsideCircle(b.chipX, b.chipY, b.chipW, b.chipH, 228));
+  ProfileRows p = profileRows();
+  EXPECT_TRUE(p.infoY > 317 && p.infoY + 14 < p.hintY && p.hintY + 8 < p.collectionY);  // clear of the frame
+  EXPECT_TRUE(p.collectionY + 8 < p.rankY && p.rankY + 8 < p.knownY && p.knownY + 8 < 380);
+  EXPECT_TRUE(rectInsideCircle(CX_RES - 132, p.infoY, 264, 14, 228));
+  EXPECT_TRUE(medalTextSize(12) == 2 && medalTextSize(13) == 1);
+}
+
 static void testBattleHitZones() {
   const int cy = BATTLE_BTN_Y + BATTLE_BTN_H / 2;
   EXPECT_TRUE(battleMainHit(BATTLE_BTN_X0 + 10, cy) == 0);
@@ -255,6 +270,7 @@ int main() {
   testBattleHitZones();
   testBattleResultRowsDoNotOverlap();
   testPersonalityRowsDoNotOverlap();
+  testBoxAndProfileRows();
   testEvoChooserHit();
   testSwipeHints();
   testSwipeChevronsPointOutward();

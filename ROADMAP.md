@@ -163,6 +163,27 @@ counts, streak, lifetime steps, daily goals). Only tunes that need a flag nobody
 additive NVS key (a bitmask) with a safe default of "locked". Unlock moments reuse the medal
 celebration and a short jingle.
 
+#### Music in the Rhythm tap game
+
+The Rhythm tap game has no music today: the beat is only visual plus the tap tones. With the jukebox it
+gets a real soundtrack: each round plays a random tune from the jukebox (locked or unlocked, it does
+not matter; playing one in the game does not unlock it), and the notes you must tap follow the tune.
+
+- **Notes from the tune.** The tap pattern is derived from the tune's own note onsets (the lead
+  channel, or the drum track for a steadier feel), quantized to its beat grid, then thinned to a fair
+  difficulty: minimum spacing between notes, no impossible chords, lanes assigned by pitch (low, mid,
+  high) so the taps feel like playing the melody. Hand-tuned pattern overrides per tune stay possible.
+- **Tune data.** Each tune carries its tempo, beat grid and a difficulty marker next to the notes, so a
+  slow tune can give an easy round and a busy one a hard round.
+- **Sync is the hard part.** Judge taps against the audio position, not the frame clock: the game clock
+  follows the number of samples the audio task has written, minus a measured output latency (ES8311 and
+  I2S buffering). Add a calibration step or a latency setting if the board needs one; the tap windows
+  stay generous (about 90 ms perfect, 170 ms good today).
+- **Mixing.** The tap tones play over the music through the mixer, so they need their own volume group
+  next to the music group.
+- *Hardware check:* audio latency, tap-to-sound delay and touch latency, and whether the windows still
+  feel fair with real music.
+
 ### Features worth taking from other forks
 
 Candidates, each as its own small change and re-implemented (see `FORKS.md` for licences):
